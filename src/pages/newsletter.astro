@@ -3,7 +3,7 @@ import Base from '@/layouts/Base.astro'
 import Arrow from '@/components/Arrow.astro'
 const status = Astro.url.searchParams.get('status')
 const MSG: Record<string, [string, string]> = {
-  confirmed: ['You’re subscribed', 'Welcome to the CEII Energy Brief. Your first issue arrives on Monday.'],
+  confirmed: ['You’re subscribed', 'Welcome to the CEII Energy Brief. The next edition arrives on Wednesday or Sunday.'],
   unsubscribed: ['You’ve been unsubscribed', 'You won’t receive the CEII Energy Brief any more. You can subscribe again at any time.'],
   'invalid-link': ['That link has expired', 'The link is no longer valid. Subscribe again from the form below.'],
   pending: ['Check your inbox', 'We’ve sent a confirmation link. Click it to start receiving the Brief.'],
@@ -14,12 +14,12 @@ const MSG: Record<string, [string, string]> = {
 }
 const m = status ? MSG[status] : null
 ---
-<Base title="The CEII Energy Brief" description="Subscribe to the CEII Energy Brief: the week’s most important energy stories, data and analysis from around the world, every Monday." noindex={!!status}>
+<Base title="The CEII Energy Brief" description="Subscribe to the CEII Energy Brief: the most important energy stories, prices and data from around the world, every Wednesday and Sunday." noindex={!!status}>
   <section class="nl on-field">
     <div class="wrap nl-in">
       <img src="/brand/ceii-globe-240.webp" alt="" width="80" height="80" data-reveal="scale" />
       <h1 class="h-1" data-reveal>{m ? m[0] : 'The CEII Energy Brief'}</h1>
-      <p class="lede" data-reveal>{m ? m[1] : 'The week’s most important energy stories, data and analysis from around the world, in one email every Monday.'}</p>
+      <p class="lede" data-reveal>{m ? m[1] : 'The most important energy stories, data and analysis from around the world, every Wednesday and Sunday.'}</p>
       <form method="post" action="/api/newsletter/subscribe" data-reveal data-guard>
         <label class="sr-only" for="nl-page-email">Email address</label>
         <input id="nl-page-email" type="email" name="email" required placeholder="Your email address" autocomplete="email" />
