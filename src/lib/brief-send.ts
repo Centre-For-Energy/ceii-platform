@@ -18,7 +18,7 @@ export async function sendBrief(prebuilt?: Awaited<ReturnType<typeof buildBrief>
 
   if (only?.length) {
     for (const to of only) {
-      try { await sendMail({ sender: 'newsletter', to, subject: brief.subject, html: brief.html(`${SITE}/newsletter`, 'staff'), text: brief.text(`${SITE}/newsletter`, 'staff') }); sent.push(to) } catch { failed.push(to) }
+      try { await sendMail({ sender: 'newsletter', to, subject: brief.subject, html: brief.html(`${SITE}/newsletter`, 'staff', to), text: brief.text(`${SITE}/newsletter`, 'staff') }); sent.push(to) } catch { failed.push(to) }
       await pause()
     }
     return { sent: sent.length, failed: failed.length, due: only.length, to: sent }
@@ -27,7 +27,7 @@ export async function sendBrief(prebuilt?: Awaited<ReturnType<typeof buildBrief>
   const team = staff().filter((p) => briefIssueSent(p.mailbox) !== brief.issue)
   for (const p of team) {
     try {
-      await sendMail({ sender: 'newsletter', to: p.email, subject: brief.subject, html: brief.html(`${SITE}/newsletter`, 'staff'), text: brief.text(`${SITE}/newsletter`, 'staff') })
+      await sendMail({ sender: 'newsletter', to: p.email, subject: brief.subject, html: brief.html(`${SITE}/newsletter`, 'staff', p.email), text: brief.text(`${SITE}/newsletter`, 'staff') })
       markBriefSent(p.mailbox, brief.issue)
       sent.push(p.email)
     } catch { failed.push(p.email) }
@@ -41,7 +41,7 @@ export async function sendBrief(prebuilt?: Awaited<ReturnType<typeof buildBrief>
   for (const s of due) {
     const unsub = `${SITE}/api/newsletter/unsubscribe?token=${s.token}`
     try {
-      await sendMail({ sender: 'newsletter', to: s.email, subject: brief.subject, html: brief.html(unsub), text: brief.text(unsub), headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } })
+      await sendMail({ sender: 'newsletter', to: s.email, subject: brief.subject, html: brief.html(unsub, 'subscriber', s.email), text: brief.text(unsub), headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } })
       subs.push(s.email)
     } catch { failed.push(s.email) }
     await pause()

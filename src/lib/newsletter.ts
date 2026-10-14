@@ -61,8 +61,9 @@ export function confirm(token: string) {
   return mutate((list) => {
     const s = list.find((x) => x.token === token)
     if (!s) return null
-    if (s.status !== 'confirmed') { s.status = 'confirmed'; s.confirmedAt = new Date().toISOString() }
-    return s
+    const fresh = s.status !== 'confirmed'
+    if (fresh) { s.status = 'confirmed'; s.confirmedAt = new Date().toISOString() }
+    return { sub: s, fresh }
   })
 }
 

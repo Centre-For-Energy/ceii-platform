@@ -10,7 +10,7 @@ import { diverse, type NewsItem } from './data/sources'
 import { TOPIC_LABEL, newsSlug } from './data/newsroom'
 import { listPublished, upcomingEvents } from './cms/content'
 import { SITE } from './seo'
-import { C, SANS, SERIF, button, esc, hbar, mix, nf, seal, shell, signPct, spark } from './email-kit'
+import { C, SANS, SERIF, button, darkBg, esc, footer, hbar, keep, mix, nf, seal, shell, signPct, spark } from './email-kit'
 
 const DAY = 86_400_000
 /** Edition No. 1: Wednesday 14 October 2026. Editions fall on Wednesdays and Sundays. */
@@ -147,26 +147,28 @@ ${spark(t.hist, { width: 150, h: 34, color: '#b9d3c7', last: C.orange, n: 30, ga
 
   const body = `
 <tr><td style="background:${C.orange};height:5px;font-size:0;line-height:0">&nbsp;</td></tr>
-<tr><td class="px" style="background:${C.field};padding:26px 40px 0">
+<tr><td class="px" style="${darkBg(C.field)};padding:26px 40px 0">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td valign="middle" width="52">${seal(44)}</td>
-    <td valign="middle" style="padding-left:12px;font-family:${SANS};font-size:12px;line-height:1.4;color:${C.pale}">Centre for Energy<br>Investment and Innovation</td>
-    <td valign="middle" align="right" style="font-family:${SANS};font-size:12px;line-height:1.4;color:${C.pale}">No. ${issue}<br>${esc(weekday)} ${esc(date)}</td>
+    <td valign="middle" style="padding-left:12px;font-family:${SANS};font-size:12px;line-height:1.4;color:${C.pale}">${keep('Centre for Energy<br>Investment and Innovation')}</td>
+    <td valign="middle" align="right" style="font-family:${SANS};font-size:12px;line-height:1.4;color:${C.pale}">${keep(`No. ${issue}<br>${esc(weekday)} ${esc(date)}`)}</td>
   </tr></table>
 </td></tr>
-<tr><td class="px" style="background:${C.field};padding:34px 40px 0">
-  <div style="font-family:${SERIF};font-size:46px;line-height:1;font-weight:bold;color:#ffffff;letter-spacing:-1px">The Energy Brief</div>
-  <div style="font-family:${SANS};font-size:15px;line-height:1.5;color:${C.pale};margin-top:10px">What moved in energy since the last edition, in four minutes.</div>
+<tr><td class="px" style="${darkBg(C.field)};padding:34px 40px 0">
+  ${keep(`<div style="font-family:${SERIF};font-size:46px;line-height:1;font-weight:bold;color:#ffffff;letter-spacing:-1px">The Energy Brief</div>
+  <div style="font-family:${SANS};font-size:15px;line-height:1.5;color:${C.pale};margin-top:10px">What moved in energy since the last edition, in four minutes.</div>`)}
 </td></tr>
-${brent ? `<tr><td class="px" style="background:${C.field};padding:36px 40px 0">
+${brent ? `<tr><td class="px" style="${darkBg(C.field)};padding:36px 40px 0">
   ${label('Brent crude, the benchmark Nigerian oil is priced against')}
-  <div class="hero-num" style="font-family:${SANS};font-size:92px;line-height:1;font-weight:bold;color:#ffffff;letter-spacing:-4px;margin-top:8px">$${nf(brent.value, 2)}</div>
-  <div style="margin-top:12px;font-family:${SANS};font-size:13px;color:${C.pale}">a barrel, spot, ${fmtShort(brent.date)} &nbsp; ${chg(brent.week, true)}</div>
+  ${keep(`<div class="hero-num" style="font-family:${SANS};font-size:92px;line-height:1;font-weight:bold;color:#ffffff;letter-spacing:-4px;margin-top:8px">$${nf(brent.value, 2)}</div>`)}
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr>
+    <td style="font-family:${SANS};font-size:13px;color:${C.pale};padding-right:10px">${keep(`a barrel, spot, ${fmtShort(brent.date)}`)}</td>
+    <td>${chg(brent.week, true)}</td></tr></table>
 </td></tr>
-<tr><td class="px" style="background:${C.field};padding:26px 40px 0">${spark(brent.hist, { width: 560, h: 90, color: '#1d5a46', last: C.orange, n: 40, gap: 3, fluid: true })}
-  <div style="font-family:${SANS};font-size:11px;color:#6f9384;padding:8px 0 0">Last 40 trading days. U.S. Energy Information Administration.</div>
+<tr><td class="px" style="${darkBg(C.field)};padding:26px 40px 0">${spark(brent.hist, { width: 560, h: 90, color: '#1d5a46', last: C.orange, n: 40, gap: 3, fluid: true })}
+  ${keep(`<div style="font-family:${SANS};font-size:11px;color:#6f9384;padding:8px 0 0">Last 40 trading days. U.S. Energy Information Administration.</div>`)}
 </td></tr>` : ''}
-<tr><td style="background:${C.field};height:36px;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="${darkBg(C.field)};height:36px;font-size:0;line-height:0">&nbsp;</td></tr>
 
 ${tiles.length ? `<tr><td class="px" style="background:${C.mist};padding:28px 34px">
   <table role="presentation" class="stack" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${tiles.map(tile).join('')}</tr></table>
@@ -223,7 +225,7 @@ ${centre.map((i) => `<tr><td class="px" style="padding:6px 40px 10px">${label(i.
 <a href="${SITE}/${i.type === 'publication' ? 'publications' : 'insights'}/${i.slug}" style="display:block;font-family:${SERIF};font-size:19px;font-weight:bold;color:${C.ink};text-decoration:none;margin:4px 0">${esc(i.title)}</a>
 ${i.summary ? `<div style="font-family:${SANS};font-size:14px;color:${C.muted};line-height:1.55">${esc(i.summary)}</div>` : ''}</td></tr>`).join('')}
 ${events.map((e) => `<tr><td class="px" style="padding:8px 40px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-<td width="58" valign="top" style="background:${C.field};border-radius:10px;text-align:center;font-family:${SANS};padding:8px 0"><div style="font-size:22px;font-weight:bold;color:#ffffff">${fmtDay(e.starts_at!)}</div><div style="font-size:11px;color:${C.orange};font-weight:bold">${fmtMon(e.starts_at!)}</div></td>
+<td width="58" valign="top" style="${darkBg(C.field)};border-radius:10px;text-align:center;font-family:${SANS};padding:8px 0">${keep(`<div style="font-size:22px;font-weight:bold;color:#ffffff">${fmtDay(e.starts_at!)}</div>`)}<div style="font-size:11px;color:${C.orange};font-weight:bold">${fmtMon(e.starts_at!)}</div></td>
 <td valign="middle" style="padding-left:14px"><a href="${SITE}/events/${e.slug}" style="font-family:${SERIF};font-size:17px;font-weight:bold;color:${C.ink};text-decoration:none">${esc(e.title)}</a>
 <div style="font-family:${SANS};font-size:12px;color:${C.muted};margin-top:3px">${esc([e.location, e.online_url && 'Online'].filter(Boolean).join(' and '))}</div></td></tr></table></td></tr>`).join('')}` : ''}
 
@@ -234,15 +236,10 @@ ${events.map((e) => `<tr><td class="px" style="padding:8px 40px"><table role="pr
   ${button(`${SITE}/terminal`, 'Open the Energy Terminal', C.field, '#ffffff')}
 </td></tr>`
 
-  const footer = (unsubscribeUrl: string, audience: Audience) => `<tr><td class="px" style="background:${C.deep};padding:30px 40px;font-family:${SANS};font-size:12px;line-height:1.7;color:${C.pale}">
-<b style="color:#ffffff;font-size:13px">Centre for Energy Investment and Innovation</b><br>
-05 Bobo Street, Maitama, Abuja 900271, Nigeria<br>
-<a href="${SITE}" style="color:#ffffff">centreforenergy.org</a> &nbsp; <a href="${SITE}/news" style="color:#ffffff">Newsroom</a> &nbsp; <a href="${SITE}/data" style="color:#ffffff">Data</a><br><br>
-Sources: U.S. Energy Information Administration, ENTSO-E, the World Bank, Open-Meteo and the platform’s own exchange-rate observations. News is credited to its publisher on every story. <a href="${SITE}/sources" style="color:#ffffff">All sources</a>.<br><br>
-${audience === 'staff' ? 'You receive the Energy Brief as a member of CEII staff.' : `You receive this because you subscribed at centreforenergy.org. <a href="${unsubscribeUrl}" style="color:#ffffff">Unsubscribe</a> &nbsp; <a href="${SITE}/legal/privacy" style="color:#ffffff">Privacy</a>`}
-</td></tr>`
+  const sourcesNote = `Sources: U.S. Energy Information Administration, ENTSO-E, the World Bank, Open-Meteo and the platform’s own exchange-rate observations. News is credited to its publisher on every story. <a href="${SITE}/sources" style="color:${C.field};text-decoration:underline">All sources</a>.`
 
-  const html = (unsubscribeUrl: string, audience: Audience = 'subscriber') => shell({ title: subject, preheader, body: body + footer(unsubscribeUrl, audience) })
+  const html = (unsubscribeUrl: string, audience: Audience = 'subscriber', recipient?: string) =>
+    shell({ title: subject, preheader, body: body + footer({ audience, recipient, unsubscribeUrl, note: sourcesNote }) })
 
   const text = (unsubscribeUrl: string, audience: Audience = 'subscriber') => [
     `THE ENERGY BRIEF, No. ${issue}`, `${weekday} ${date}, Abuja`, '',

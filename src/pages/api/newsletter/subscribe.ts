@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro'
 import { sendMail, smtpConfigured } from '@/lib/mail'
 import { subscribe } from '@/lib/newsletter'
 import { SITE } from '@/lib/seo'
+import { confirmEmail } from '@/lib/subscriber-mail'
 import { clientIp } from '@/lib/geoip'
 import { isEmail, limited } from '@/lib/ratelimit'
 import { spamScore } from '@/lib/formguard'
@@ -25,12 +26,8 @@ export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
     if (!created && sub.status === 'confirmed') return reply('already')
     if (!smtpConfigured()) return reply('queued')
     const link = `${SITE}/api/newsletter/confirm?token=${sub.token}`
-    await sendMail({
-      to: sub.email,
-      subject: 'Confirm your subscription to the CEII Energy Brief',
-      text: `Confirm your subscription to the CEII Energy Brief:\n${link}\n\nIf you didn’t ask for this, ignore this email.`,
-      html: `<div style="font-family:Helvetica,Arial,sans-serif;color:#14211d;max-width:520px"><img src="${SITE}/brand/ceii-seal-192.png" width="56" alt="CEII"><h2>Confirm your subscription</h2><p>Click below to start receiving the CEII Energy Brief: the week’s most important energy stories and data, every Monday.</p><p><a href="${link}" style="display:inline-block;background:#f2852f;color:#012a20;font-weight:bold;padding:12px 20px;border-radius:6px;text-decoration:none">Confirm subscription</a></p><p style="color:#4a5b55;font-size:12px">If you didn’t ask for this, ignore this email.</p></div>`,
-    })
+    const mail = confirmEmail(sub.email, link)
+    await sendMail({ to: sub.email, subject: mail.subject, html: mail.html, text: mail.text })
     return reply('pending')
   } catch (err) {
     console.error('[newsletter] subscribe failed', err)

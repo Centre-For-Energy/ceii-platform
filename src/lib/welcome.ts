@@ -5,7 +5,7 @@
  */
 import { ORG } from './site'
 import { SITE } from './seo'
-import { C, SANS, SERIF, button, esc, seal, shell } from './email-kit'
+import { C, SANS, SERIF, button, darkBg, esc, footer, keep, seal, shell } from './email-kit'
 import type { StaffMember } from './staff'
 
 const MAIL_HOST = 'server313.web-hosting.com'
@@ -16,7 +16,7 @@ export function buildWelcome(p: Pick<StaffMember, 'email' | 'first'> & { founder
   const subject = p.founder ? `Your CEII mailbox is ready, ${p.first}` : `Welcome to the Centre, ${p.first}: your CEII mailbox is ready`
   const preheader = 'Your guide to your CEII mailbox: phone set-up, your signature, security and the Centre at a glance.'
   const label = (t: string, color: string = C.ember) => `<div style="font-family:${SANS};font-size:12px;font-weight:bold;color:${color}">${esc(t)}</div>`
-  const h2 = (kicker: string, title: string, dark = false) => `${label(kicker, dark ? C.orange : C.ember)}<div style="font-family:${SERIF};font-size:28px;line-height:1.15;font-weight:bold;color:${dark ? '#ffffff' : C.field};margin:6px 0 0">${esc(title)}</div>`
+  const h2 = (kicker: string, title: string) => `${label(kicker)}<div style="font-family:${SERIF};font-size:28px;line-height:1.15;font-weight:bold;color:${C.field};margin:6px 0 0">${esc(title)}</div>`
 
   const steps = [
     { t: 'Put your mail on your phone', d: 'Add the account in your phone’s Mail app, Gmail or Outlook using the settings below. Choose IMAP, so your phone and computer stay in step.' },
@@ -48,21 +48,21 @@ export function buildWelcome(p: Pick<StaffMember, 'email' | 'first'> & { founder
 
   const body = `
 <tr><td style="background:${C.orange};height:5px;font-size:0;line-height:0">&nbsp;</td></tr>
-<tr><td class="px" style="background:${C.field};padding:30px 44px 0">
+<tr><td class="px" style="${darkBg(C.field)};padding:30px 44px 0">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td valign="middle" width="56">${seal(48)}</td>
-    <td valign="middle" style="padding-left:12px;font-family:${SANS};font-size:12px;line-height:1.4;color:${C.pale}">Centre for Energy<br>Investment and Innovation</td>
-    <td valign="middle" align="right" class="hide-sm" style="font-family:${SANS};font-size:12px;color:${C.pale}">Staff guide</td>
+    <td valign="middle" style="padding-left:12px;font-family:${SANS};font-size:12px;line-height:1.4;color:${C.pale}">${keep('Centre for Energy<br>Investment and Innovation')}</td>
+    <td valign="middle" align="right" class="hide-sm" style="font-family:${SANS};font-size:12px;color:${C.pale}">${keep('Staff guide')}</td>
   </tr></table>
 </td></tr>
-<tr><td class="px" style="background:${C.field};padding:52px 44px 0">
-  <div class="h1" style="font-family:${SERIF};font-size:50px;line-height:1.05;font-weight:bold;color:#ffffff;letter-spacing:-1px">${esc(headline)}</div>
-  <div style="font-family:${SANS};font-size:16px;line-height:1.6;color:${C.pale};margin-top:16px;max-width:470px">You have signed in to your CEII mailbox for the first time. This guide covers what you need in your first hour: your mail on every device, your signature, keeping the account safe, and the Centre at a glance.</div>
+<tr><td class="px" style="${darkBg(C.field)};padding:52px 44px 0">
+  ${keep(`<div class="h1" style="font-family:${SERIF};font-size:50px;line-height:1.05;font-weight:bold;color:#ffffff;letter-spacing:-1px">${esc(headline)}</div>`)}
+  ${keep(`<div style="font-family:${SANS};font-size:16px;line-height:1.6;color:${C.pale};margin-top:16px;max-width:470px">You have signed in to your CEII mailbox for the first time. This guide covers what you need in your first hour: your mail on every device, your signature, keeping the account safe, and the Centre at a glance.</div>`)}
 </td></tr>
-<tr><td class="px" style="background:${C.field};padding:36px 44px 48px">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.deep};border-radius:16px;border:1px solid #0f3a2d"><tr><td style="padding:22px 24px">
+<tr><td class="px" style="${darkBg(C.field)};padding:36px 44px 48px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="${darkBg(C.deep)};border-radius:16px;border:1px solid #0f3a2d"><tr><td style="padding:22px 24px">
     ${label('Your address is live', C.orange)}
-    <div class="addr" style="font-family:${SANS};font-size:24px;line-height:1.25;font-weight:bold;color:#ffffff;margin-top:6px">${esc(p.email).replace('@', '<wbr>@')}</div>
+    ${keep(`<div class="addr" style="font-family:${SANS};font-size:24px;line-height:1.25;font-weight:bold;color:#ffffff;margin-top:6px">${esc(p.email).replace('@', '<wbr>@')}</div>`)}
   </td></tr></table>
 </td></tr>
 
@@ -85,12 +85,12 @@ ${steps.map((s, i) => `<tr><td class="px" style="padding:14px 44px 0">
 </td></tr>
 
 <tr><td style="height:44px;font-size:0;line-height:0">&nbsp;</td></tr>
-<tr><td class="px" style="background:${C.field};padding:44px 44px 36px">
-  ${h2('Security', 'Three rules that stop most attacks', true)}
+<tr><td class="px" style="${darkBg(C.field)};padding:44px 44px 36px">
+  ${label('Security', C.orange)}${keep(`<div style="font-family:${SERIF};font-size:28px;line-height:1.15;font-weight:bold;color:#ffffff;margin:6px 0 0">Three rules that stop most attacks</div>`)}
   ${rules.map((r, i) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:${i ? 14 : 22}px"><tr>
   <td width="6" style="background:${C.orange};border-radius:3px;font-size:0;line-height:0">&nbsp;</td>
-  <td style="padding:2px 0 2px 16px"><div style="font-family:${SANS};font-size:16px;font-weight:bold;color:#ffffff">${esc(r.t)}</div>
-  <div style="font-family:${SANS};font-size:14px;line-height:1.6;color:${C.pale};margin-top:3px">${esc(r.d)}</div></td></tr></table>`).join('')}
+  <td style="padding:2px 0 2px 16px">${keep(`<div style="font-family:${SANS};font-size:16px;font-weight:bold;color:#ffffff">${esc(r.t)}</div>
+  <div style="font-family:${SANS};font-size:14px;line-height:1.6;color:${C.pale};margin-top:3px">${esc(r.d)}</div>`)}</td></tr></table>`).join('')}
 </td></tr>
 
 <tr><td class="px" style="padding:48px 44px 0">${h2('The Centre at a glance', 'What we work towards')}</td></tr>
@@ -119,11 +119,7 @@ ${contacts.map((c) => `<table role="presentation" width="100%" cellpadding="0" c
 
 <tr><td class="px" style="padding:40px 44px 48px">${button(`${SITE}/terminal`, 'Open the Energy Terminal')}</td></tr>
 
-<tr><td class="px" style="background:${C.deep};padding:28px 44px;font-family:${SANS};font-size:12px;line-height:1.7;color:${C.pale}">
-<b style="color:#ffffff;font-size:13px">${esc(ORG.name)}</b><br>
-05 Bobo Street, Maitama, Abuja 900271, Nigeria<br><br>
-Sent automatically to ${esc(p.email)} after your first sign-in. Replies to this address are not read; write to ${SUPPORT} instead. For CEII staff only.
-</td></tr>`
+${footer({ audience: 'staff', recipient: p.email, note: `Sent automatically after your first sign-in. Replies to no-reply@${ORG.domain} are not read; write to ${SUPPORT} instead.` })}`
 
   const text = [
     headline.toUpperCase(), '',
