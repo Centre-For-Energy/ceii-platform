@@ -1,0 +1,8 @@
+---
+import ContentIndex from '@/components/ContentIndex.astro'
+import { listPublished, upcomingEvents } from '@/lib/cms/content'
+const upcoming = upcomingEvents(50)
+const ids = new Set(upcoming.map((e) => e.id))
+const past = listPublished('event').filter((e) => !ids.has(e.id))
+---
+<ContentIndex type="event" title="Events" lede="Conferences, roundtables, webinars and training from the Centre, in Abuja, Lagos and online." items={upcoming} past={past} empty="No upcoming events are scheduled right now." image="abuja-city" />

@@ -1,0 +1,154 @@
+---
+/**
+ * Privacy choices. Location-aware: in opt-in jurisdictions nothing optional
+ * runs until the visitor agrees; elsewhere a notice offers an opt-out, and
+ * browser privacy signals (GPC, Do Not Track) are honoured automatically.
+ * The decision is stored in the strictly necessary `ceii_consent` cookie,
+ * which the server reads before counting a visit. Accept and Reject carry
+ * equal weight, as European regulators require.
+ */
+---
+<section class="consent" data-nosnippet data-consent hidden aria-labelledby="consent-h" aria-live="polite">
+  <div class="c-in">
+    <div class="c-copy">
+      <h2 id="consent-h">Your privacy choices</h2>
+      <p data-c-text>
+        The Centre uses no advertising or third-party cookies. With your agreement, it counts page visits anonymously, without
+        cookies or IP addresses, and remembers your display settings.
+      </p>
+      <p class="law" data-c-law></p>
+    </div>
+    <div class="c-actions" data-c-optin>
+      <button type="button" class="btn btn-orange" data-c-accept>Accept</button>
+      <button type="button" class="btn btn-light" data-c-reject>Reject</button>
+      <button type="button" class="linkbtn" data-c-choose>Choose</button>
+    </div>
+    <div class="c-actions" data-c-optout hidden>
+      <button type="button" class="btn btn-orange" data-c-ok>OK</button>
+      <button type="button" class="linkbtn" data-c-choose>Privacy choices</button>
+    </div>
+  </div>
+</section>
+
+<dialog class="c-dlg" data-consent-dlg aria-labelledby="cdlg-h">
+  <form method="dialog" class="c-form">
+    <h2 id="cdlg-h">Privacy choices</h2>
+    <p class="muted small">Change these at any time from “Privacy choices” at the foot of every page. See the <a href="/legal/privacy">privacy notice</a>.</p>
+    <fieldset>
+      <legend class="sr-only">Categories</legend>
+      <label class="row"><input type="checkbox" checked disabled /><span><b>Strictly necessary</b><small>Security, remembering this choice, and signing in to the admin area. Always on.</small></span></label>
+      <label class="row"><input type="checkbox" name="analytics" /><span><b>Anonymous audience measurement</b><small>Counts which pages are read and from which country. No cookies, no IP addresses, no profiles, nothing shared.</small></span></label>
+      <label class="row"><input type="checkbox" name="preferences" /><span><b>Preferences</b><small>Remembers settings such as the last country you opened in the Energy Terminal, on this device only.</small></span></label>
+    </fieldset>
+    <div class="c-actions">
+      <button class="btn btn-orange" value="save" data-c-save>Save choices</button>
+      <button class="btn btn-ghost" value="all" data-c-all>Accept all</button>
+      <button class="btn btn-ghost" value="none" data-c-none>Reject all</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  type Choice = { analytics: boolean; preferences: boolean }
+  const COOKIE = 'ceii_consent'
+  const read = (): Choice | null => {
+    const m = document.cookie.match(/(?:^|;\s*)ceii_consent=v1\.([01])\.([01])\./)
+    return m ? { analytics: m[1] === '1', preferences: m[2] === '1' } : null
+  }
+  const w = window as unknown as { ceiiConsent?: Choice | null; ceiiGeo?: Promise<{ iso2: string | null; privacy?: { model: string; law: string; gpc: boolean } }> }
+  w.ceiiGeo ??= fetch('/api/geo').then((r) => r.json()).catch(() => ({ iso2: null }))
+  const bar = document.querySelector<HTMLElement>('[data-consent]')!
+  const dlg = document.querySelector<HTMLDialogElement>('[data-consent-dlg]')!
+
+  const save = (c: Choice) => {
+    const v = `v1.${c.analytics ? 1 : 0}.${c.preferences ? 1 : 0}.${new Date().toISOString().slice(0, 10)}`
+    document.cookie = `${COOKIE}=${v}; Max-Age=15552000; Path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`
+    if (!c.preferences) { try { localStorage.removeItem('ceii-term-country') } catch { /* ignore */ } }
+    w.ceiiConsent = c
+    hide()
+    document.dispatchEvent(new CustomEvent('ceii:consent', { detail: c }))
+  }
+  const hide = () => { bar.classList.remove('in'); setTimeout(() => (bar.hidden = true), 350) }
+  const show = () => { bar.hidden = false; requestAnimationFrame(() => bar.classList.add('in')) }
+  const openDialog = () => {
+    const c = read() ?? w.ceiiConsent ?? { analytics: false, preferences: false }
+    dlg.querySelector<HTMLInputElement>('[name=analytics]')!.checked = c.analytics
+    dlg.querySelector<HTMLInputElement>('[name=preferences]')!.checked = c.preferences
+    dlg.showModal()
+  }
+
+  bar.querySelector('[data-c-accept]')!.addEventListener('click', () => save({ analytics: true, preferences: true }))
+  bar.querySelector('[data-c-reject]')!.addEventListener('click', () => save({ analytics: false, preferences: false }))
+  bar.querySelector('[data-c-ok]')!.addEventListener('click', () => save({ analytics: true, preferences: true }))
+  bar.querySelectorAll('[data-c-choose]').forEach((b) => b.addEventListener('click', openDialog))
+  dlg.querySelector('[data-c-save]')!.addEventListener('click', () => save({ analytics: dlg.querySelector<HTMLInputElement>('[name=analytics]')!.checked, preferences: dlg.querySelector<HTMLInputElement>('[name=preferences]')!.checked }))
+  dlg.querySelector('[data-c-all]')!.addEventListener('click', () => save({ analytics: true, preferences: true }))
+  dlg.querySelector('[data-c-none]')!.addEventListener('click', () => save({ analytics: false, preferences: false }))
+  document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('[data-consent-open]')) { e.preventDefault(); openDialog() } })
+
+  const existing = read()
+  w.ceiiConsent = existing
+  if (existing) {
+    document.dispatchEvent(new CustomEvent('ceii:consent', { detail: existing }))
+  } else {
+    w.ceiiGeo.then((g) => {
+      const p = g.privacy ?? { model: 'opt-in', law: '', gpc: false }
+      if (p.gpc) {
+        // A browser privacy signal is an objection: record it without asking.
+        save({ analytics: false, preferences: false })
+        return
+      }
+      const lawEl = bar.querySelector('[data-c-law]')!
+      lawEl.textContent = p.law ? `Your choice is handled under ${p.law}.` : ''
+      if (p.model === 'opt-out') {
+        bar.querySelector<HTMLElement>('[data-c-optin]')!.hidden = true
+        bar.querySelector<HTMLElement>('[data-c-optout]')!.hidden = false
+        bar.querySelector('[data-c-text]')!.textContent = 'The Centre uses no advertising or third-party cookies. It counts page visits anonymously, without cookies or IP addresses, and you can opt out at any time.'
+      }
+      show()
+    })
+  }
+</script>
+
+<style>
+  .consent {
+    position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 95; margin-inline: auto; max-width: 64rem;
+    background: var(--paper); color: var(--ink); border-radius: 14px; border-top: 4px solid var(--green);
+    box-shadow: 0 30px 70px -20px rgb(1 42 32 / 0.45), 0 0 0 1px rgb(1 42 32 / 0.08);
+    transform: translateY(1.5rem); opacity: 0; transition: transform 450ms var(--ease-out), opacity 300ms var(--ease-out);
+  }
+  .consent.in { transform: none; opacity: 1; }
+  .c-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem 2rem; align-items: center; padding: 1.25rem 1.5rem; }
+  .c-copy { display: grid; gap: 0.35rem; }
+  .c-copy h2 { font-size: var(--t-md); font-weight: 750; }
+  .c-copy p { font-size: var(--t-sm); color: var(--muted); max-width: 70ch; }
+  .c-copy .law { font-size: var(--t-xs); }
+  .c-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .c-actions[hidden] { display: none; }
+  .btn-light { background: var(--mist); color: var(--ink); border: 1px solid var(--line); }
+  .btn-light:hover { background: var(--field); color: #fff; }
+  .consent .c-actions .btn-orange, .consent .c-actions .btn-light { min-width: 7rem; justify-content: center; }
+  .linkbtn { background: none; border: 0; color: var(--green); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; padding: 0.5rem; cursor: pointer; }
+  @media (max-width: 48rem) {
+    .consent { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; }
+    .c-in { grid-template-columns: 1fr; gap: 0.75rem; padding: 0.9rem 1rem; }
+    .c-copy { gap: 0.2rem; }
+    .c-copy h2 { font-size: var(--t-sm); }
+    .c-copy p { font-size: var(--t-xs); line-height: 1.45; }
+    .c-copy .law { font-size: 0.6875rem; }
+    .c-actions { flex-wrap: nowrap; gap: 0.4rem; }
+    .consent .c-actions .btn { flex: 1; min-width: 0; padding-block: 0.6rem; }
+    .linkbtn { padding: 0.4rem 0.25rem; font-size: var(--t-xs); white-space: nowrap; }
+  }
+
+  .c-dlg { border: 0; border-radius: 14px; padding: 0; max-width: 34rem; width: calc(100% - 2rem); color: var(--ink); box-shadow: 0 40px 80px rgb(0 0 0 / 0.35); }
+  .c-dlg::backdrop { background: rgb(1 20 15 / 0.55); }
+  .c-form { display: grid; gap: 1rem; padding: 1.75rem; }
+  .c-form h2 { font-size: var(--t-xl); }
+  fieldset { border: 0; padding: 0; margin: 0; display: grid; }
+  .row { display: grid; grid-template-columns: auto 1fr; gap: 0.85rem; align-items: start; padding: 0.9rem 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .row input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--green); }
+  .row span { display: grid; gap: 0.2rem; }
+  .row small { color: var(--muted); font-size: var(--t-xs); line-height: 1.5; }
+  @media (prefers-reduced-motion: reduce) { .consent { transition: none; } }
+</style>

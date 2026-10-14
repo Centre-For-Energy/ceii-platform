@@ -1,0 +1,99 @@
+---
+/**
+ * Email signature builder: staff pick their mailbox, check their name and
+ * title, preview the signature and copy it into Gmail.
+ */
+import Admin from '@/layouts/Admin.astro'
+import { signatureHtml, type Person } from '@/lib/signature'
+
+// Mailboxes on the domain (cPanel). Names and titles are filled in by each person.
+const PRESETS: Person[] = [
+  { email: 'chairman@centreforenergy.org', name: 'Grema Sulaiman', title: 'Founder and Chairman', variant: 'executive' },
+  ...['goni', 'faisal', 'hafsat', 'jamilu', 'suleiman', 'info'].map((u): Person => ({ email: `${u}@centreforenergy.org`, name: u === 'info' ? 'Centre for Energy Investment and Innovation' : '', title: u === 'info' ? 'General enquiries' : '', variant: 'standard' })),
+]
+const first = PRESETS[0]!
+---
+<Admin title="Email signatures" active="signatures">
+  <div class="a-head"><h1>Email signatures</h1><span class="muted">Every email you send from Gmail then carries the Centre’s full signature and legal notice, however short the message.</span></div>
+  <div class="sig-grid">
+    <form class="card form" data-sig-form>
+      <label>Mailbox
+        <select name="preset" data-preset>{PRESETS.map((p, i) => <option value={i}>{p.email}</option>)}</select>
+      </label>
+      <label>Full name <input name="name" value={first.name} required /></label>
+      <label>Title <input name="title" value={first.title} required /></label>
+      <label>Email <input name="email" type="email" value={first.email} required /></label>
+      <label>Office line <input name="phone" placeholder="+234 803 988 2858" /></label>
+      <label>Mobile <span class="muted small">(optional)</span><input name="mobile" /></label>
+      <label>Design
+        <select name="variant">
+          <option value="standard">Staff</option>
+          <option value="executive" selected>Office of the Chairman (confidential)</option>
+        </select>
+      </label>
+      <script type="application/json" data-presets set:html={JSON.stringify(PRESETS).replace(/</g, '\\u003c')} />
+    </form>
+    <div class="card">
+      <h2 class="h-4">Preview</h2>
+      <div class="preview" data-preview set:html={signatureHtml(first)} />
+      <div class="btns">
+        <button type="button" class="btn btn-orange" data-copy-html>Copy for Gmail</button>
+        <button type="button" class="btn btn-ghost" data-copy-text>Copy plain text (phone app)</button>
+        <span class="small muted" data-copied role="status"></span>
+      </div>
+      <details class="how" open>
+        <summary><b>Add it to Gmail (two minutes, once per person)</b></summary>
+        <ol>
+          <li>On a computer, open Gmail in a browser, then <b>Settings</b> (gear icon) → <b>See all settings</b> → <b>General</b>.</li>
+          <li>Under <b>Signature</b>, click <b>Create new</b>, name it “CEII”, click in the box and paste (⌘V / Ctrl+V). The seal and icons appear.</li>
+          <li>In <b>Signature defaults</b>, choose the CEII address under “For new emails use” and “On reply/forward use”, and pick “CEII”.</li>
+          <li>Tick “Insert signature before quoted text in replies”, then <b>Save changes</b> at the bottom.</li>
+          <li>Phone: the Gmail app can only show a plain-text signature. In the app, <b>Settings</b> → the CEII account → <b>Mobile signature</b>, paste the plain-text version.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+</Admin>
+
+<script>
+  import { signatureHtml, signatureText, type Person } from '@/lib/signature'
+  const form = document.querySelector<HTMLFormElement>('[data-sig-form]')!
+  const preview = document.querySelector<HTMLElement>('[data-preview]')!
+  const status = document.querySelector<HTMLElement>('[data-copied]')!
+  const presets = JSON.parse(document.querySelector('[data-presets]')!.textContent!) as Person[]
+  const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim()
+  const person = (): Person => ({ name: val('name') || 'Your name', title: val('title') || 'Your title', email: val('email'), phone: val('phone'), mobile: val('mobile'), variant: val('variant') as Person['variant'] })
+  const render = () => { preview.innerHTML = signatureHtml(person()) }
+  form.addEventListener('input', render)
+  form.querySelector('[data-preset]')!.addEventListener('change', (e) => {
+    const p = presets[Number((e.target as HTMLSelectElement).value)]!
+    for (const k of ['name', 'title', 'email'] as const) (form.elements.namedItem(k) as HTMLInputElement).value = p[k]
+    ;(form.elements.namedItem('variant') as HTMLSelectElement).value = p.variant
+    render()
+  })
+  const done = (m: string) => { status.textContent = m; setTimeout(() => (status.textContent = ''), 4000) }
+  document.querySelector('[data-copy-html]')!.addEventListener('click', async () => {
+    const html = signatureHtml(person()), text = signatureText(person())
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })])
+      done('Copied. Paste it into the Gmail signature box.')
+    } catch {
+      // Older browsers: copy the rendered preview as a selection.
+      const r = document.createRange(); r.selectNodeContents(preview); const s = getSelection()!; s.removeAllRanges(); s.addRange(r)
+      document.execCommand('copy'); s.removeAllRanges(); done('Copied. Paste it into the Gmail signature box.')
+    }
+  })
+  document.querySelector('[data-copy-text]')!.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(signatureText(person())).catch(() => {})
+    done('Plain-text signature copied.')
+  })
+</script>
+
+<style>
+  .sig-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 1.25rem; align-items: start; }
+  .preview { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1.5rem; overflow-x: auto; margin: 0.75rem 0 1rem; }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+  .how { margin-top: 1.25rem; font-size: var(--t-sm); }
+  .how ol { margin: 0.75rem 0 0 1.2rem; display: grid; gap: 0.5rem; list-style: decimal; }
+  @media (max-width: 60rem) { .sig-grid { grid-template-columns: 1fr; } }
+</style>

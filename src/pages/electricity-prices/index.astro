@@ -1,0 +1,61 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Spark from '@/components/Spark.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import { getEntsoe } from '@/lib/data'
+import { ZONES } from '@/lib/data/entsoe'
+import { countryByIso } from '@/lib/countries'
+import { fmtNumber, fmtShortDate } from '@/lib/format'
+
+const ent = await getEntsoe()
+const avgOf = (h: (number | null)[] | undefined) => { const v = (h ?? []).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }
+const rows = ZONES.map((z) => {
+  const p = ent.data?.[z.iso3]
+  const days = p?.days ?? []
+  return { z, c: countryByIso(z.iso3)!, today: avgOf(p?.today?.hours), tomorrow: avgOf(p?.tomorrow?.hours), month: days.length ? days.reduce((s, d) => s + d.avg, 0) / days.length : null, days }
+}).filter((r) => r.days.length).sort((a, b) => (a.today ?? a.days.at(-1)!.avg) - (b.today ?? b.days.at(-1)!.avg))
+const date = rows.find((r) => ent.data?.[r.z.iso3]?.today)?.z.iso3
+const todayDate = date ? ent.data![date]!.today!.date : null
+const hasTomorrow = rows.some((r) => r.tomorrow != null)
+const fmtEur = (v: number | null) => (v == null ? '–' : fmtNumber(v, 2))
+const cheapest = rows[0], dearest = rows.at(-1)
+---
+<Base
+  image="/og/intelligence.jpg"
+  title="Electricity prices in Europe today"
+  description={`Day-ahead wholesale electricity prices for ${rows.length} European countries${todayDate ? ` on ${fmtShortDate(todayDate)}` : ''}${cheapest && dearest && cheapest.today != null && dearest.today != null ? `, from €${fmtNumber(cheapest.today, 0)}/MWh in ${cheapest.z.name} to €${fmtNumber(dearest.today, 0)}/MWh in ${dearest.z.name}` : ''}. Hourly prices, tomorrow’s auction and 30-day history.`}
+  crumbs={[{ name: 'Electricity prices', href: '/electricity-prices' }]}
+  maxAge={600}
+>
+  <PageHead title="Electricity prices in Europe" lede="Wholesale power prices from the single European day-ahead auction, country by country, with each day’s hourly profile. These are the prices generators and suppliers trade at before network charges and taxes." crumbs={[{ href: '/prices', label: 'Prices' }]} />
+  <div class="wrap mkt">
+    <section class="mkt-full" aria-labelledby="t-h">
+      <h2 id="t-h" class="h-2">{todayDate ? `Today, ${fmtShortDate(todayDate)}` : 'Latest prices'}</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th scope="col">Country</th><th scope="col" class="r">Today €/MWh</th>{hasTomorrow && <th scope="col" class="r">Tomorrow</th>}<th scope="col" class="r">30-day average</th><th scope="col" class="spk">30 days</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr>
+                <th scope="row"><a href={`/electricity-prices/${r.c.slug}`}><span class="flag" aria-hidden="true">{r.c.flag}</span> {r.z.name}</a></th>
+                <td class="r num"><b>{fmtEur(r.today)}</b></td>
+                {hasTomorrow && <td class="r num">{fmtEur(r.tomorrow)}</td>}
+                <td class="r num">{fmtEur(r.month)}</td>
+                <td class="spk">{r.days.length > 2 && <Spark points={r.days.map((d, i) => ({ x: i, y: d.avg }))} label={`${r.z.name}, daily average price`} zero={false} />}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <SourceNote snap={ent} showCaveat />
+      <p class="small muted">Prices differ mainly with each country’s generation mix and its links to neighbours: hydro, nuclear and wind push prices down; gas-fired plants set them when demand is high. See the <a href="/prices/european-gas-ttf">European gas price</a> and the <a href="/rankings/clean-electricity-share">cleanest electricity systems</a>.</p>
+    </section>
+  </div>
+</Base>
+<style>
+  .mkt th a { color: var(--ink); font-weight: 650; }
+  .spk { width: 9rem; }
+  .spk :global(.spark) { height: 1.6rem; }
+  @media (max-width: 40rem) { .spk { display: none; } }
+</style>

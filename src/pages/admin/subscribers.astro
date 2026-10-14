@@ -1,0 +1,41 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { allSubscribers, removeEmail } from '@/lib/newsletter'
+import { sameOrigin } from '@/lib/cms/auth'
+import { smtpConfigured } from '@/lib/mail'
+let note = ''
+if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
+  const f = await Astro.request.formData()
+  if (f.get('_action') === 'remove') { await removeEmail(String(f.get('email'))); note = 'Subscriber removed.' }
+}
+const subs = (await allSubscribers()).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+const test = Astro.url.searchParams.get('test')
+const confirmed = subs.filter((s) => s.status === 'confirmed').length
+---
+<Admin title="Newsletter" active="subscribers">
+  <div class="a-head"><h1>The CEII Energy Brief</h1>
+    <div class="actions">
+      <a class="btn btn-ghost" href="/admin/newsletter-preview" target="_blank">Preview this week’s issue ↗</a>
+      <a class="btn btn-ghost" href="/admin/subscribers.csv">Export CSV</a>
+      <form method="post" action="/admin/newsletter-test"><button class="btn btn-ghost" disabled={!smtpConfigured()}>Send a test to me</button></form>
+      <form method="post" action="/admin/newsletter-send" data-confirm="Send this week’s Energy Brief to all confirmed subscribers now?"><button class="btn btn-orange" disabled={!smtpConfigured() || !confirmed}>Send now</button></form>
+    </div>
+  </div>
+  {note && <p class="flash ok">{note}</p>}
+  {test && <p class:list={['flash', test.includes('@') ? 'ok' : 'err']}>{test.includes('@') ? `Test issue sent to ${test}. It can take a minute to arrive.` : test === 'nosmtp' ? 'Email sending is not configured on this server.' : 'The test could not be sent. Check the SMTP settings.'}</p>}
+  {Astro.url.searchParams.get('sent') && <p class="flash ok">Sent to {Astro.url.searchParams.get('sent')} subscribers.</p>}
+  <div class="grid4" style="margin-bottom:1rem">
+    <div class="card kpi"><b>{confirmed}</b><span>Confirmed subscribers</span></div>
+    <div class="card kpi"><b>{subs.length - confirmed}</b><span>Awaiting confirmation</span></div>
+    <div class="card kpi"><b>Mon</b><span>Sent automatically every Monday</span></div>
+  </div>
+  {subs.length ? (
+    <table class="tbl">
+      <thead><tr><th>Email</th><th>Status</th><th>Subscribed</th><th>Last issue</th><th>Source</th><th></th></tr></thead>
+      <tbody>{subs.map((s) => (
+        <tr><td>{s.email}</td><td><span class:list={['pill', { pub: s.status === 'confirmed' }]}>{s.status}</span></td><td>{new Date(s.createdAt).toLocaleDateString('en-GB')}</td><td>{s.lastSentAt ? new Date(s.lastSentAt).toLocaleDateString('en-GB') : '–'}</td><td>{s.source}</td>
+          <td><form method="post"><input type="hidden" name="email" value={s.email} /><button class="linkbtn" name="_action" value="remove" data-confirm="Remove this subscriber?">Remove</button></form></td></tr>
+      ))}</tbody>
+    </table>
+  ) : <div class="card"><p>No subscribers yet. The sign-up form is in the website footer and at /newsletter.</p></div>}
+</Admin>

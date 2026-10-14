@@ -1,0 +1,79 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import { getFx } from '@/lib/data'
+import { FX_PAIRS, currencyName } from '@/lib/markets'
+import { COUNTRIES, countryHref } from '@/lib/countries'
+import { fmtShortDate, fmtNumber } from '@/lib/format'
+
+const fx = await getFx()
+const usd = fx.data?.usd ?? {}
+const ngn = usd.NGN ?? null
+const byCurrency = new Map<string, typeof COUNTRIES>()
+for (const c of COUNTRIES) for (const cur of c.currencies) byCurrency.set(cur, [...(byCurrency.get(cur) ?? []), c])
+const pages = new Map(FX_PAIRS.filter((p) => p.base === 'USD').map((p) => [p.quote, p.slug]))
+const dp = (v: number) => (v >= 100 ? 2 : 4)
+---
+<Base
+  image="/og/intelligence.jpg"
+  title="Exchange rates today: dollar, euro, pound and naira"
+  description={`Today’s reference exchange rates for ${Object.keys(usd).length || 160} currencies against the US dollar and the Nigerian naira${ngn ? `: US$1 = ₦${fmtNumber(ngn, 2)}` : ''}. Converters, charts and history for the major pairs.`}
+  crumbs={[{ name: 'Exchange rates', href: '/exchange-rates' }]}
+  maxAge={300}
+>
+  <PageHead title="Exchange rates" lede="Mid-market reference rates for every traded currency against the US dollar and the naira, with converters and history for the pairs that matter most to energy trade." crumbs={[{ href: '/prices', label: 'Prices' }]} />
+  <div class="wrap mkt">
+    <section class="mkt-full" aria-labelledby="key-h">
+      <h2 id="key-h" class="h-2">Key rates</h2>
+      <ul class="fx-cards" role="list">
+        {FX_PAIRS.map((p) => {
+          const v = usd[p.quote] && usd[p.base] ? (usd[p.quote] as number) / (usd[p.base] as number) : null
+          return <li><a href={`/exchange-rates/${p.slug}`}><span class="pair">{p.base}/{p.quote}</span><b class="num">{v ? fmtNumber(v, dp(v)) : '–'}</b><span class="xsmall muted">{currencyName(p.quote)} per {currencyName(p.base)}</span></a></li>
+        })}
+      </ul>
+      {fx.data?.providerUpdatedAt && <p class="xsmall muted">Reference rates for {fmtShortDate(fx.data.providerUpdatedAt.slice(0, 10))}. Nigeria’s official rates are published by the <a href="https://www.cbn.gov.ng/rates/ExchRateByCurrency.html" rel="noopener" target="_blank">Central Bank of Nigeria</a>.</p>}
+    </section>
+
+    <section class="mkt-full" aria-labelledby="all-h">
+      <h2 id="all-h" class="h-2">Every currency</h2>
+      <label class="fx-find"><span class="sr-only">Find a currency or country</span><input type="search" placeholder="Find a currency or country" data-fx-search /></label>
+      <div class="table-wrap ranking">
+        <table class="data compact">
+          <thead><tr><th scope="col">Currency</th><th scope="col">Used in</th><th scope="col" class="r">Per US$1</th><th scope="col" class="r">US$ per unit</th><th scope="col" class="r">₦ per unit</th></tr></thead>
+          <tbody>
+            {Object.entries(usd).sort((a, b) => a[0].localeCompare(b[0])).map(([code, v]) => {
+              const users = byCurrency.get(code) ?? []
+              const page = pages.get(code) ?? (code === 'NGN' ? 'usd-to-ngn' : null)
+              return (
+                <tr data-fx={`${code} ${currencyName(code)} ${users.map((u) => u.common).join(' ')}`.toLowerCase()}>
+                  <th scope="row">{page ? <a href={`/exchange-rates/${page}`}><b>{code}</b> {currencyName(code)}</a> : <><b>{code}</b> <span class="muted">{currencyName(code)}</span></>}</th>
+                  <td class="small">{users.slice(0, 2).map((u, i) => <>{i > 0 && ', '}<a href={countryHref(u)}>{u.common}</a></>)}{users.length > 2 && ` +${users.length - 2}`}</td>
+                  <td class="r num">{fmtNumber(v, dp(v))}</td>
+                  <td class="r num">{fmtNumber(1 / v, dp(1 / v))}</td>
+                  <td class="r num">{ngn ? fmtNumber(ngn / v, dp(ngn / v)) : '–'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <SourceNote snap={fx} showCaveat />
+    </section>
+  </div>
+</Base>
+<script>
+  const q = document.querySelector<HTMLInputElement>('[data-fx-search]')
+  q?.addEventListener('input', () => {
+    const v = q.value.trim().toLowerCase()
+    document.querySelectorAll<HTMLElement>('tr[data-fx]').forEach((tr) => (tr.hidden = !!v && !tr.dataset.fx!.includes(v)))
+  })
+</script>
+<style>
+  .fx-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+  .fx-cards a { display: grid; gap: 0.2rem; padding: 1rem; background: var(--paper); color: var(--ink); text-decoration: none; height: 100%; transition: background var(--fast); }
+  .fx-cards a:hover { background: var(--mist); }
+  .fx-cards .pair { font-size: var(--t-xs); font-weight: 750; color: var(--orange-ink); }
+  .fx-cards b { font-size: var(--t-xl); letter-spacing: -0.02em; }
+  .fx-find input { width: min(24rem, 100%); padding: 0.7rem 1rem; border: 1px solid #8fa29a; border-radius: 999px; font-size: var(--t-sm); }
+</style>

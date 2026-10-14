@@ -1,0 +1,69 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { sameOrigin } from '@/lib/cms/auth'
+import { clearPageCache } from '@/lib/pagecache'
+import { deskBusy, deskConfigured, deskUsage, deskWriter, lastRun, listDesk, setDeskStatus } from '@/lib/desk'
+import { newsSlug } from '@/lib/data/newsroom'
+import { getDb } from '@/lib/cms/db'
+
+if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
+  const f = await Astro.request.formData()
+  setDeskStatus(Number(f.get('id')), f.get('_action') === 'restore' ? 'published' : 'withdrawn')
+  clearPageCache()
+  return Astro.redirect('/admin/desk')
+}
+const items = listDesk(150)
+const usage = deskUsage(30)
+const today = usage.find((u) => u.day === new Date().toISOString().slice(0, 10))
+const month = usage.reduce((a, u) => ({ n: a.n + u.articles, i: a.i + u.input_tokens, o: a.o + u.output_tokens }), { n: 0, i: 0, o: 0 })
+const writer = deskWriter()
+// Approximate spend at list prices per million tokens; free tiers cost nothing.
+const PRICE: Record<string, [number, number]> = { anthropic: [3, 15], openai: [0.15, 0.6], gemini: [0, 0], cloudflare: [0, 0], groq: [0, 0] }
+const cost = (i: number, o: number) => { const [a, b] = PRICE[writer.provider] ?? [0, 0]; return (i * a + o * b) / 1e6 }
+const states = getDb().prepare(`SELECT state, COUNT(*) n FROM desk_links WHERE updated_at > ? GROUP BY state`).all(new Date(Date.now() - 86_400_000).toISOString()) as { state: string; n: number }[]
+const count = (s: string) => states.find((x) => x.state === s)?.n ?? 0
+// The story page lives at the news URL of the first source.
+const href = (d: (typeof items)[number]) => `/news/${newsSlug({ title: d.sources[0]?.title ?? d.title, link: d.sources[0]?.url ?? '' })}`
+const last = lastRun()
+---
+<Admin title="CEII Desk" active="desk">
+  <div class="a-head"><h1>CEII Desk</h1><span class="muted">Original articles written automatically from the news wire · writer: {writer.provider}, {writer.model}</span></div>
+  {!deskConfigured() && (
+    <p class="flash err">The Desk is switched off. Add a writer key to the server’s settings file: a free Google Gemini key as <code>DESK_API_KEY</code> is enough.</p>
+  )}
+  <div class="grid4" style="margin-bottom:1rem">
+    <div class="card kpi"><b>{today?.articles ?? 0}</b><span>Written today</span></div>
+    <div class="card kpi"><b>{month.n}</b><span>Written in the last 30 days</span></div>
+    <div class="card kpi"><b>{count('skipped') + count('failed')}</b><span>Passed over today: {count('skipped')} without full text, {count('failed')} failed checks</span></div>
+    <div class="card kpi"><b>${cost(month.i, month.o).toFixed(2)}</b><span>Approximate model cost, 30 days</span></div>
+  </div>
+  <details class="card run" open={!!last && !last.written}>
+    <summary><b>Last run</b> <span class="muted small">{deskBusy() ? 'A run is in progress.' : last ? `${new Date(last.finished).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' })}: ${last.written} written` : 'No run yet. Runs happen every five minutes.'}</span></summary>
+    {last && <ul class="small">{last.log.map((l) => <li>{l}</li>)}</ul>}
+  </details>
+  {items.length ? (
+    <table class="tbl">
+      <thead><tr><th>Article</th><th>Sources</th><th>Words</th><th>Published</th><th></th></tr></thead>
+      <tbody>
+        {items.map((d) => (
+          <tr class:list={{ off: d.status === 'withdrawn' }}>
+            <td><a href={href(d)} target="_blank">{d.title}</a>{d.status === 'withdrawn' && <span class="pill">Withdrawn</span>}</td>
+            <td class="small">{[...new Set(d.sources.map((s) => s.name))].join(', ')}</td>
+            <td>{d.words}</td>
+            <td class="small muted">{new Date(d.published_at).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' })}</td>
+            <td><form method="post"><input type="hidden" name="id" value={d.id} />
+              {d.status === 'published'
+                ? <button class="linkbtn" name="_action" value="withdraw" data-confirm="Withdraw this article? The story will show the short summary instead.">Withdraw</button>
+                : <button class="linkbtn" name="_action" value="restore">Restore</button>}
+            </form></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ) : <div class="card"><p>No Desk articles yet. Once the Desk is switched on, new stories on the wire are written up every five minutes.</p></div>}
+</Admin>
+<style>
+  .run { margin-bottom: 1rem; } .run summary { cursor: pointer; } .run ul { margin: 0.75rem 0 0 1.1rem; display: grid; gap: 0.3rem; }
+  .off td { opacity: 0.55; }
+  .pill { margin-left: 0.5rem; }
+</style>

@@ -1,0 +1,46 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import { PRESS } from '@/lib/press'
+import { SITE, ids } from '@/lib/seo'
+
+const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+---
+<Base
+  title="CEII in the media"
+  description="Independent press coverage of the Centre for Energy Investment and Innovation (CEII) in The Guardian Nigeria, Nigerian Tribune, Daily Trust and ThisDay, with links to each original article."
+  crumbs={[{ name: 'The Centre', href: '/about' }, { name: 'In the media', href: '/about/media' }]}
+  schema={[{
+    '@type': 'ItemList',
+    name: 'CEII in the media',
+    itemListElement: PRESS.map((p, i) => ({
+      '@type': 'ListItem', position: i + 1,
+      item: { '@type': 'NewsArticle', headline: p.headline, url: p.url, datePublished: p.date, publisher: { '@type': 'Organization', name: p.outlet }, about: { '@id': ids.org } },
+    })),
+  }]}
+>
+  <PageHead title="CEII in the media" lede="Reporting on the Centre by independent news organisations. Each entry links to the original article; the summaries are the Centre’s own." crumbs={[{ href: '/about', label: 'The Centre' }]} />
+  <section class="section">
+    <div class="wrap press">
+      <ol role="list">
+        {PRESS.map((p) => (
+          <li>
+            <p class="meta"><b>{p.outlet}</b> <time datetime={p.date}>{fmt(p.date)}</time></p>
+            <h2 class="h-3"><a href={p.url} rel="noopener" target="_blank">{p.headline}</a></h2>
+            <p class="muted">{p.summary}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="small muted">Journalists can reach the Centre at <a href="/contact?topic=Media">the contact page</a>. Coverage we have missed is welcome.</p>
+    </div>
+  </section>
+</Base>
+<style>
+  .press { display: grid; gap: 2rem; max-width: 52rem; }
+  .press ol { display: grid; border-top: 1px solid var(--line); }
+  .press li { display: grid; gap: 0.5rem; padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
+  .meta { display: flex; gap: 0.75rem; font-size: var(--t-sm); color: var(--muted); }
+  .meta b { color: var(--orange-ink); }
+  .press h2 a { color: var(--ink); text-decoration: none; }
+  .press h2 a:hover { text-decoration: underline; }
+</style>

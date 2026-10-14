@@ -1,0 +1,43 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { deleteMessage, listMessages, markRead } from '@/lib/cms/content'
+import { sameOrigin } from '@/lib/cms/auth'
+if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
+  const f = await Astro.request.formData()
+  const id = Number(f.get('id'))
+  if (f.get('_action') === 'delete') deleteMessage(id)
+  else markRead(id)
+  return Astro.redirect('/admin/messages')
+}
+const msgs = listMessages()
+---
+<Admin title="Messages" active="messages">
+  <div class="a-head"><h1>Messages</h1><span class="muted">From the contact form</span></div>
+  {msgs.length ? (
+    <div class="list">
+      {msgs.map((m) => (
+        <article class:list={['card msg', { unread: !m.read_at && !m.spam, spam: m.spam }]}>
+          <header>
+            <div><b>{m.name}</b> · <a href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.topic ?? 'Your message to CEII'}`)}`}>{m.email}</a>{m.organisation && <span class="muted"> · {m.organisation}</span>}</div>
+            <div class="actions">{m.spam ? <span class="pill spam">Spam (not emailed)</span> : !m.read_at && <span class="pill new">New</span>}<span class="pill">{m.topic}</span><span class="muted small">{new Date(m.created_at).toLocaleString('en-GB')}</span></div>
+          </header>
+          <p class="body">{m.body}</p>
+          <form method="post" class="actions">
+            <input type="hidden" name="id" value={m.id} />
+            <a class="btn" href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.topic ?? 'Your message to CEII'}`)}`}>Reply</a>
+            {!m.read_at && <button class="btn btn-ghost" name="_action" value="read">Mark as read</button>}
+            <button class="linkbtn" name="_action" value="delete" data-confirm="Delete this message?">Delete</button>
+          </form>
+        </article>
+      ))}
+    </div>
+  ) : <div class="card"><p>No messages yet. Messages sent through the contact form appear here.</p></div>}
+</Admin>
+<style>
+  .list { display: grid; gap: 0.75rem; }
+  .msg header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .msg.unread { border-left: 4px solid var(--orange); }
+  .body { white-space: pre-wrap; margin-bottom: 1rem; }
+  .msg.spam { opacity: 0.6; }
+  .pill.spam { background: #fde8e6; color: #8a1c12; }
+</style>

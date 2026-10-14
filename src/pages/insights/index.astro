@@ -1,0 +1,5 @@
+---
+import ContentIndex from '@/components/ContentIndex.astro'
+import { listPublished } from '@/lib/cms/content'
+---
+<ContentIndex type="post" title="Insights from CEII" lede="Analysis, commentary and announcements from the Centre for Energy Investment and Innovation." items={listPublished('post')} empty="CEII’s first insights are on the way." image="offshore-wind" />

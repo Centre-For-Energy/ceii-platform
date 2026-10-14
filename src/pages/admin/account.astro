@@ -1,0 +1,65 @@
+---
+/** Your account: passkeys for passwordless sign-in. */
+import Admin from '@/layouts/Admin.astro'
+import { sameOrigin } from '@/lib/cms/auth'
+import { deletePasskey, listPasskeys } from '@/lib/cms/passkeys'
+
+const user = Astro.locals.user!
+let notice = ''
+if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
+  const f = await Astro.request.formData()
+  if (f.get('_action') === 'delete') { deletePasskey(user.id, String(f.get('id'))); notice = 'Passkey removed.' }
+}
+const keys = listPasskeys(user.id)
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' }) : 'Not yet used')
+---
+<Admin title="Your account" active="account">
+  <div class="a-head"><h1>Your account</h1><span class="muted">{user.name} · {user.email}</span></div>
+  {notice && <p class="flash ok" role="status">{notice}</p>}
+  <section class="card pk">
+    <h2 class="h-3">Passkeys</h2>
+    <p class="muted">A passkey signs you in with Face ID, Touch ID, Windows Hello or your phone instead of a password. It can’t be phished or guessed. Add one on each device you use.</p>
+    {keys.length ? (
+      <table class="tbl">
+        <thead><tr><th>Name</th><th>Added</th><th>Last used</th><th></th></tr></thead>
+        <tbody>{keys.map((k) => (
+          <tr><td>{k.name}</td><td class="small">{when(k.created_at)}</td><td class="small">{when(k.last_used_at)}</td>
+          <td><form method="post"><input type="hidden" name="id" value={k.id} /><button class="linkbtn" name="_action" value="delete" data-confirm="Remove this passkey? You will no longer be able to sign in with it.">Remove</button></form></td></tr>
+        ))}</tbody>
+      </table>
+    ) : <p><b>No passkeys yet.</b></p>}
+    <div class="add">
+      <label>Name this device <input data-pk-name placeholder="e.g. Goni’s MacBook" maxlength="60" /></label>
+      <button type="button" class="btn btn-orange" data-pk-add>Add a passkey</button>
+    </div>
+    <p class="flash err" role="alert" data-pk-error hidden></p>
+  </section>
+</Admin>
+<script>
+  import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser'
+  const btn = document.querySelector<HTMLButtonElement>('[data-pk-add]')!
+  const err = document.querySelector<HTMLElement>('[data-pk-error]')!
+  if (!browserSupportsWebAuthn()) { btn.disabled = true; err.textContent = 'This browser does not support passkeys.'; err.hidden = false }
+  btn.addEventListener('click', async () => {
+    err.hidden = true
+    btn.disabled = true
+    try {
+      const optionsJSON = await (await fetch('/admin/passkey/register-options', { method: 'POST' })).json()
+      const response = await startRegistration({ optionsJSON })
+      const name = document.querySelector<HTMLInputElement>('[data-pk-name]')!.value.trim()
+      const r = await (await fetch('/admin/passkey/register-verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ response, name }) })).json()
+      if (!r.ok) throw new Error(r.error)
+      location.reload()
+    } catch (e) {
+      const n = (e as Error).name
+      err.textContent = n === 'InvalidStateError' ? 'This device already has a passkey for your account.' : n === 'NotAllowedError' ? 'Adding the passkey was cancelled.' : (e as Error).message || 'The passkey could not be added.'
+      err.hidden = false
+    } finally { btn.disabled = false }
+  })
+</script>
+<style>
+  .pk { display: grid; gap: 1rem; max-width: 46rem; }
+  .add { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+  .add label { display: grid; gap: 0.3rem; flex: 1 1 16rem; }
+  .flash.ok { background: #e6f4ec; color: #12573a; }
+</style>

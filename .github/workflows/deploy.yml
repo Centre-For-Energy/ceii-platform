@@ -1,0 +1,45 @@
+name: Deploy
+
+# Manual, one-click production deploy from the Actions tab
+# (or push a tag such as v1.2.0). Uses the same script as `npm run deploy`.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # Pin the server's host key (repository variable DEPLOY_KNOWN_HOSTS); scanning is only a fallback.
+          if [ -n "${{ vars.DEPLOY_KNOWN_HOSTS }}" ]; then
+            printf '%s\n' "${{ vars.DEPLOY_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+          else
+            echo "::warning::DEPLOY_KNOWN_HOSTS is not set; trusting the host key on first use"
+            ssh-keyscan -p "${{ vars.DEPLOY_PORT || 21098 }}" "${{ vars.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+          fi
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || 21098 }}
+          APP_ROOT: ${{ vars.APP_ROOT || 'ceii-app' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://centreforenergy.org' }}
+          REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
+        run: bash deploy/deploy.sh

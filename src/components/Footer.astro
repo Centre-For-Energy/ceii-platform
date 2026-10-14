@@ -1,0 +1,205 @@
+---
+import { FOOTER_EXTRA, NAV, ORG } from '@/lib/site'
+import Arrow from './Arrow.astro'
+import Social from './Social.astro'
+
+const year = new Date().getFullYear()
+const columns = [
+  ...NAV.map((g) => ({ title: g.label, href: g.href, links: g.links })),
+  { title: 'Help and legal', href: '/site-map', links: FOOTER_EXTRA.help },
+]
+---
+<footer class="site-footer on-field" aria-labelledby="footer-title" data-nosnippet>
+  <h2 id="footer-title" class="sr-only">Site footer</h2>
+
+  <section class="wrap news" aria-labelledby="nl-title">
+    <div class="nl-copy">
+      <h3 id="nl-title" class="nl-h">The CEII Energy Brief</h3>
+      <p>The week’s most important energy stories, data and analysis from around the world, in one email every Monday.</p>
+    </div>
+    <form class="nl-form" method="post" action="/api/newsletter/subscribe" data-newsletter data-guard data-guard-self novalidate>
+      <label class="sr-only" for="nl-email">Email address</label>
+      <input id="nl-email" type="email" name="email" placeholder="Your email address" autocomplete="email" required />
+      <input type="text" name="company" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true" />
+      <button class="btn btn-orange" type="submit"><span>Subscribe</span> <Arrow /></button>
+      <p class="nl-note">One email a week. Unsubscribe with one click. See our <a href="/legal/privacy">privacy notice</a>.</p>
+    </form>
+  </section>
+
+  <div class="wrap top">
+    <div class="ident">
+      <img src="/brand/ceii-seal-192.webp" width="72" height="72" alt="CEII seal" loading="lazy" />
+      <p class="mission">{ORG.mission}.</p>
+    </div>
+    <div class="cta">
+      <a class="btn btn-orange" href="/contact">Contact the Centre <Arrow /></a>
+      <a class="btn btn-ghost" href="/membership">Become a member</a>
+    </div>
+  </div>
+
+  <nav class="wrap directory" aria-label="Footer">
+    {columns.map((c) => (
+      <details class="col" open data-footer-col>
+        <summary><span>{c.title}</span></summary>
+        <ul role="list">
+          {c.links.map((l) => <li><a class="sweep" href={l.href}>{l.label}</a></li>)}
+        </ul>
+      </details>
+    ))}
+  </nav>
+
+  <div class="wrap mid">
+    {ORG.offices.map((o) => (
+      <section class="contact">
+        <h3>{o.label}</h3>
+        <address>{o.lines.map((l) => <span>{l}</span>)}</address>
+      </section>
+    ))}
+    <section class="contact">
+      <h3>Contact</h3>
+      <p><a href={`mailto:${ORG.email}`}>{ORG.email}</a></p>
+      <p><a href={`tel:${ORG.phone}`}>{ORG.phoneDisplay}</a></p>
+    </section>
+    <section class="contact follow">
+      <h3>Follow</h3>
+      <Social />
+    </section>
+  </div>
+
+
+  <div class="wrap legal">
+    <p>© {year} {ORG.name}. All rights reserved.</p>
+    <p class="right">
+      <a href="/legal/privacy">Privacy</a>
+      <a href="/legal/privacy#choices" data-consent-open>Privacy choices</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/accessibility">Accessibility</a>
+      <a href="/legal/credits">Credits</a>
+      <a href="#top">Back to top</a>
+    </p>
+  </div>
+</footer>
+
+<dialog class="nl-dialog" data-nl-dialog aria-labelledby="nl-d-title">
+  <div class="nl-d-in">
+    <img src="/brand/ceii-globe-240.webp" alt="" width="64" height="64" />
+    <h2 id="nl-d-title" class="h-2" data-nl-d-title>Check your inbox</h2>
+    <p data-nl-d-text>We’ve sent a confirmation link. Click it to start receiving the CEII Energy Brief.</p>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </div>
+</dialog>
+
+<script>
+  // Footer columns are open without JavaScript; on small screens they become an accordion.
+  const mq = window.matchMedia('(max-width: 48rem)')
+  const cols = document.querySelectorAll<HTMLDetailsElement>('[data-footer-col]')
+  const apply = () => cols.forEach((d) => (d.open = !mq.matches))
+  apply()
+  mq.addEventListener('change', apply)
+
+  // Newsletter: progressive enhancement over a normal form POST.
+  const form = document.querySelector<HTMLFormElement>('[data-newsletter]')
+  const dlg = document.querySelector<HTMLDialogElement>('[data-nl-dialog]')
+  const title = document.querySelector('[data-nl-d-title]')
+  const text = document.querySelector('[data-nl-d-text]')
+  const MESSAGES: Record<string, [string, string]> = {
+    pending: ['Check your inbox', 'We’ve sent a confirmation link. Click it to start receiving the CEII Energy Brief.'],
+    already: ['You’re already subscribed', 'This address already receives the CEII Energy Brief.'],
+    queued: ['You’re on the list', 'Your subscription is recorded. A confirmation email will follow; open it to complete your subscription.'],
+    invalid: ['Check the address', 'That email address doesn’t look right. Please try again.'],
+    error: ['Something went wrong', 'We couldn’t record your subscription. Please try again in a moment.'],
+  }
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const btn = form.querySelector('button')!
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { show('invalid'); return }
+    btn.disabled = true
+    btn.classList.add('busy')
+    try {
+      await (window as unknown as { ceiiFormToken?: (f: HTMLFormElement) => Promise<void> }).ceiiFormToken?.(form)
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
+      const { status } = await res.json()
+      show(status in MESSAGES ? status : 'error')
+      if (status === 'pending' || status === 'queued' || status === 'already') form.reset()
+    } catch { show('error') }
+    btn.disabled = false
+    btn.classList.remove('busy')
+  })
+  function show(key: string) {
+    const [t, x] = MESSAGES[key]!
+    if (title) title.textContent = t
+    if (text) text.textContent = x
+    dlg?.showModal()
+  }
+  dlg?.addEventListener('click', (e) => { if (e.target === dlg) dlg.close() })
+</script>
+
+<style>
+  .site-footer { margin-top: auto; overflow: hidden; position: relative; }
+
+  .news {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; align-items: center;
+    padding-block: clamp(2.5rem, 2rem + 3vw, 4rem); border-bottom: 1px solid var(--field-line);
+  }
+  .nl-h { font-size: var(--t-xl); color: #fff; letter-spacing: -0.02em; }
+  .nl-copy p { color: var(--on-field-muted); margin-top: 0.5rem; max-width: 44ch; }
+  .nl-form { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; }
+  .nl-form input[type='email'] {
+    min-height: 3.25rem; padding: 0 1.2rem; border-radius: 999px; border: 1px solid var(--field-line); background: rgb(255 255 255 / 0.06);
+    color: #fff; font-size: var(--t-md); transition: border-color var(--fast), background var(--fast);
+  }
+  .nl-form input::placeholder { color: var(--on-field-muted); }
+  .nl-form input:focus { outline: none; border-color: var(--orange); background: rgb(255 255 255 / 0.1); }
+  .nl-form .btn { border-radius: 999px; min-height: 3.25rem; padding-inline: 1.5rem; }
+  .nl-form .btn.busy span { opacity: 0.6; }
+  .nl-note { grid-column: 1 / -1; font-size: var(--t-xs); color: var(--on-field-muted); }
+  .nl-note a { color: var(--on-field); }
+  .hp { position: absolute; left: -9999px; }
+  @media (max-width: 56rem) { .news { grid-template-columns: 1fr; } }
+  @media (max-width: 30rem) { .nl-form { grid-template-columns: 1fr; } }
+
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 2rem; padding-block: 3rem 2.5rem; border-bottom: 1px solid var(--field-line); }
+  .ident { display: flex; gap: 1.25rem; align-items: center; max-width: 44rem; }
+  .ident img { width: 72px; height: 72px; flex: none; }
+  .mission { font-size: var(--t-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: #fff; text-wrap: balance; }
+  .cta { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+  .directory { display: grid; gap: 2rem 1.5rem; padding-block: 2.5rem; grid-template-columns: repeat(8, minmax(0, 1fr)); border-bottom: 1px solid var(--field-line); }
+  .col summary { list-style: none; font-weight: 700; color: #fff; font-size: var(--t-sm); margin-bottom: 0.9rem; pointer-events: none; }
+  .col summary::-webkit-details-marker { display: none; }
+  .col ul { display: grid; gap: 0.55rem; }
+  .col a { color: var(--on-field-muted); font-size: var(--t-sm); line-height: 1.35; display: inline; }
+  .col a:hover { color: #fff; }
+  @media (max-width: 90rem) { .directory { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 48rem) {
+    .directory { grid-template-columns: 1fr; gap: 0; padding-block: 1rem; }
+    .col { border-bottom: 1px solid var(--field-line); }
+    .col:last-child { border-bottom: 0; }
+    .col summary { pointer-events: auto; cursor: pointer; margin: 0; padding: 1rem 0; display: flex; justify-content: space-between; font-size: var(--t-md); }
+    .col summary::after { content: '+'; font-weight: 400; color: var(--orange); font-size: 1.25rem; line-height: 1; }
+    .col[open] summary::after { content: '–'; }
+    .col ul { padding-bottom: 1.25rem; }
+    .col a { font-size: var(--t-md); }
+  }
+
+  .mid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; padding-block: 2.5rem; }
+  .mid h3 { font-size: var(--t-sm); color: #fff; margin-bottom: 0.75rem; letter-spacing: 0; }
+  address { font-style: normal; display: grid; color: var(--on-field-muted); font-size: var(--t-sm); }
+  .contact p { font-size: var(--t-sm); }
+  .contact a { color: var(--on-field-muted); }
+  .contact a:hover { color: #fff; }
+  /* Two columns on tablets and phones; the social links take a full-width row so no column is left half empty. */
+  @media (max-width: 60rem) { .mid { grid-template-columns: 1fr 1fr; } .follow { grid-column: 1 / -1; } }
+
+  .legal { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-block: 1.25rem 1.75rem; border-top: 1px solid var(--field-line); font-size: var(--t-xs); color: var(--on-field-muted); }
+  .legal a { color: var(--on-field-muted); }
+  .right { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+
+  .nl-dialog { border: 0; border-radius: 14px; padding: 0; max-width: 26rem; width: calc(100% - 2rem); box-shadow: 0 40px 80px rgb(0 0 0 / 0.35); }
+  .nl-dialog::backdrop { background: rgb(1 42 32 / 0.55); backdrop-filter: blur(4px); }
+  .nl-d-in { padding: 2rem; display: grid; gap: 0.9rem; justify-items: center; text-align: center; color: var(--ink); }
+  .nl-d-in p { color: var(--muted); }
+  .nl-dialog[open] { animation: pop-in 380ms var(--ease-out); }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+</style>

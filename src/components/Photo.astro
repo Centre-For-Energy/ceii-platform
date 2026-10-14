@@ -1,0 +1,47 @@
+---
+/**
+ * Responsive, lazy-loaded photograph from public/images (960/1600/2560 px,
+ * WebP with JPEG fallback). Credits live on /legal/credits, not under
+ * every picture; pass `credit` only where a caption adds meaning.
+ */
+import credits from '@/data/image-credits.json'
+export type Slug = keyof typeof credits
+interface Props {
+  slug: Slug | string
+  class?: string
+  eager?: boolean
+  sizes?: string
+  alt?: string
+  credit?: boolean
+  parallax?: number
+  position?: string
+}
+const { slug, class: cls, eager = false, sizes = '100vw', alt, credit = false, parallax, position } = Astro.props
+const c = credits[slug as Slug]
+const set = (ext: string) => [960, 1600, 2560].map((w) => `/images/${slug}-${w}.${ext} ${w}w`).join(', ')
+---
+<div class:list={['photo', cls]}>
+  <picture>
+    <source type="image/webp" srcset={set('webp')} sizes={sizes} />
+    <img
+      src={`/images/${slug}-1600.jpg`}
+      srcset={set('jpg')}
+      sizes={sizes}
+      alt={alt ?? c?.alt ?? ''}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : 'auto'}
+      decoding="async"
+      width={c?.width ?? 2560}
+      height={c?.height ?? 1600}
+      data-parallax={parallax}
+      style={position ? `object-position:${position}` : undefined}
+    />
+  </picture>
+  {credit && c && <span class="photo-credit">{c.author} / {c.licence}</span>}
+</div>
+<style>
+  .photo-credit {
+    position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 2; font-size: 0.625rem; color: rgb(255 255 255 / 0.75);
+    background: rgb(1 42 32 / 0.5); padding: 0.1rem 0.4rem; border-radius: 2px;
+  }
+</style>

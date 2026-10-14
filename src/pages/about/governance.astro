@@ -1,0 +1,80 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Arrow from '@/components/Arrow.astro'
+import { GOVERNANCE, LEADERSHIP } from '@/lib/site'
+import Portrait from '@/components/Portrait.astro'
+const { bodies } = GOVERNANCE
+const dg = { ...GOVERNANCE.dg, role: LEADERSHIP[0].role }
+---
+<Base image="/og/about.jpg" title="Governance" description="How the Centre for Energy Investment and Innovation is governed: the Governing Board, Advisory Board and Management Board." crumbs={[{ name: 'The Centre', href: '/about' }, { name: 'Governance', href: '/about/governance' }]}>
+  <PageHead
+    title="Governance"
+    lede="The Centre is governed through three boards, led by its Chairman."
+    crumbs={[{ href: '/about', label: 'The Centre' }, { href: '/about/governance', label: 'Governance' }]}
+  />
+
+  <section class="section">
+    <div class="wrap">
+      <h2 class="h-2 sr-only">Governance structure</h2>
+      <ol class="tiers" role="list">
+        {bodies.map((b, i) => (
+          <li style={`--i:${i}`}>
+            <h3 class="h-2">{b.title}</h3>
+            <p class="muted">{b.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section on-field">
+    <div class="wrap dg">
+      <div class="dg-photo"><Portrait photo={LEADERSHIP[0].photo} name={dg.name} sizes="(min-width: 64rem) 22vw, 60vw" /></div>
+      <div>
+        <p class="kicker"><span class="band"></span>Leadership</p>
+        <h2 class="h-1">{dg.name}</h2>
+        <p class="role">{dg.role}</p>
+        <p class="lede">{dg.text}</p>
+      </div>
+      <blockquote>
+        <p>“{dg.quote}”</p>
+        <footer class="small">{dg.name}, {dg.quoteYear}</footer>
+      </blockquote>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap note">
+      <p class="small muted">
+        Board membership and biographies are published once confirmed by the Centre. For governance enquiries, write to
+        <a href="mailto:info@centreforenergy.org">info@centreforenergy.org</a>.
+      </p>
+      <a class="btn btn-ghost" href="/contact">Contact the Centre <Arrow /></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .tiers { display: grid; gap: 0; }
+  .tiers li {
+    display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem; align-items: baseline;
+    padding: 2rem 0 2rem calc(var(--i) * clamp(0rem, 4vw, 4rem)); border-top: 1px solid var(--line); position: relative;
+  }
+  .tiers li::before {
+    content: ''; position: absolute; left: calc(var(--i) * clamp(0rem, 4vw, 4rem)); top: -1px; width: 3rem; height: 4px; background: var(--orange); border-radius: 0 0 3px 3px;
+  }
+  .tiers li:last-child { border-bottom: 1px solid var(--line); }
+  @media (max-width: 48rem) { .tiers li { grid-template-columns: 1fr; gap: 0.5rem; padding-left: 0; } .tiers li::before { left: 0; } }
+
+  .dg-photo { max-width: 18rem; }
+  .dg { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr); gap: clamp(2rem, 5vw, 5rem); align-items: end; }
+  .dg h2 { color: #fff; margin-top: 1.25rem; }
+  .role { color: var(--orange); font-weight: 650; margin-top: 0.5rem; }
+  .dg .lede { margin-top: 1.25rem; }
+  blockquote { border-left: 4px solid var(--orange); padding-left: 1.25rem; }
+  blockquote p { font-size: var(--t-lg); color: #fff; line-height: 1.45; }
+  blockquote footer { color: var(--on-field-muted); margin-top: 0.75rem; }
+  @media (max-width: 56rem) { .dg { grid-template-columns: 1fr; } }
+  .note { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
+</style>

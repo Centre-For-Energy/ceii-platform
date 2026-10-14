@@ -1,0 +1,48 @@
+---
+/** First-run setup: creates the first administrator. Requires the server's REFRESH_TOKEN, and only works while no users exist. */
+import Admin from '@/layouts/Admin.astro'
+import { createUser, sameOrigin, userCount } from '@/lib/cms/auth'
+import { env } from '@/lib/env'
+import { secretMatches } from '@/lib/token'
+
+if (userCount() > 0) return Astro.redirect('/admin/login')
+let error = ''
+// After an error, everything except the passwords is kept so nothing needs retyping.
+const kept = { key: '', name: '', email: '' }
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData()
+  kept.key = String(f.get('key') ?? ''); kept.name = String(f.get('name') ?? ''); kept.email = String(f.get('email') ?? '')
+  const key = String(f.get('key') ?? ''), token = env('REFRESH_TOKEN') ?? ''
+  const okKey = secretMatches(key, token)
+  const pw = String(f.get('password') ?? '')
+  if (!sameOrigin(Astro.request)) error = 'Session could not be verified.'
+  else if (!okKey) error = 'The setup key is not correct.'
+  else if (pw.length < 12) error = 'Use a password of at least 12 characters.'
+  else if (pw !== String(f.get('confirm') ?? '')) error = 'The two passwords don’t match. Type them again.'
+  else { createUser(String(f.get('email')), String(f.get('name')), pw, 'admin'); return Astro.redirect('/admin/login?created=1') }
+}
+---
+<Admin title="Set up">
+  <form method="post" class="card form setup">
+    <h1 class="h-2">Create the first administrator</h1>
+    <p class="muted small">This page works once. Enter the setup key from the server settings (REFRESH_TOKEN).</p>
+    {error && <p class="flash err" role="alert">{error}</p>}
+    <label>Setup key <input name="key" required autocomplete="off" value={kept.key} /></label>
+    <label>Full name <input name="name" required value={kept.name} /></label>
+    <label>Email <input type="email" name="email" required autocomplete="username" value={kept.email} /></label>
+    <label>Password <span class="hint">At least 12 characters</span><input type="password" name="password" required minlength="12" autocomplete="new-password" data-pw /></label>
+    <label>Confirm password <input type="password" name="confirm" required minlength="12" autocomplete="new-password" data-pw /></label>
+    <label class="show"><input type="checkbox" data-show /> Show passwords</label>
+    <p class="hint">After you sign in, add a passkey (Face ID, Touch ID, Windows Hello or your phone) under “Your account”, so you don’t need the password day to day.</p>
+    <button class="btn btn-orange" type="submit">Create administrator</button>
+  </form>
+</Admin>
+<style>.setup { width: min(28rem, 100%); }</style>
+
+<script>
+  const show = document.querySelector<HTMLInputElement>('[data-show]')
+  show?.addEventListener('change', () => document.querySelectorAll<HTMLInputElement>('[data-pw]').forEach((i) => (i.type = show.checked ? 'text' : 'password')))
+</script>
+<style>
+  .show { display: flex; gap: 0.5rem; align-items: center; font-weight: 500; }
+</style>

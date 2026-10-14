@@ -1,0 +1,5 @@
+---
+import ContentIndex from '@/components/ContentIndex.astro'
+import { listPublished } from '@/lib/cms/content'
+---
+<ContentIndex type="publication" title="Publications" lede="Reports, policy briefs, roadmaps and bulletins from the CEII Research and Advisory Directorate." items={listPublished('publication')} empty="Publications will appear here as they are released." image="solar-karibib" />

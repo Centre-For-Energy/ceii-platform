@@ -1,0 +1,115 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Spark from '@/components/Spark.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import Arrow from '@/components/Arrow.astro'
+import { getIndicators } from '@/lib/data'
+import { INDICATORS, THEMES, type Theme } from '@/lib/data/indicators'
+import { latest } from '@/lib/data/series'
+import { fmtCompact, fmtNumber } from '@/lib/format'
+import geo from '@/data/geo/nigeria.json'
+
+const wb = await getIndicators()
+const themes = Object.entries(THEMES) as [Theme, (typeof THEMES)[Theme]][]
+const show = (v: number, d: number, suffix: string) => (Math.abs(v) >= 1e6 ? fmtCompact(v) : `${fmtNumber(v, d)}${suffix}`)
+---
+<Base image="/og/data.jpg" title="Data catalogue" description="Documented energy datasets for every country and region: access, power supply and mix, the energy transition and the energy economy, with world maps, rankings and downloads.">
+  <PageHead
+    title="Data catalogue"
+    lede="Every series CEII publishes, for every country and region in the world, with units, sources and revision dates. Each has its own page with a world map, rankings, trends and a CSV download."
+    crumbs={[{ href: '/data', label: 'Data' }]}
+  >
+    <SourceNote snap={wb} showCaveat />
+  </PageHead>
+
+  <div class="wrap cat">
+    {themes.map(([id, t]) => (
+      <section id={id} class="theme" aria-labelledby={`t-${id}`}>
+        <div class="theme-head">
+          <h2 id={`t-${id}`} class="h-2">{t.title}</h2>
+          <p class="muted small">{t.blurb}</p>
+        </div>
+        <ul role="list" class="rows">
+          {INDICATORS.filter((i) => i.theme === id).map((i) => {
+            const ind = wb.data?.[i.code]
+            const l = latest(ind, 'WLD')
+            const pts = (ind?.series.WLD ?? []).filter((o) => o.year >= 2000).map((o) => ({ x: o.year, y: o.value }))
+            return (
+              <li>
+                <a href={`/data/indicators/${i.slug}`}>
+                  <span class="name">
+                    <strong>{i.title}</strong>
+                    <span class="xsmall muted">{i.unit}</span>
+                  </span>
+                  <span class="sp"><Spark points={pts} label={`Trend for ${i.short}, 2000 onwards`} zero={false} /></span>
+                  <span class="val">
+                    <span class="num">{l ? show(l.value, i.decimals, i.suffix) : '–'}</span>
+                    <span class="xsmall muted">{l ? `World, ${l.year}` : 'no data'}</span>
+                  </span>
+                  <Arrow />
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    ))}
+
+    <section class="theme" aria-labelledby="t-geo">
+      <div class="theme-head">
+        <h2 id="t-geo" class="h-2">Infrastructure</h2>
+        <p class="muted small">Mapped assets compiled from open geographic records.</p>
+      </div>
+      <ul role="list" class="rows">
+        <li>
+          <a href="/intelligence/power">
+            <span class="name"><strong>Nigeria power plants and transmission lines</strong><span class="xsmall muted">OpenStreetMap contributors, ODbL · geoBoundaries, CC BY 4.0</span></span>
+            <span class="sp"></span>
+            <span class="val"><span class="num">{geo.plants.length}</span><span class="xsmall muted">sites</span></span>
+            <Arrow />
+          </a>
+        </li>
+        <li>
+          <a href="/countries">
+            <span class="name"><strong>Power plants of the world, by country</strong><span class="xsmall muted">WRI Global Power Plant Database v1.3 (2021), CC BY 4.0</span></span>
+            <span class="sp"></span>
+            <span class="val"><span class="num">34,886</span><span class="xsmall muted">plants</span></span>
+            <Arrow />
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <aside class="api">
+      <h2 class="h-3">Use this data in your own work</h2>
+      <p class="small">Every dataset is available as JSON with its provenance attached, and each indicator as CSV.</p>
+      <a class="btn btn-ghost" href="/data/api">Open data API <Arrow /></a>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .cat { display: grid; gap: 3.5rem; padding-block: 3rem 5rem; }
+  .theme { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: 2rem; scroll-margin-top: 8rem; }
+  .theme-head { display: grid; gap: 0.5rem; align-content: start; }
+  .rows { border-top: 2px solid var(--ink); }
+  .rows a {
+    display: grid; grid-template-columns: minmax(0, 1fr) 9rem 7rem 1rem; gap: 1.5rem; align-items: center;
+    padding: 1rem 0.5rem; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink);
+    transition: background var(--fast);
+  }
+  .rows a:hover { background: var(--mist); }
+  .rows a:hover :global(svg:last-child) { transform: translateX(3px); }
+  .rows a > :global(svg:last-child) { width: 1rem; color: var(--green); transition: transform var(--fast) var(--ease-out); }
+  .name { display: grid; gap: 0.2rem; }
+  .name strong { font-weight: 650; }
+  .val { display: grid; text-align: right; }
+  .val .num { font-size: var(--t-lg); font-weight: 750; letter-spacing: -0.02em; }
+  .api { border: 1px solid var(--line); border-radius: var(--radius-m); padding: 1.5rem; display: grid; gap: 0.75rem; justify-items: start; background: var(--mist); }
+  @media (max-width: 56rem) {
+    .theme { grid-template-columns: 1fr; gap: 1rem; }
+    .rows a { grid-template-columns: minmax(0, 1fr) 6rem 1rem; }
+    .sp { display: none; }
+  }
+</style>

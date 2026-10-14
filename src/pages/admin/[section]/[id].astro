@@ -1,0 +1,139 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { CATEGORIES, TYPE_LABEL, getById, registrationsFor, remove, save, type Draft } from '@/lib/cms/content'
+import { saveUpload } from '@/lib/cms/media'
+import { sameOrigin } from '@/lib/cms/auth'
+import { SECTIONS } from '@/lib/cms/sections'
+import { clearPageCache } from '@/lib/pagecache'
+
+const section = Astro.params.section ?? ''
+const type = SECTIONS[section]
+if (!type) return Astro.redirect('/admin')
+const L = TYPE_LABEL[type]
+const isNew = Astro.params.id === 'new'
+const id = isNew ? undefined : Number(Astro.params.id)
+let item = id ? getById(id) : undefined
+if (!isNew && (!item || item.type !== type)) return Astro.redirect(`/admin/${section}`)
+let error = ''
+const saved = Astro.url.searchParams.get('saved')
+const local = (iso: string | null | undefined) => (iso ? new Date(new Date(iso).getTime() + 3600_000).toISOString().slice(0, 16) : '')
+const fromLocal = (v: FormDataEntryValue | null) => (v && String(v) ? new Date(`${v}:00+01:00`).toISOString() : null)
+
+if (Astro.request.method === 'POST') {
+  if (!sameOrigin(Astro.request)) error = 'Session could not be verified. Reload and try again.'
+  else {
+    const f = await Astro.request.formData()
+    if (f.get('_action') === 'delete' && id) { remove(id); clearPageCache(); return Astro.redirect(`/admin/${section}?done=deleted`) }
+    try {
+      const cover = f.get('cover_file') as File | null
+      const pdf = f.get('pdf_file') as File | null
+      const draft: Draft = {
+        title: String(f.get('title') ?? '').trim(),
+        slug: String(f.get('slug') ?? '').trim(),
+        summary: String(f.get('summary') ?? '').trim(),
+        body: String(f.get('body') ?? ''),
+        category: String(f.get('category') ?? ''),
+        cover: cover && cover.size ? await saveUpload(cover, 'image') : safeLink(f.get('cover'), true),
+        file: pdf && pdf.size ? await saveUpload(pdf, 'pdf') : safeLink(f.get('file'), true),
+        status: f.get('status') === 'published' ? 'published' : 'draft',
+        published_at: fromLocal(f.get('published_at')),
+        starts_at: fromLocal(f.get('starts_at')),
+        ends_at: fromLocal(f.get('ends_at')),
+        location: String(f.get('location') ?? '') || null,
+        online_url: safeLink(f.get('online_url'), false),
+        registration: f.get('registration') === 'on',
+      }
+      if (!draft.title) throw new Error('A title is required.')
+      if (type === 'event' && !draft.starts_at) throw new Error('Events need a start date and time.')
+      const newId = save(type, draft, Astro.locals.user!.id, id)
+      clearPageCache()
+      return Astro.redirect(`/admin/${section}/${newId}?saved=1`)
+    } catch (e) { error = e instanceof Error ? e.message : 'Could not save.' }
+  }
+}
+const regs = item && type === 'event' ? registrationsFor(item.id) : []
+// Links typed by editors: web addresses only (and, for files, the site's own /media/ paths).
+function safeLink(v: FormDataEntryValue | null, local: boolean) {
+  const t = String(v ?? '').trim()
+  if (!t) return null
+  if (local && /^\/media\/[a-z0-9-]+\.(jpg|png|webp|pdf)$/.test(t)) return t
+  try { const u = new URL(t); return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null } catch { return null }
+}
+---
+<Admin title={isNew ? `New ${L.one}` : item!.title} active={type}>
+  <div class="a-head">
+    <h1>{isNew ? `New ${L.one.toLowerCase()}` : `Edit ${L.one.toLowerCase()}`}</h1>
+    <div class="actions">
+      <a href={`/admin/${section}`}>← All {L.many.toLowerCase()}</a>
+      {item?.status === 'published' && <a class="btn btn-ghost" href={`${L.path}/${item.slug}`} target="_blank">View live ↗</a>}
+    </div>
+  </div>
+  {saved && <p class="flash ok">Saved{item?.status === 'published' ? ' and published' : ' as draft'}.</p>}
+  {error && <p class="flash err" role="alert">{error}</p>}
+  <form method="post" enctype="multipart/form-data" class="form edit">
+    <div class="maincol card form">
+      <label>Title <input name="title" required value={item?.title} maxlength="200" /></label>
+      <label>Summary <span class="hint">One or two sentences, shown on listings and in search results.</span><textarea name="summary" rows="3" style="min-height:5rem;font-family:inherit">{item?.summary}</textarea></label>
+      <label>Body <span class="hint">Markdown: ## headings, **bold**, *italic*, [links](https://…), - lists, &gt; quotes. Upload images under Media and paste their link as ![description](/media/…).</span><textarea name="body">{item?.body}</textarea></label>
+    </div>
+    <aside class="sidecol">
+      <div class="card form">
+        <label>Status
+          <select name="status"><option value="draft" selected={item?.status !== 'published'}>Draft</option><option value="published" selected={item?.status === 'published'}>Published</option></select>
+        </label>
+        <label>Publish date <span class="hint">Leave empty to publish now. A future date schedules it (WAT).</span><input type="datetime-local" name="published_at" value={local(item?.published_at)} /></label>
+        <label>Category
+          <select name="category">{CATEGORIES[type].map((c) => <option selected={item?.category === c}>{c}</option>)}</select>
+        </label>
+        <label>Web address <span class="hint">{L.path}/…  (auto from title if empty)</span><input name="slug" value={item?.slug} pattern="[a-z0-9-]*" /></label>
+        <button class="btn btn-orange" type="submit">Save</button>
+      </div>
+      {type === 'event' && (
+        <div class="card form">
+          <label>Starts (WAT) <input type="datetime-local" name="starts_at" required value={local(item?.starts_at)} /></label>
+          <label>Ends (WAT) <input type="datetime-local" name="ends_at" value={local(item?.ends_at)} /></label>
+          <label>Venue <input name="location" value={item?.location} placeholder="e.g. Transcorp Hilton, Abuja" /></label>
+          <label>Online link <input type="url" name="online_url" value={item?.online_url} placeholder="https://…" /></label>
+          <label class="check"><input type="checkbox" name="registration" checked={!!item?.registration} /> Accept registrations on the website</label>
+        </div>
+      )}
+      <div class="card form">
+        <label>Cover image <span class="hint">JPEG, PNG or WebP, ideally 1600×900.</span>
+          {item?.cover && <img src={item.cover} alt="" class="thumb" />}
+          <input type="file" name="cover_file" accept="image/jpeg,image/png,image/webp" />
+          <input type="hidden" name="cover" value={item?.cover ?? ''} />
+        </label>
+        {type === 'publication' && (
+          <label>PDF document
+            {item?.file && <a href={item.file} target="_blank">Current file ↗</a>}
+            <input type="file" name="pdf_file" accept="application/pdf" />
+            <input type="hidden" name="file" value={item?.file ?? ''} />
+          </label>
+        )}
+      </div>
+      {item && (
+        <div class="card">
+          <button class="linkbtn" type="submit" name="_action" value="delete" formnovalidate data-confirm="Delete permanently?">Delete this {L.one.toLowerCase()}</button>
+        </div>
+      )}
+    </aside>
+  </form>
+  {type === 'event' && item && (
+    <section class="regs">
+      <h2 class="h-3">Registrations ({regs.length})</h2>
+      {regs.length ? (
+        <table class="tbl"><thead><tr><th>Name</th><th>Email</th><th>Organisation</th><th>Role</th><th>Registered</th></tr></thead>
+          <tbody>{regs.map((r) => <tr><td>{r.name}</td><td><a href={`mailto:${r.email}`}>{r.email}</a></td><td>{r.organisation}</td><td>{r.role}</td><td>{new Date(r.created_at).toLocaleString('en-GB')}</td></tr>)}</tbody></table>
+      ) : <p class="muted small">No registrations yet.</p>}
+    </section>
+  )}
+</Admin>
+<style>
+  .edit { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+  .maincol textarea[name='body'] { min-height: 28rem; }
+  .sidecol { display: grid; gap: 1rem; position: sticky; top: 1rem; }
+  .thumb { width: 100%; border-radius: 6px; }
+  .check { display: flex !important; align-items: center; gap: 0.5rem; font-weight: 600; }
+  .regs { margin-top: 2rem; display: grid; gap: 0.75rem; }
+  @media (max-width: 64rem) { .edit { grid-template-columns: 1fr; } .sidecol { position: static; } }
+</style>

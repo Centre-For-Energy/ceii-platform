@@ -1,0 +1,20 @@
+---
+import ContentPage from '@/components/ContentPage.astro'
+import { getPublished, register } from '@/lib/cms/content'
+import { clientIp } from '@/lib/geoip'
+import { isEmail, limited } from '@/lib/ratelimit'
+import { spamScore } from '@/lib/formguard'
+const item = getPublished('event', Astro.params.slug ?? '')
+if (!item) return Astro.rewrite('/404')
+let regStatus: string | null = null
+if (Astro.request.method === 'POST' && item.registration) {
+  const f = await Astro.request.formData()
+  const name = String(f.get('name') ?? '').trim().slice(0, 120), email = String(f.get('email') ?? '').trim().slice(0, 200)
+  if (String(f.get('website') ?? '')) regStatus = 'ok'
+  else if (!name || !isEmail(email)) regStatus = 'invalid'
+  else if (spamScore({ token: String(f.get('ft') ?? ''), name, email }).spam) regStatus = 'ok' // bots see success; nothing is registered
+  else if (limited(`event:${clientIp(Astro.request, Astro.clientAddress)}`, 10, 3_600_000)) regStatus = 'limited'
+  else regStatus = register(item.id, { name, email, organisation: String(f.get('organisation') ?? '').slice(0, 200), role: String(f.get('role') ?? '').slice(0, 120) })
+}
+---
+<ContentPage item={item} regStatus={regStatus} />

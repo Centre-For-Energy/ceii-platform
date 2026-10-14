@@ -1,0 +1,120 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import { ORG, INITIATIVES } from '@/lib/site'
+import { smtpConfigured } from '@/lib/mail'
+
+const status = Astro.url.searchParams.get('status')
+const preset = Astro.url.searchParams.get('topic') ?? ''
+const formOn = true
+const MESSAGES: Record<string, { tone: 'ok' | 'err'; text: string }> = {
+  sent: { tone: 'ok', text: 'Message sent. The Centre will reply to the email address you gave.' },
+  invalid: { tone: 'err', text: 'Some details are missing. Add your name, a valid email address and a message of at least a sentence, then send again.' },
+  limited: { tone: 'err', text: 'Too many messages from this connection in the last hour. Please email the Centre directly instead.' },
+  error: { tone: 'err', text: 'The message could not be delivered. Please email the Centre directly instead.' },
+  unavailable: { tone: 'err', text: 'The contact form is not available right now. Please email the Centre directly.' },
+}
+const msg = status ? MESSAGES[status] : null
+const topics = ['General enquiry', 'Membership', 'Advisory services', 'Research and data', 'Media', ...INITIATIVES.map((i) => i.title)]
+---
+<Base image="/og/contact.jpg" title="Contact the Centre" description="Contact the Centre for Energy Investment and Innovation in Abuja: office address, email and enquiry form.">
+  <PageHead
+    title="Contact the Centre"
+    lede="For advisory work, membership, research and data questions, or media enquiries."
+    crumbs={[{ href: '/contact', label: 'Contact' }]}
+  />
+
+  <div class="wrap grid">
+    <aside class="details">
+      {ORG.offices.map((o) => (
+        <section>
+          <h2 class="h-3">{o.label}</h2>
+          <address>{o.lines.map((l) => <span>{l}</span>)}</address>
+          <a class="small" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${o.street}, ${o.locality}, Nigeria`)}`} rel="noopener" target="_blank">Open in Maps</a>
+        </section>
+      ))}
+      <section>
+        <h2 class="h-3">Email</h2>
+        <p><a href={`mailto:${ORG.email}`}>{ORG.email}</a></p>
+      </section>
+      <section>
+        <h2 class="h-3">Telephone</h2>
+        <p><a href={`tel:${ORG.phone}`}>{ORG.phoneDisplay}</a></p>
+      </section>
+      <section>
+        <h2 class="h-3">Social</h2>
+        <p><a href={ORG.x} rel="noopener" target="_blank">𝕏 {ORG.xHandle}</a></p>
+      </section>
+      <p class="xsmall muted">The Centre never asks for payment or passwords by email. If you receive such a request in CEII’s name from an address outside centreforenergy.org, do not respond.</p>
+    </aside>
+
+    <section id="form" class="form-wrap" aria-labelledby="form-h">
+      <h2 id="form-h" class="h-2">Send a message</h2>
+      {msg && <p class:list={['notice', msg.tone]} role={msg.tone === 'err' ? 'alert' : 'status'}>{msg.text}</p>}
+      {formOn ? (
+        <form method="post" action="/api/contact" data-contact data-guard>
+          <input type="hidden" name="t" value="" data-started />
+          <div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
+          <div class="row">
+            <label>Your name <input name="name" required autocomplete="name" maxlength="120" /></label>
+            <label>Email address <input type="email" name="email" required autocomplete="email" maxlength="200" /></label>
+          </div>
+          <div class="row">
+            <label>Organisation <span class="opt">(optional)</span> <input name="organisation" autocomplete="organization" maxlength="200" /></label>
+            <label>Topic
+              <select name="topic">
+                {topics.map((t) => <option selected={t === preset}>{t}</option>)}
+              </select>
+            </label>
+          </div>
+          <label>Message <textarea name="message" required minlength="10" maxlength="5000" rows="7"></textarea></label>
+          <p class="xsmall muted">Your details are used only to reply to this message. See the <a href="/legal/privacy">privacy notice</a>.</p>
+          <button class="btn btn-orange" type="submit">Send message</button>
+        </form>
+      ) : (
+        <div class="fallback">
+          <p>Write to <a href={`mailto:${ORG.email}?subject=${encodeURIComponent(preset || 'Enquiry from centreforenergy.org')}`}>{ORG.email}</a>{preset && <> about <strong>{preset}</strong></>}. Include your organisation and how the Centre can reach you.</p>
+        </div>
+      )}
+    </section>
+  </div>
+</Base>
+
+<script>
+  const started = document.querySelector<HTMLInputElement>('[data-started]')
+  if (started) started.value = String(Date.now())
+  const form = document.querySelector<HTMLFormElement>('[data-contact]')
+  form?.addEventListener('submit', () => {
+    const btn = form.querySelector('button')
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending…' }
+  })
+</script>
+
+<style>
+  .grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(2rem, 5vw, 5rem); padding-block: 3rem 5rem; }
+  .details { display: grid; gap: 1.75rem; align-content: start; }
+  .details h2 { margin-bottom: 0.4rem; }
+  address { font-style: normal; display: grid; }
+  .form-wrap { display: grid; gap: 1.25rem; align-content: start; border-top: 4px solid var(--green); padding-top: 1.25rem; }
+  form { display: grid; gap: 1.1rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+  label { display: grid; gap: 0.4rem; font-size: var(--t-sm); font-weight: 650; }
+  .opt { font-weight: 400; color: var(--muted); }
+  input, select, textarea {
+    font-weight: 400; font-size: var(--t-md); padding: 0.7rem 0.8rem; border: 1px solid #8fa29a; border-radius: var(--radius-s);
+    background: var(--paper); transition: border-color var(--fast), box-shadow var(--fast); min-height: 2.875rem;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgb(242 133 47 / 0.45); }
+  input:user-invalid, textarea:user-invalid { border-color: #b42318; }
+  textarea { resize: vertical; }
+  form .btn { justify-self: start; }
+  .hp { position: absolute; left: -10000px; }
+  .notice { padding: 0.9rem 1rem; border-radius: var(--radius-s); font-size: var(--t-sm); }
+  .notice.ok { background: #e3f1ea; border-left: 4px solid var(--green); }
+  .notice.err { background: #fbeae8; border-left: 4px solid #b42318; }
+  .fallback { background: var(--mist); padding: 1.5rem; border-radius: var(--radius-m); }
+  @media (max-width: 56rem) { .grid, .row { grid-template-columns: minmax(0, 1fr); } }
+  .details { min-width: 0; overflow-wrap: anywhere; }
+  form select, form input, form textarea { width: 100%; min-width: 0; max-width: 100%; }
+  form label { min-width: 0; }
+</style>

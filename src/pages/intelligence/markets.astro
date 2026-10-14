@@ -1,0 +1,155 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import LineChart, { type Series } from '@/components/LineChart.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import { getCrude, getFuel, getFx, getIndicators } from '@/lib/data'
+import { chartSeries } from '@/lib/data/series'
+import { fmtDate, fmtNumber } from '@/lib/format'
+import { COUNTRIES, countryHref } from '@/lib/countries'
+
+const MAJORS = [
+  { code: 'EUR', pair: 'EUR/USD', name: 'Euro', invert: true },
+  { code: 'GBP', pair: 'GBP/USD', name: 'Pound sterling', invert: true },
+  { code: 'JPY', pair: 'USD/JPY', name: 'Japanese yen' },
+  { code: 'CNY', pair: 'USD/CNY', name: 'Chinese yuan' },
+  { code: 'INR', pair: 'USD/INR', name: 'Indian rupee' },
+  { code: 'NGN', pair: 'USD/NGN', name: 'Nigerian naira' },
+  { code: 'ZAR', pair: 'USD/ZAR', name: 'South African rand' },
+  { code: 'SAR', pair: 'USD/SAR', name: 'Saudi riyal' },
+  { code: 'BRL', pair: 'USD/BRL', name: 'Brazilian real' },
+  { code: 'CAD', pair: 'USD/CAD', name: 'Canadian dollar' },
+]
+const CURRENCY_NAMES = new Intl.DisplayNames(['en'], { type: 'currency' })
+const byCurrency = new Map<string, typeof COUNTRIES>()
+for (const c of COUNTRIES) for (const cur of c.currencies) byCurrency.set(cur, [...(byCurrency.get(cur) ?? []), c])
+
+const [fx, crude, fuel, wb] = await Promise.all([getFx(), getCrude(), getFuel(), getIndicators()])
+
+const crudeSeries: Series[] = (crude.data?.series ?? []).map((s) => ({
+  key: s.id,
+  name: s.name,
+  role: s.id === 'RBRTE' ? 'focus' : 'context',
+  points: s.points.slice(-260).map((p) => ({ x: Math.round(Date.parse(`${p.date}T00:00:00Z`) / 86_400_000), y: p.value })),
+}))
+const fuelExports = wb.data?.['TX.VAL.FUEL.ZS.UN']
+---
+<Base image="/og/intelligence.jpg" title="Markets and prices" description="Reference exchange rates for 166 currencies, crude oil benchmarks and fuel price sources, with provenance and freshness.">
+  <PageHead
+    title="Markets and prices"
+    lede="The prices that move energy economics worldwide: currencies, crude benchmarks and pump prices. Each panel says plainly whether its feed is current, out of date or not yet connected."
+    crumbs={[{ href: '/terminal', label: 'Terminal' }, { href: '/intelligence/markets', label: 'Markets' }]}
+  />
+
+  <div class="wrap mk">
+    <section id="fx" class="panel wide" aria-labelledby="fx-h">
+      <h2 id="fx-h" class="h-2">Global currencies</h2>
+      {fx.data?.usd ? (
+        <>
+          <ul class="majors" role="list">
+            {MAJORS.filter((m) => fx.data!.usd[m.code]).map((m) => {
+              const v = m.invert ? 1 / fx.data!.usd[m.code]! : fx.data!.usd[m.code]!
+              return <li><span class="pair">{m.pair}</span><span class="rate num">{fmtNumber(v, v < 10 ? 4 : 2)}</span><span class="nm">{m.name}</span></li>
+            })}
+          </ul>
+          <div class="fx-tools">
+            <label><span class="sr-only">Find a currency</span><input type="search" placeholder="Find a currency or country…" data-fx-search /></label>
+            <p class="xsmall muted">{Object.keys(fx.data.usd).length} currencies, updated {fmtDate(fx.data.providerUpdatedAt)}</p>
+          </div>
+          <div class="table-wrap fx-table">
+            <table class="data">
+              <caption class="sr-only">Units of each currency per US dollar</caption>
+              <thead><tr><th scope="col">Currency</th><th scope="col">Used in</th><th scope="col" class="r">Per US$1</th><th scope="col" class="r">US$ per unit</th><th scope="col" class="r">₦ per unit</th></tr></thead>
+              <tbody>
+                {Object.entries(fx.data.usd).sort((x, y) => x[0].localeCompare(y[0])).map(([code, v]) => {
+                  const users = byCurrency.get(code) ?? []
+                  return (
+                    <tr data-fx={`${code} ${CURRENCY_NAMES.of(code) ?? ''} ${users.map((u) => u.common).join(' ')}`.toLowerCase()}>
+                      <th scope="row"><b>{code}</b> <span class="muted">{CURRENCY_NAMES.of(code)}</span></th>
+                      <td class="small">{users.slice(0, 3).map((u, i) => <>{i > 0 && ', '}<a href={countryHref(u)}><span class="flag" aria-hidden="true">{u.flag}</span> {u.common}</a></>)}{users.length > 3 && ` +${users.length - 3}`}</td>
+                      <td class="r num">{fmtNumber(v, v < 10 ? 4 : 2)}</td>
+                      <td class="r num">{fmtNumber(1 / v, 1 / v < 10 ? 4 : 2)}</td>
+                      <td class="r num">{fx.data!.usd.NGN ? fmtNumber(fx.data!.usd.NGN / v, fx.data!.usd.NGN / v < 10 ? 4 : 2) : '–'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p class="xsmall muted">Mid-market reference rates, not official central-bank or dealing rates. Nigeria’s official rates are published by the <a href="https://www.cbn.gov.ng/rates/ExchRateByCurrency.html" rel="noopener" target="_blank">Central Bank of Nigeria</a>.</p>
+        </>
+      ) : <p class="muted">Rates are unavailable right now; the last verified rates return automatically when the provider responds.</p>}
+      <SourceNote snap={fx} />
+    </section>
+
+    <section id="crude" class="panel" aria-labelledby="crude-h">
+      <h2 id="crude-h" class="h-2">Crude oil benchmarks</h2>
+      {crude.data ? (
+        <LineChart title="Brent and WTI spot prices, US dollars per barrel, last 260 trading days" series={crudeSeries} suffix="" decimals={2} zero={false} xFormat="day" />
+      ) : (
+        <div class="pending">
+          <p><strong>This feed is not connected yet.</strong></p>
+          <p class="small">Daily Brent and WTI spot prices come from the U.S. Energy Information Administration’s open data service, which is free but requires a registered key. Until it is connected, no price is shown here, because CEII does not publish figures it has not retrieved from source.</p>
+          <p class="small"><a href="https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm" rel="noopener" target="_blank">See current spot prices on eia.gov</a></p>
+        </div>
+      )}
+      <SourceNote snap={crude} showCaveat />
+    </section>
+
+    <section id="fuel" class="panel" aria-labelledby="fuel-h">
+      <h2 id="fuel-h" class="h-2">Pump prices</h2>
+      {fuel.data ? (
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th scope="col">Product</th><th scope="col">Region</th><th scope="col" class="r">₦ per litre</th><th scope="col">As of</th></tr></thead>
+            <tbody>{fuel.data.products.map((p) => <tr><th scope="row">{p.product}</th><td>{p.region}</td><td class="r num">{fmtNumber(p.priceNgnPerLitre, 2)}</td><td>{p.asOf}</td></tr>)}</tbody>
+          </table>
+        </div>
+      ) : (
+        <div class="pending">
+          <p><strong>No live pump-price feed is connected.</strong></p>
+          <p class="small">
+            The authoritative series is the National Bureau of Statistics’ monthly <em>Petroleum Products Price Watch</em>, covering
+            petrol (PMS), diesel (AGO), kerosene and cooking gas by state. It is published as reports rather than a data feed, so CEII
+            will add it as a documented dataset once each edition is verified.
+          </p>
+          <p class="small"><a href="https://nigerianstat.gov.ng/elibrary" rel="noopener" target="_blank">Browse NBS publications</a></p>
+        </div>
+      )}
+      <SourceNote snap={fuel} showCaveat />
+    </section>
+
+    <section class="panel" aria-labelledby="exp-h">
+      <h2 id="exp-h" class="h-2">Fuel exporters</h2>
+      <p class="muted small">Fuel exports as a share of merchandise exports, by region, per cent. Nigeria highlighted.</p>
+      <LineChart title="Fuel exports, % of merchandise exports" series={chartSeries(fuelExports, { from: 1995, focus: 'NGA', compare: ['MEA', 'SSF', 'ECS', 'LCN'] })} suffix="%" decimals={1} />
+      <SourceNote snap={wb} />
+    </section>
+  </div>
+</Base>
+
+<script>
+  const q = document.querySelector<HTMLInputElement>('[data-fx-search]')
+  q?.addEventListener('input', () => {
+    const v = q.value.trim().toLowerCase()
+    document.querySelectorAll<HTMLElement>('tr[data-fx]').forEach((tr) => (tr.hidden = !!v && !tr.dataset.fx!.includes(v)))
+  })
+</script>
+
+<style>
+  .mk { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 4vw, 4rem); padding-block: 3rem 5rem; }
+  .panel { display: grid; gap: 1rem; align-content: start; border-top: 4px solid var(--green); padding-top: 1.25rem; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
+  .majors { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+  .majors li { background: var(--paper); padding: 1rem; display: grid; gap: 0.2rem; }
+  .pair { font-size: var(--t-xs); font-weight: 700; color: var(--orange-ink); }
+  .rate { font-size: var(--t-xl); font-weight: 800; letter-spacing: -0.02em; }
+  .nm { font-size: var(--t-xs); color: var(--muted); }
+  @media (max-width: 60rem) { .majors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fx-tools { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
+  .fx-tools input { min-width: min(22rem, 80vw); padding: 0.7rem 1rem; border: 1px solid #8fa29a; border-radius: 999px; font-size: var(--t-sm); }
+  .fx-table { max-height: 30rem; }
+  .fx-table a { color: var(--ink); }
+  .pending { border: 1px dashed var(--line); border-radius: var(--radius-m); padding: 1.25rem; display: grid; gap: 0.6rem; background: var(--mist); }
+  @media (max-width: 60rem) { .mk { grid-template-columns: 1fr; } }
+</style>

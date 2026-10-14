@@ -1,0 +1,246 @@
+---
+import Base from '@/layouts/Base.astro'
+import NewsCard from '@/components/NewsCard.astro'
+import Arrow from '@/components/Arrow.astro'
+import { getFx, getIndicators, getNews } from '@/lib/data'
+import { CONTEXT, storyImage, TOPIC_LABEL, findStory, newsSlug, primaryTopic } from '@/lib/data/newsroom'
+import { fmtDate, fmtDateTime, fmtNumber } from '@/lib/format'
+import { SITE, ids } from '@/lib/seo'
+import { countryByIso, countryHref } from '@/lib/countries'
+import { deskForLink } from '@/lib/desk'
+import { renderMarkdown } from '@/lib/cms/content'
+
+const news = await getNews()
+const live = news.data?.items ?? []
+const story = await findStory(live, Astro.params.slug ?? '')
+if (!story) return Astro.rewrite('/404')
+
+const desk = deskForLink(story.link)
+const deskHtml = desk ? renderMarkdown(desk.body) : ''
+const [wb, fx] = await Promise.all([getIndicators(), getFx()])
+const topic = primaryTopic(story)
+const ctx = CONTEXT[topic]
+const img = storyImage(story)
+const url = `${SITE}/news/${newsSlug(story)}`
+const related = live.filter((i) => i.link !== story.link && (topic === 'default' || i.topics.includes(topic as never))).slice(0, 3)
+const more = live.filter((i) => i.link !== story.link && !related.includes(i)).slice(0, 5)
+
+// One relevant figure from CEII's data, by topic, for the first country named (or the world).
+const iso = story.countries?.[0] ?? 'WLD'
+const place = iso === 'WLD' ? 'the world' : (countryByIso(iso)?.common ?? 'the world')
+const people = iso === 'WLD' ? 'people worldwide' : `people in ${place}`
+const latestOf = (code: string) => wb.data?.[code]?.series[iso]?.at(-1) ?? wb.data?.[code]?.series.WLD?.at(-1)
+const figure = (() => {
+  if (topic === 'power' || topic === 'policy') { const l = latestOf('EG.ELC.ACCS.ZS'); return l && { v: `${fmtNumber(l.value, 1)}%`, l: `of ${people} had electricity in ${l.year}`, href: '/data/indicators/electricity-access' + (iso !== 'WLD' ? `?country=${iso}` : '') } }
+  if (topic === 'oil') { const l = latestOf('TX.VAL.FUEL.ZS.UN'); return l && { v: `${fmtNumber(l.value, 1)}%`, l: `of ${place === 'the world' ? 'world' : place + '’s'} merchandise exports were fuels in ${l.year}`, href: '/data/indicators/fuel-exports-share' } }
+  if (topic === 'gas') { const l = latestOf('EG.ELC.NGAS.ZS'); return l && { v: `${fmtNumber(l.value, 1)}%`, l: `of electricity in ${place} came from gas in ${l.year}`, href: '/data/indicators/electricity-from-gas' } }
+  if (topic === 'renewables') { const l = latestOf('EG.ELC.RNEW.ZS'); return l && { v: `${fmtNumber(l.value, 1)}%`, l: `of electricity in ${place} was renewable in ${l.year}`, href: '/data/indicators/renewable-electricity-share' } }
+  if (topic === 'markets' && fx.data) return { v: `₦${fmtNumber(fx.data.rates.USD, 2)}`, l: 'per US dollar, reference rate today', href: '/intelligence/markets' }
+  return null
+})()
+const tagged = [...new Set([...(desk?.countries ?? []), ...(story.countries ?? [])])].map((i) => countryByIso(i)).filter(Boolean) as NonNullable<ReturnType<typeof countryByIso>>[]
+const headline = desk?.title ?? story.title
+const sourceNames = desk ? [...new Set(desk.sources.map((x) => x.name))] : [story.source]
+const listNames = (a: string[]) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`
+
+const share = encodeURIComponent(url)
+const shareText = encodeURIComponent(headline)
+const description = desk?.standfirst ?? story.excerpt ?? `${story.title} — reported by ${story.source}, with context and data from the Centre for Energy Investment and Innovation.`
+---
+<Base
+  title={headline}
+  description={description.slice(0, 300)}
+  image={`/images/${img}-1600.jpg`}
+  imageAlt={headline}
+  type="article"
+  published={story.publishedAt}
+  crumbs={[{ name: 'Newsroom', href: '/news' }, { name: headline, href: `/news/${newsSlug(story)}` }]}
+  maxAge={300}
+  noindex={!desk}
+  canonicalPath={desk ? `/news/${newsSlug({ title: desk.sources[0]?.title ?? desk.title, link: desk.sources[0]?.url ?? story.link })}` : undefined}
+  schema={!desk ? [] : [{
+    '@type': 'NewsArticle',
+    '@id': `${url}#article`,
+    headline: headline.slice(0, 110),
+    description,
+    datePublished: story.publishedAt,
+    dateModified: story.publishedAt,
+    image: [`${SITE}/images/${img}-1600.jpg`],
+    mainEntityOfPage: url,
+    inLanguage: 'en-NG',
+    articleSection: topic === 'default' ? 'Energy' : TOPIC_LABEL[topic],
+    ...(desk ? { dateModified: desk.published_at, wordCount: desk.words, articleBody: undefined } : {}),
+    isBasedOn: desk ? desk.sources.map((x) => x.url) : story.link,
+    citation: (desk?.sources ?? [{ url: story.link, name: story.source }]).map((x) => ({ '@type': 'NewsArticle', url: x.url, publisher: { '@type': 'Organization', name: x.name } })),
+    author: desk ? { '@type': 'Organization', name: 'CEII Desk', parentOrganization: { '@id': ids.org } } : { '@id': ids.org },
+    publisher: { '@id': ids.org },
+  }]}
+>
+  <article>
+    <header class="hero on-field">
+      <picture aria-hidden="true">
+        <source type="image/webp" srcset={`/images/${img}-960.webp 960w, /images/${img}-1600.webp 1600w, /images/${img}-2560.webp 2560w`} sizes="100vw" />
+        <img src={`/images/${img}-1600.jpg`} alt="" fetchpriority="high" width="2560" height="1600" data-parallax="0.1" />
+      </picture>
+      <div class="wrap hero-in">
+        <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href="/">Home</a></li><li><a href="/news">Newsroom</a></li></ol></nav>
+        <p class="topic" data-reveal>{story.kind === 'official' && <span class="tag tag-official">Official</span>} {topic !== 'default' ? TOPIC_LABEL[topic] : 'Energy'}</p>
+        <h1 data-reveal>{headline}</h1>
+        {desk && <p class="standfirst" data-reveal>{desk.standfirst}</p>}
+        <p class="meta" data-reveal>
+          {desk ? <span>By the <b>CEII Desk</b>, from reporting by {listNames(sourceNames)}</span> : <span>Source: <b>{story.source}</b></span>}
+          <time datetime={desk?.published_at ?? story.publishedAt}>{fmtDateTime(desk?.published_at ?? story.publishedAt)}</time>
+        </p>
+      </div>
+    </header>
+
+    <div class="wrap body">
+      <div class="main">
+        {desk ? (
+          <>
+            {desk.key_points.length > 0 && (
+              <section class="points" aria-labelledby="kp" data-reveal>
+                <h2 id="kp" class="h-3">Key points</h2>
+                <ul role="list">{desk.key_points.map((k) => <li>{k}</li>)}</ul>
+              </section>
+            )}
+            <div class="prose story" set:html={deskHtml} />
+            <section class="sources" aria-labelledby="src-h">
+              <h2 id="src-h" class="h-3">Original reporting</h2>
+              <p class="small muted">This article draws on the following reports. Read them in full on the publishers’ sites.</p>
+              <ul role="list">
+                {desk.sources.map((x) => (
+                  <li><a href={x.url} rel="noopener" target="_blank"><span class="sn">{x.name}</span><span class="st">{x.title}</span><Arrow dir="up-right" /></a></li>
+                ))}
+              </ul>
+            </section>
+          </>
+        ) : (
+        <section class="brief" data-reveal>
+          <p class="eyebrow">CEII brief</p>
+          <p class="lead">
+            {story.source} reported on {fmtDate(story.publishedAt)}: <strong>{story.title}</strong>.
+          </p>
+          {story.excerpt && (
+            <blockquote cite={story.link}>
+              <p>{story.excerpt}</p>
+              <footer>— {story.source}</footer>
+            </blockquote>
+          )}
+          <a class="btn btn-orange" href={story.link} rel="noopener" target="_blank">Read the full story on {story.source} <Arrow dir="up-right" /></a>
+        </section>
+        )}
+
+        <section class="context" data-reveal>
+          <h2 class="h-2">Context from CEII</h2>
+          <p>{ctx.text}</p>
+          {figure && (
+            <a class="figure" href={figure.href}>
+              <span class="fv">{figure.v}</span>
+              <span class="fl">{figure.l}</span>
+            </a>
+          )}
+          <ul class="links" role="list">
+            {ctx.links.map((l) => <li><a class="sweep" href={l.href}>{l.label}</a></li>)}
+          </ul>
+          {tagged.length > 0 && (
+            <div class="places">
+              <p class="small muted">Countries in this story</p>
+              <ul role="list">{tagged.map((c) => <li><a href={countryHref(c)}><span class="flag" aria-hidden="true">{c.flag}</span> {c.common} energy profile</a></li>)}</ul>
+            </div>
+          )}
+        </section>
+
+        {desk ? (
+          <p class="credit xsmall muted">
+            Written by the CEII Desk, the Centre’s automated newsroom, from the reporting credited above and CEII’s own data. Facts are attributed to their sources;
+            the publishers have not reviewed this article. Spotted an error? <a href="/contact">Tell our editors</a>.
+          </p>
+        ) : (
+          <p class="credit xsmall muted">
+            Original reporting © {story.source}. Headline and excerpt quoted with attribution; the full article is available on the publisher’s site.
+            CEII’s context is the Centre’s own and does not represent the publisher.
+          </p>
+        )}
+      </div>
+
+      <aside class="side">
+        <section>
+          <h2 class="h-3">Share</h2>
+          <ul class="share" role="list">
+            <li><a href={`https://wa.me/?text=${shareText}%20${share}`} rel="noopener" target="_blank">WhatsApp</a></li>
+            <li><a href={`https://x.com/intent/post?text=${shareText}&url=${share}&via=CentreforEnergy`} rel="noopener" target="_blank">X</a></li>
+            <li><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${share}`} rel="noopener" target="_blank">LinkedIn</a></li>
+            <li><a href={`mailto:?subject=${shareText}&body=${share}`}>Email</a></li>
+          </ul>
+        </section>
+        {more.length > 0 && (
+          <section>
+            <h2 class="h-3">Latest from the newsroom</h2>
+            {more.map((m) => <NewsCard item={m} size="row" />)}
+          </section>
+        )}
+      </aside>
+    </div>
+
+    {related.length > 0 && (
+      <section class="related on-mist">
+        <div class="wrap">
+          <h2 class="h-2">More on {topic === 'default' ? 'energy' : TOPIC_LABEL[topic].toLowerCase()}</h2>
+          <div class="rel-grid" data-stagger>
+            {related.map((r) => <div data-reveal><NewsCard item={r} /></div>)}
+          </div>
+        </div>
+      </section>
+    )}
+  </article>
+</Base>
+
+<style>
+  .hero { position: relative; overflow: hidden; isolation: isolate; min-height: clamp(26rem, 60vh, 38rem); display: flex; align-items: flex-end; }
+  .hero picture img { position: absolute; inset: -6% 0; width: 100%; height: 112%; object-fit: cover; z-index: -2; }
+  .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(1 42 32 / 0.25) 0%, rgb(1 42 32 / 0.92) 75%); }
+  .hero-in { display: grid; gap: 1rem; padding-block: 3rem 3rem; }
+  .topic { display: flex; gap: 0.5rem; align-items: center; color: var(--orange); font-weight: 700; font-size: var(--t-sm); }
+  .hero h1 { color: #fff; font-size: clamp(1.9rem, 1.2rem + 3vw, 3.6rem); line-height: 1.05; letter-spacing: -0.03em; max-width: 26ch; }
+  .standfirst { color: #e7efe9; font-size: var(--t-lg); line-height: 1.45; max-width: 56ch; }
+  .points { background: var(--mist); border-left: 4px solid var(--orange); border-radius: var(--radius-m); padding: 1.5rem 1.75rem; }
+  .points ul { display: grid; gap: 0.6rem; margin-top: 0.75rem; }
+  .points li { padding-left: 1.1rem; position: relative; line-height: 1.5; }
+  .points li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--green); }
+  .story { font-size: var(--t-md); line-height: 1.7; }
+  .story > :global(:first-child) { margin-top: 0; }
+  .sources { border-top: 2px solid var(--green); padding-top: 1.25rem; display: grid; gap: 0.75rem; }
+  .sources ul { display: grid; }
+  .sources a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 1rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); align-items: center; }
+  .sources .sn { font-size: var(--t-xs); font-weight: 700; color: var(--green); grid-column: 1; }
+  .sources .st { font-weight: 600; grid-column: 1; }
+  .sources a :global(svg) { grid-column: 2; grid-row: 1 / span 2; }
+  .sources a:hover .st { color: var(--green); }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; color: var(--on-field-muted); font-size: var(--t-sm); }
+  .meta b { color: #fff; }
+  .body { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: clamp(2rem, 5vw, 5rem); padding-block: 3rem 4rem; }
+  .main { display: grid; gap: 3rem; align-content: start; }
+  .brief { display: grid; gap: 1.5rem; justify-items: start; }
+  .lead { font-size: var(--t-lg); line-height: 1.55; }
+  blockquote { border-left: 4px solid var(--orange); padding: 0.25rem 0 0.25rem 1.5rem; margin: 0; }
+  blockquote p { font-size: clamp(1.25rem, 1rem + 1vw, 1.6rem); line-height: 1.4; font-weight: 550; letter-spacing: -0.01em; }
+  blockquote footer { margin-top: 0.75rem; color: var(--muted); font-size: var(--t-sm); }
+  .context { display: grid; gap: 1.25rem; padding: 2rem; background: var(--mist); border-radius: var(--radius-m); }
+  .context p { font-size: var(--t-md); max-width: 62ch; }
+  .figure { display: grid; gap: 0.3rem; text-decoration: none; color: var(--ink); border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  .fv { font-size: var(--t-2xl); font-weight: 800; letter-spacing: -0.035em; line-height: 1; color: var(--green); }
+  .fl { color: var(--muted); }
+  .places ul { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+  .places a { display: inline-flex; gap: 0.35rem; padding: 0.35rem 0.8rem; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); text-decoration: none; color: var(--ink); font-size: var(--t-sm); font-weight: 600; }
+  .places a:hover { background: var(--field); color: #fff; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+  .side { display: grid; gap: 2.5rem; align-content: start; position: sticky; top: 7rem; align-self: start; }
+  .side h2 { margin-bottom: 0.75rem; }
+  .share { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .share a { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0.4rem 0.9rem; text-decoration: none; font-size: var(--t-sm); font-weight: 600; }
+  .share a:hover { background: var(--field); color: #fff; border-color: var(--field); }
+  .related { padding-block: 4rem; }
+  .rel-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin-top: 2rem; }
+  @media (max-width: 60rem) { .body { grid-template-columns: 1fr; } .side { position: static; } .rel-grid { grid-template-columns: 1fr; } }
+</style>

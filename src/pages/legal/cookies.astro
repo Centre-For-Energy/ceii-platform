@@ -1,0 +1,42 @@
+---
+import Prose from '@/layouts/Prose.astro'
+---
+<Prose
+  title="Cookies and storage"
+  description="Every cookie and browser storage item the CEII website uses, what it does and how long it lasts."
+  lede="The site sets one cookie for visitors, and it exists only to remember your privacy choice."
+  crumbs={[{ href: '/legal/privacy', label: 'Privacy' }, { href: '/legal/cookies', label: 'Cookies and storage' }]}
+  updated="October 2026"
+>
+  <h2>Cookies</h2>
+  <table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Purpose</th><th scope="col">Category</th><th scope="col">Lasts</th></tr></thead>
+    <tbody>
+      <tr><td><code>ceii_consent</code></td><td>Remembers your privacy choices, so the site does not ask again and the server knows whether it may count your visit</td><td>Strictly necessary</td><td>6 months</td></tr>
+      <tr><td><code>ceii_session</code></td><td>Keeps CEII staff signed in to the admin area. Never set for visitors.</td><td>Strictly necessary</td><td>Until sign-out, at most 14 days</td></tr>
+    </tbody>
+  </table>
+  <p>There are no advertising, social media or third-party analytics cookies.</p>
+
+  <h2>Browser storage</h2>
+  <table>
+    <thead><tr><th scope="col">Name</th><th scope="col">Purpose</th><th scope="col">Category</th><th scope="col">Lasts</th></tr></thead>
+    <tbody>
+      <tr><td><code>ceii-term-country</code></td><td>The last country you opened in the Energy Terminal</td><td>Preferences (only with your consent)</td><td>Until you clear it or withdraw consent</td></tr>
+      <tr><td><code>ceii-ticker</code></td><td>Whether you paused the scrolling market ticker</td><td>Strictly necessary (set only when you press pause)</td><td>Until you clear it</td></tr>
+      <tr><td><code>ceii-geo-shown</code></td><td>Shows the location welcome only once per visit</td><td>Strictly necessary</td><td>Until you close the tab</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Anonymous audience measurement</h2>
+  <p>
+    Where your choice or local law allows, the server adds one to a daily count for the page you read and the country you are in.
+    It uses no cookie, stores no IP address and cannot tell visitors apart.
+  </p>
+  <p><button type="button" class="btn btn-orange" data-consent-open>Change your privacy choices</button></p>
+</Prose>
+<style>
+  table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); margin: 1rem 0 1.5rem; display: block; overflow-x: auto; }
+  th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); min-width: 8rem; }
+  th { font-weight: 700; border-bottom: 2px solid var(--ink); }
+</style>

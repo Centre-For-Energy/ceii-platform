@@ -1,0 +1,20 @@
+---
+import Base from './Base.astro'
+import PageHead from '@/components/PageHead.astro'
+interface Props { title: string; description: string; lede?: string; crumbs?: { href: string; label: string }[]; updated?: string }
+const { title, description, lede, crumbs = [], updated } = Astro.props
+---
+<Base title={title} description={description}>
+  <PageHead title={title} lede={lede} crumbs={crumbs} />
+  <div class="wrap section-tight">
+    <article class="prose doc">
+      <slot />
+      {updated && <p class="xsmall muted updated">Last reviewed {updated}.</p>}
+    </article>
+  </div>
+</Base>
+<style>
+  .doc { padding-bottom: 3rem; }
+  .doc :global(h2:first-child) { margin-top: 0; }
+  .updated { margin-top: 3rem; }
+</style>

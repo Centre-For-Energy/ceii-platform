@@ -1,0 +1,45 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Arrow from '@/components/Arrow.astro'
+import { MEMBERSHIP } from '@/lib/site'
+---
+<Base image="/og/membership.jpg" title="Membership" description="Membership of the Centre for Energy Investment and Innovation for energy professionals and organisations: networking events, professional development and the Centre's research. Terms are agreed with each applicant.">
+  <PageHead dark title="Membership" lede={MEMBERSHIP} crumbs={[{ href: '/about', label: 'The Centre' }, { href: '/membership', label: 'Membership' }]} />
+
+  <section class="section">
+    <div class="wrap mem">
+      <img src="/brand/membership-1400.webp" alt="CEII membership artwork showing the CEII seal over a conference audience" width="1400" height="801" />
+      <div class="benefits">
+        <h2 class="h-1">What members gain</h2>
+        <ul role="list">
+          <li><span class="band" aria-hidden="true"></span><h3 class="h-3">Networking events</h3><p class="muted">Join a community of industry leaders working across the energy sector.</p></li>
+          <li><span class="band" aria-hidden="true"></span><h3 class="h-3">Professional development</h3><p class="muted">Opportunities to develop your career in energy.</p></li>
+          <li><span class="band" aria-hidden="true"></span><h3 class="h-3">Industry insights</h3><p class="muted">Insights on the energy industry from the Centre’s work and research.</p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight on-mist">
+    <div class="wrap apply">
+      <div>
+        <h2 class="h-2">Apply for membership</h2>
+        <p class="muted">Tell the Centre about your role and interests. Membership categories and terms are confirmed with each applicant.</p>
+      </div>
+      <a class="btn btn-orange" href="/contact?topic=Membership">Start an application <Arrow /></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .mem { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+  .mem img { border-radius: var(--radius-m); width: 100%; height: auto; }
+  .benefits { display: grid; gap: 2rem; }
+  .benefits ul { display: grid; gap: 1.75rem; }
+  .benefits li { display: grid; gap: 0.4rem; }
+  .benefits .band { width: 2rem; height: 4px; margin-bottom: 0.4rem; }
+  .apply { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
+  .apply p { margin-top: 0.4rem; max-width: 56ch; }
+  @media (max-width: 56rem) { .mem { grid-template-columns: 1fr; } }
+</style>

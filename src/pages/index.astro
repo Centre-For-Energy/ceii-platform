@@ -1,0 +1,428 @@
+---
+import Base from '@/layouts/Base.astro'
+import HeroSlider from '@/components/HeroSlider.astro'
+import LineChart from '@/components/LineChart.astro'
+import capture from '@/data/terminal-capture.json'
+import { terminalPro } from '@/lib/terminal-pro'
+import NewsCard from '@/components/NewsCard.astro'
+import { distinctImages } from '@/lib/data/newsroom'
+import Portrait from '@/components/Portrait.astro'
+import Photo from '@/components/Photo.astro'
+import Arrow from '@/components/Arrow.astro'
+import { getCrude, getFx, getIndicators, getNews, getSolar } from '@/lib/data'
+import { chartSeries, latest } from '@/lib/data/series'
+import { diverse } from '@/lib/data/sources'
+import { fmtNumber } from '@/lib/format'
+import { INITIATIVES, LEADERSHIP, MEMBERSHIP, ORG, PRACTICE } from '@/lib/site'
+import { PLANS } from '@/lib/transition'
+import WorldMap, { type Metric } from '@/components/WorldMap.astro'
+import { COUNTRIES, ECONOMIES, countryHref } from '@/lib/countries'
+import { bySlug as indicatorBySlug } from '@/lib/data/indicators'
+import ContentCard from '@/components/ContentCard.astro'
+import { listPublished, upcomingEvents } from '@/lib/cms/content'
+
+const [fx, crude, solar, wb, news] = await Promise.all([getFx(), getCrude(), getSolar(), getIndicators(), getNews()])
+const chair = LEADERSHIP[0]
+const access = wb.data?.['EG.ELC.ACCS.ZS']
+const brent = crude.data?.series.find((s) => s.id === 'RBRTE')
+const worldAccess = latest(access, 'WLD')
+const worldRenew = latest(wb.data?.['EG.ELC.RNEW.ZS'], 'WLD')
+const readings = [
+  worldAccess && `${fmtNumber(worldAccess.value, 1)}% of the world has electricity (${worldAccess.year})`,
+  worldRenew && `${fmtNumber(worldRenew.value, 1)}% renewable power`,
+  fx.data && `₦${fmtNumber(fx.data.rates.USD, 2)} per US dollar`,
+  brent && `Brent $${fmtNumber(brent.points.at(-1)!.value, 2)}`,
+  `${COUNTRIES.length} economies tracked`,
+].filter(Boolean) as string[]
+const metricFor = (slug: string, label: string): Metric => {
+  const def = indicatorBySlug(slug)!
+  const ind = wb.data?.[def.code]
+  const values: Metric['values'] = {}
+  for (const iso of ECONOMIES) { const l = ind?.series[iso]?.at(-1); if (l) values[iso] = { v: l.value, y: l.year } }
+  return { id: slug, label, suffix: def.suffix, decimals: def.decimals, values }
+}
+const mapMetrics = [metricFor('electricity-access', 'Electricity access'), metricFor('renewable-electricity-share', 'Renewable electricity'), metricFor('co2-per-capita', 'CO₂ per person')]
+const spotlight = ['nigeria', 'united-states', 'china', 'india', 'germany', 'brazil', 'south-africa', 'saudi-arabia', 'kenya', 'united-kingdom', 'japan', 'egypt'].map((sl) => COUNTRIES.find((c) => c.slug === sl)).filter(Boolean) as typeof COUNTRIES
+
+const fromCentre = [...listPublished('post', 3), ...listPublished('publication', 3)]
+  .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? '')).slice(0, 3)
+const nextEvents = upcomingEvents(3)
+const centreItems = [...nextEvents.slice(0, 1), ...fromCentre].slice(0, 3)
+const stories = news.data ? diverse(news.data.items, 4, 1) : []
+const extra = [
+  { code: 'EG.CFT.ACCS.ZS', slug: 'clean-cooking', label: 'of the world cooks with clean fuels and technologies', suffix: '%', d: 0 },
+  { code: 'EG.ELC.RNEW.ZS', slug: 'renewable-electricity-share', label: 'of the world’s electricity is renewable', suffix: '%', d: 1 },
+  { code: 'EN.GHG.CO2.PC.CE.AR5', slug: 'co2-per-capita', label: 'of CO₂ per person, world average', suffix: ' t', d: 2 },
+].map((e) => ({ ...e, v: latest(wb.data?.[e.code], 'WLD') }))
+const heroSet = '/images/solar-karibib-960.webp 960w, /images/solar-karibib-1600.webp 1600w, /images/solar-karibib-2560.webp 2560w'
+// Terminal showcase: a dated capture of the real terminal, with today's computed brief beside it.
+const tp = await terminalPro()
+const capturedAt = `${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' }).format(new Date(capture.capturedAt))} Lagos time`
+// Versioned by capture time: the images are cached for a year, and a recapture reuses the file names.
+const v = Date.parse(capture.capturedAt).toString(36)
+const shot = (ext: string) => [800, 1200, 1600, 2400].map((w) => `/images/terminal/terminal-${w}.${ext}?v=${v} ${w}w`).join(', ')
+const phoneShot = (ext: string) => [430, 860, 1290].map((w) => `/images/terminal/terminal-phone-${w}.${ext}?v=${v} ${w}w`).join(', ')
+const inside = [
+  { n: tp.benchmarks.length, label: 'oil, gas and fuel benchmarks' },
+  { n: tp.watch.length, label: 'currencies against the dollar' },
+  { n: tp.power.length, label: 'European power markets, hour by hour' },
+  { n: COUNTRIES.length, label: 'economies with energy profiles' },
+].filter((x) => x.n > 0)
+// Cards shown side by side never repeat a photo.
+const storyImgs = distinctImages(stories)
+---
+<Base
+  title={ORG.name}
+  description="The Centre for Energy Investment and Innovation (CEII), Abuja: advisory on energy investment, transition and policy, with energy prices, data and profiles for 217 economies, energy news and transition frameworks."
+  image="/og/home.jpg"
+  preload={{ webp: heroSet, sizes: '100vw' }}
+  maxAge={60}
+>
+  <HeroSlider readings={readings} slides={[
+    { image: 'solar-karibib', eyebrow: 'The Centre', title: 'Energy investment and innovation, led from Nigeria.', text: 'CEII is a research-driven energy organisation in Abuja, working with governments, investors and industry for sustainable energy growth, responsible investment and secure supply. At CEII, we are focused on accelerating energy sustainability, innovation, and investment to champion global development.', cta: { href: '/about', label: 'About the Centre' }, alt: { href: '/programmes', label: 'Our programmes' } },
+    { image: 'offshore-wind', eyebrow: 'Energy transition', title: 'Capital for the transition.', text: 'From the Paris Agreement to national energy laws: the commitments that shape energy investment, and the frameworks the Centre develops to finance them.', cta: { href: '/transition', label: 'See the frameworks' }, alt: { href: '/programmes', label: 'Our programmes' } },
+    { image: 'abuja-aso-rock', eyebrow: 'Headquartered in Abuja', title: 'From Africa, for the world.', text: 'A just energy transition framework for Africa, built through partnership and collaboration, and a hub that connects global capital with energy opportunity.', cta: { href: '/about', label: 'Our story' }, alt: { href: '/about#leadership', label: 'Leadership' } },
+    { image: 'offshore-dusk', eyebrow: 'Energy intelligence', title: 'Know the market. Know the grid.', text: 'Prices, production, power systems and policy across 217 economies, from official, open and commercial sources, each cited to its publisher.', cta: { href: '/terminal', label: 'Open the terminal' }, alt: { href: '/news', label: 'Newsroom' }, position: '60% 50%' },
+  ]} />
+
+  <!-- Countries -->
+  <section class="section countries-sec cv" aria-labelledby="ct-title">
+    <div class="wrap">
+      <div class="row-head" data-reveal>
+        <div>
+          <p class="eyebrow">Every country</p>
+          <h2 id="ct-title" class="h-1">{COUNTRIES.length} economies, one energy picture</h2>
+        </div>
+        <a class="btn btn-ghost" href="/countries">Browse all countries <Arrow /></a>
+      </div>
+      <div data-reveal="fade"><WorldMap metrics={mapMetrics} /></div>
+      <ul class="spot" role="list" data-stagger="40">
+        {spotlight.map((c) => <li data-reveal><a href={countryHref(c)}><span class="flag" aria-hidden="true">{c.flag}</span>{c.common}</a></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Chairman -->
+  <section class="section chair cv" aria-labelledby="chair-title">
+    <div class="wrap chair-grid">
+      <div class="chair-photo" data-reveal="mask">
+        <Portrait photo={chair.photo} name={chair.name} size="lg" sizes="(min-width: 64rem) 32vw, 90vw" />
+      </div>
+      <div class="chair-copy">
+        <p class="eyebrow" data-reveal>Leadership</p>
+        <h2 id="chair-title" class="h-1" data-reveal>{chair.name}</h2>
+        <p class="role" data-reveal>{chair.role}, {ORG.name}</p>
+        <blockquote class="pull" data-reveal="blur">{chair.quote}</blockquote>
+        <p class="muted" data-reveal>{chair.bio}</p>
+        <div class="chair-cta" data-reveal>
+          <a class="btn" href="/about#leadership">Read his story <Arrow /></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Newsroom -->
+  {stories.length > 0 && (
+    <section class="section on-mist cv" aria-labelledby="news-title">
+      <div class="wrap">
+        <div class="row-head" data-reveal>
+          <div>
+            <p class="eyebrow">Newsroom</p>
+            <h2 id="news-title" class="h-1">Today in energy</h2>
+          </div>
+          <a class="btn btn-ghost" href="/news">All stories <Arrow /></a>
+        </div>
+        <div class="news-grid" data-stagger>
+          <div class="news-lead" data-reveal><NewsCard item={stories[0]!} size="lead" image={storyImgs[0]} /></div>
+          {stories.slice(1).map((s, i) => <div data-reveal><NewsCard item={s} image={storyImgs[i + 1]} /></div>)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- From the Centre: CMS insights, publications and events -->
+  {centreItems.length > 0 && (
+    <section class="section cv" aria-labelledby="ftc-title">
+      <div class="wrap">
+        <div class="row-head" data-reveal>
+          <div>
+            <p class="eyebrow">From the Centre</p>
+            <h2 id="ftc-title" class="h-1">Our analysis and events</h2>
+          </div>
+          <div class="ftc-links">
+            <a class="btn btn-ghost" href="/insights">Insights <Arrow /></a>
+            <a class="btn btn-ghost" href="/events">Events <Arrow /></a>
+          </div>
+        </div>
+        <div class="ftc-grid" data-stagger>
+          {centreItems.map((it) => <div data-reveal><ContentCard item={it} /></div>)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- Terminal -->
+  <section id="terminal" class="section term-sec on-field cv" aria-labelledby="term-title">
+    <div class="wrap">
+      <div class="term-head">
+        <div data-reveal>
+          <p class="eyebrow">Energy terminal</p>
+          <h2 id="term-title" class="h-1">The CEII Energy Terminal</h2>
+        </div>
+        <p class="lede" data-reveal>Benchmark prices, currencies, European power markets, production league tables and energy profiles for 217 economies, with the CEII Desk’s reporting alongside. Every figure is cited to its publisher.</p>
+      </div>
+      <figure class="term-shot" data-reveal="scale">
+        <a href="/terminal" aria-label="Open the CEII Energy Terminal">
+          <picture>
+            <source media="(max-width: 40rem)" type="image/avif" srcset={phoneShot('avif')} sizes="92vw" width={capture.phone?.width} height={capture.phone?.height} />
+            <source media="(max-width: 40rem)" type="image/webp" srcset={phoneShot('webp')} sizes="92vw" width={capture.phone?.width} height={capture.phone?.height} />
+            <source type="image/avif" srcset={shot('avif')} sizes="(min-width: 90rem) 79rem, 94vw" />
+            <source type="image/webp" srcset={shot('webp')} sizes="(min-width: 90rem) 79rem, 94vw" />
+            <img src={`/images/terminal/terminal-1600.jpg?v=${v}`} srcset={shot('jpg')} sizes="(min-width: 90rem) 79rem, 94vw" width={capture.width} height={capture.height} loading="lazy" decoding="async" alt="The CEII Energy Terminal: a market brief, the Brent crude oil price chart over a year, and a watchlist of thirteen currencies against the US dollar." />
+          </picture>
+        </a>
+        <figcaption>The terminal on {capturedAt}. Open it for current figures.</figcaption>
+      </figure>
+      <div class="term-foot">
+        <div>
+          <h3 class="h-4">Today on the terminal</h3>
+          <ul class="term-brief" role="list">{tp.brief.map((b) => <li><a href={b.href}>{b.text}</a></li>)}</ul>
+        </div>
+        <div>
+          <ul class="term-inside" role="list">{inside.map((x) => <li><b class="num">{x.n}</b> <span>{x.label}</span></li>)}</ul>
+          <a class="btn btn-orange" href="/terminal">Open the terminal <Arrow /></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Transition -->
+  <section class="section cv" aria-labelledby="tr-title" data-carousel="3600">
+    <div class="wrap">
+      <div class="row-head" data-reveal>
+        <div>
+          <p class="eyebrow">Energy transition</p>
+          <h2 id="tr-title" class="h-1">The transition, framework by framework</h2>
+        </div>
+        <div class="car-ctl">
+          <button type="button" class="car-btn" data-car-prev aria-label="Previous"><Arrow dir="left" /></button>
+          <button type="button" class="car-btn" data-car-next aria-label="Next"><Arrow /></button>
+          <a class="btn btn-ghost" href="/transition">All frameworks <Arrow /></a>
+        </div>
+      </div>
+    </div>
+    <div class="rail-wrap" data-car-track tabindex="0" aria-label="Transition frameworks">
+      <ul class="rail" role="list">
+        {PLANS.map((p) => (
+          <li data-car-item>
+            <a href={`/transition/${p.slug}`} class="plan">
+              <div class="pimg">
+                <Photo slug={p.image} sizes="(min-width: 64rem) 28vw, 80vw" />
+                <span class="scope">{p.scope}</span>
+              </div>
+              <p class="kind">{p.kind}, {p.year}</p>
+              <h3 class="h-3">{p.name}</h3>
+              <p class="fact"><b>{p.facts[0]!.value}</b> {p.facts[0]!.label}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="wrap"><div class="car-progress"><i data-car-progress></i></div></div>
+  </section>
+
+  <!-- Compare -->
+  <section class="section cv" aria-labelledby="cmp-title">
+    <div class="wrap">
+      <div class="row-head" data-reveal>
+        <div>
+          <p class="eyebrow">Data</p>
+          <h2 id="cmp-title" class="h-1">Who has power</h2>
+        </div>
+        <a class="btn btn-ghost" href="/data">Data catalogue <Arrow /></a>
+      </div>
+      <div class="cmp-grid">
+        <div class="cmp-chart" data-reveal>
+          <p class="small muted">Access to electricity by world region, % of population, since 2000</p>
+          <LineChart title="Access to electricity by region, % of population, 2000 onwards" series={chartSeries(access)} suffix="%" decimals={1} height={360} />
+          <p class="xsmall muted">Source: World Bank, World Development Indicators (CC BY 4.0)</p>
+        </div>
+        <ul class="facts" role="list" data-stagger>
+          {extra.filter((e) => e.v).map((e) => (
+            <li data-reveal>
+              <a href={`/data/indicators/${e.slug}`}>
+                <span class="fv num" data-count={e.v!.value} data-decimals={e.d} data-suffix={e.suffix}>{fmtNumber(e.v!.value, e.d)}{e.suffix}</span>
+                <span class="fl">{e.label} <span class="muted">({e.v!.year})</span></span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- The Centre -->
+  <section class="section on-mist centre cv" aria-labelledby="centre-title">
+    <div class="wrap centre-grid">
+      <div class="centre-img" data-reveal="mask">
+        <Photo slug="abuja-city" sizes="(min-width: 64rem) 40vw, 100vw" />
+      </div>
+      <div class="centre-copy">
+        <p class="eyebrow" data-reveal>The Centre</p>
+        <h2 id="centre-title" class="h-1" data-reveal>Advisory, capital and capability for the energy sector</h2>
+        <ul class="practice" role="list" data-stagger>
+          {PRACTICE.map((p) => <li data-reveal><span class="band" aria-hidden="true"></span><strong>{p.title}</strong><span>{p.text}</span></li>)}
+        </ul>
+        <ul class="inits" role="list">
+          {INITIATIVES.map((i) => <li><a href={`/programmes#${i.id}`}><span>{i.title}</span><span class="place">{i.place}</span></a></li>)}
+        </ul>
+        <a class="btn" href="/programmes">See all programmes <Arrow /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Membership -->
+  <section class="member bleed on-field" aria-labelledby="mem-title">
+    <picture aria-hidden="true">
+      <source type="image/webp" srcset="/images/abuja-gate-960.webp 960w, /images/abuja-gate-1600.webp 1600w, /images/abuja-gate-2560.webp 2560w" sizes="100vw" />
+      <img src="/images/abuja-gate-1600.jpg" alt="" loading="lazy" width="2560" height="1920" data-parallax="0.1" />
+    </picture>
+    <div class="wrap member-grid">
+      <div>
+        <p class="eyebrow" data-reveal>Membership</p>
+        <h2 id="mem-title" class="h-1" data-reveal>Join the Centre</h2>
+        <p class="lede" data-reveal>{MEMBERSHIP}</p>
+        <a class="btn btn-orange" href="/membership" data-reveal>Explore membership <Arrow /></a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import '@/scripts/carousel'
+</script>
+
+<style>
+  /* Terminal */
+  .term-sec { background: radial-gradient(110% 70% at 70% 0%, #034232 0%, var(--field) 50%, #000d0a 100%); }
+  .term-head { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 2rem; align-items: end; margin-bottom: 2.25rem; }
+  .term-head h2 { color: #fff; margin-top: 0.75rem; }
+  .term-shot { margin: 0; display: grid; gap: 0.75rem; }
+  .term-shot a { display: block; border-radius: 12px; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.1); box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.75); transition: transform 500ms var(--ease-out), box-shadow 500ms var(--ease-out), border-color 300ms; }
+  .term-shot a:hover { transform: translateY(-4px); border-color: rgb(242 133 47 / 0.6); box-shadow: 0 50px 100px -30px rgb(0 0 0 / 0.85); }
+  .term-shot img { display: block; width: 100%; height: auto; background: #021a13; }
+  .term-shot figcaption { font-size: var(--t-xs); color: var(--on-field-muted); }
+  .term-foot { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem clamp(2rem, 5vw, 5rem); margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--field-line); }
+  .term-foot h3 { color: #fff; margin-bottom: 0.75rem; }
+  .term-brief { display: grid; gap: 0.6rem; }
+  .term-brief li { display: grid; grid-template-columns: auto 1fr; gap: 0.75rem; align-items: baseline; }
+  .term-brief li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); transform: translateY(-2px); }
+  .term-brief a { color: var(--on-field); text-decoration: none; }
+  .term-brief a:hover { color: #fff; text-decoration: underline; }
+  .term-inside { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; margin-bottom: 1.5rem; }
+  .term-inside li { display: grid; gap: 0.1rem; color: var(--on-field-muted); font-size: var(--t-sm); line-height: 1.35; }
+  .term-inside b { color: #fff; font-size: var(--t-xl); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  @media (max-width: 56rem) { .term-foot { grid-template-columns: 1fr; } }
+  @media (max-width: 56rem) { .term-head { grid-template-columns: 1fr; } }
+
+  /* Countries */
+  .spot { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.75rem; }
+  .spot a { display: inline-flex; gap: 0.45rem; align-items: center; padding: 0.5rem 0.95rem; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: var(--t-sm); transition: background var(--fast), color var(--fast); }
+  .spot a:hover { background: var(--field); color: #fff; border-color: var(--field); }
+
+  /* Chairman */
+  .chair-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+  .chair-photo { position: relative; isolation: isolate; }
+  .chair-photo::before { content: ''; position: absolute; left: -1rem; top: -1rem; width: 45%; height: 45%; background: var(--orange); border-radius: var(--radius-m); z-index: -1; }
+  .chair-copy { display: grid; gap: 1.1rem; justify-items: start; }
+  .chair-copy .pull { font-size: clamp(1.35rem, 1rem + 1.5vw, 2.1rem); }
+  .role { color: var(--orange-ink); font-weight: 650; margin-top: -0.4rem; }
+  .chair-cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+  @media (max-width: 56rem) { .chair-grid { grid-template-columns: 1fr; } .chair-photo { max-width: 24rem; margin-left: 1rem; } }
+
+  /* Shared heads */
+  .row-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 2.5rem; }
+  .row-head h2 { margin-top: 0.75rem; }
+
+  /* News */
+  .ftc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2rem; }
+  .ftc-links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  @media (max-width: 56rem) { .ftc-grid { grid-template-columns: 1fr; } }
+  .news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2rem; }
+  .news-lead { grid-column: span 3; }
+  .news-lead :global(.nc-link) { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem; align-items: center; }
+  @media (max-width: 56rem) { .news-grid { grid-template-columns: 1fr; } .news-lead { grid-column: auto; } .news-lead :global(.nc-link) { grid-template-columns: 1fr; gap: 1rem; } }
+
+  /* Transition carousel */
+  .car-ctl { display: flex; gap: 0.5rem; align-items: center; }
+  .car-btn { width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); display: grid; place-items: center; transition: background var(--fast), color var(--fast), border-color var(--fast); }
+  .car-btn:hover { background: var(--field); border-color: var(--field); color: #fff; }
+  .car-btn :global(svg) { width: 1.05rem; }
+  .car-progress { height: 2px; background: var(--line); margin-top: 1.75rem; border-radius: 2px; overflow: hidden; }
+  .car-progress i { display: block; height: 100%; background: var(--orange); transform-origin: left; transform: scaleX(0.08); transition: transform 600ms var(--ease-out); }
+  .pimg { position: relative; overflow: hidden; border-radius: var(--radius-m); }
+  .pimg :global(img) { transition: transform 1.4s var(--ease-out); }
+  .plan:hover .pimg :global(img) { transform: scale(1.07); }
+  .scope { position: absolute; left: 0.75rem; top: 0.75rem; background: rgb(1 42 32 / 0.85); color: #fff; font-size: var(--t-xs); font-weight: 700; padding: 0.25rem 0.65rem; border-radius: 999px; backdrop-filter: blur(6px); }
+  @media (max-width: 40rem) { .car-btn { display: none; } }
+
+  /* Transition rail */
+  .rail-wrap { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 1rem; outline: none; }
+  .rail-wrap::-webkit-scrollbar { display: none; }
+  .rail { display: flex; gap: 1.5rem; padding-inline: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter))); width: max-content; }
+  .rail li { width: clamp(16rem, 28vw, 24rem); scroll-snap-align: start; scroll-margin-inline-start: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter))); }
+  .plan { display: grid; gap: 0.6rem; text-decoration: none; color: var(--ink); }
+  .plan .zoom { border-radius: var(--radius-m); }
+  .plan :global(.photo) { aspect-ratio: 4 / 3; }
+  .kind { font-size: var(--t-xs); font-weight: 700; color: var(--orange-ink); margin-top: 0.4rem; }
+  .plan:hover .h-3 { color: var(--green); }
+  .fact { font-size: var(--t-sm); color: var(--muted); }
+  .fact b { color: var(--green); font-size: var(--t-lg); margin-right: 0.2rem; }
+
+  /* Map */
+  .map-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 5rem); align-items: center; }
+  .map-copy { display: grid; gap: 1.25rem; justify-items: start; }
+  .map-copy h2 { color: #fff; }
+  .fuel-bars { display: grid; gap: 0.9rem; width: 100%; }
+  .fb { --c: #9fb8ad; display: grid; gap: 0.3rem; }
+  .fb[data-g='gas'] { --c: #d9702a; } .fb[data-g='hydro'] { --c: #4f86e0; } .fb[data-g='solar'] { --c: #26a581; }
+  .fb dt { font-size: var(--t-sm); font-weight: 650; color: #fff; }
+  .fb dd { display: flex; align-items: center; gap: 0.75rem; font-size: var(--t-sm); white-space: nowrap; margin: 0; }
+  .fb .bar { height: 10px; width: max(calc(var(--w) * 0.72), 4px); background: var(--c); border-radius: 0 4px 4px 0; }
+  @media (max-width: 56rem) { .map-grid { grid-template-columns: 1fr; } .map-art { order: -1; } }
+
+  /* Compare */
+  .cmp-grid { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: clamp(2rem, 4vw, 4rem); }
+  .cmp-chart { border: 1px solid var(--line); border-radius: var(--radius-m); padding: 1.5rem; display: grid; gap: 1rem; }
+  .facts { display: grid; align-content: start; }
+  .facts li { border-top: 1px solid var(--line); }
+  .facts a { display: grid; gap: 0.35rem; padding-block: 1.4rem; text-decoration: none; color: var(--ink); }
+  .fv { font-size: var(--t-2xl); font-weight: 800; letter-spacing: -0.035em; line-height: 1; color: var(--green); }
+  .fl { font-size: var(--t-sm); }
+  @media (max-width: 56rem) { .cmp-grid { grid-template-columns: 1fr; } }
+
+  /* Centre */
+  .centre-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 5rem); }
+  .centre-img { position: sticky; top: 7rem; align-self: start; }
+  .centre-img :global(.photo) { aspect-ratio: 4 / 5; border-radius: var(--radius-m); }
+  .centre-copy { display: grid; gap: 1.75rem; justify-items: start; }
+  .practice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; width: 100%; }
+  .practice li { display: grid; gap: 0.35rem; align-content: start; }
+  .practice .band { width: 1.75rem; height: 4px; margin-bottom: 0.4rem; }
+  .practice span:last-child { color: var(--muted); font-size: var(--t-sm); }
+  .inits { width: 100%; border-top: 1px solid var(--line); }
+  .inits a { display: flex; justify-content: space-between; gap: 1rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); font-weight: 620; transition: padding var(--base) var(--ease-out), color var(--fast); }
+  .inits a:hover { padding-left: 0.6rem; color: var(--green); }
+  .place { color: var(--muted); font-weight: 450; font-size: var(--t-sm); white-space: nowrap; }
+  @media (max-width: 56rem) { .centre-grid { grid-template-columns: 1fr; } .centre-img { position: static; } .centre-img :global(.photo) { aspect-ratio: 16 / 10; } }
+  @media (max-width: 36rem) { .practice { grid-template-columns: 1fr; } }
+
+  /* Membership */
+  .member { padding-block: clamp(4rem, 3rem + 5vw, 8rem); }
+  /* Text over the photograph only; the membership artwork lives on /membership. */
+  .member-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; }
+  .member-grid > div { display: grid; gap: 1.1rem; justify-items: start; }
+  .member h2 { color: #fff; }
+  .member .lede { color: var(--on-field); }
+  @media (max-width: 56rem) { .member-grid { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,43 @@
+---
+import type { NewsItem } from '@/lib/data/sources'
+import { fmtAgo, fmtDateTime } from '@/lib/format'
+
+interface Props { items: NewsItem[]; dense?: boolean }
+const { items, dense = false } = Astro.props
+const TOPIC: Record<string, string> = { power: 'Power', oil: 'Oil', gas: 'Gas', renewables: 'Renewables', policy: 'Policy', markets: 'Markets' }
+---
+<ol class:list={['wire', { dense }]} role="list">
+  {items.map((it) => (
+    <li data-topics={it.topics.join(' ')} data-source={it.sourceId}>
+      <div class="meta xsmall">
+        {it.kind === 'official' ? <span class="tag tag-official">Official</span> : null}
+        <span class="src">{it.source}</span>
+        <time datetime={it.publishedAt} title={fmtDateTime(it.publishedAt)} data-ago>{fmtAgo(it.publishedAt)}</time>
+      </div>
+      <a class="headline" href={it.link} rel="noopener" target="_blank">
+        {it.title}<span class="sr-only"> (opens {it.source} in a new tab)</span>
+      </a>
+      {it.topics.length > 0 && !dense && (
+        <ul class="topics" role="list" aria-label="Topics">
+          {it.topics.slice(0, 3).map((t) => <li class="tag">{TOPIC[t]}</li>)}
+        </ul>
+      )}
+    </li>
+  ))}
+</ol>
+
+<style>
+  .wire > li { padding-block: 1.1rem; border-bottom: 1px solid var(--line); display: grid; gap: 0.4rem; }
+  .wire > li:first-child { padding-top: 0; }
+  .dense > li { padding-block: 0.85rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; color: var(--muted); }
+  .src { font-weight: 650; color: var(--ink); }
+  .headline {
+    color: var(--ink); text-decoration: none; font-weight: 620; font-size: var(--t-md); line-height: 1.35;
+    text-wrap: pretty; transition: color var(--fast);
+  }
+  .dense .headline { font-size: var(--t-sm); }
+  .headline:hover { color: var(--green); text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: 2px; }
+  .topics { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+  .wire > li[hidden] { display: none; }
+</style>

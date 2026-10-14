@@ -1,0 +1,147 @@
+---
+import Base from '@/layouts/Base.astro'
+import Photo from '@/components/Photo.astro'
+import Arrow from '@/components/Arrow.astro'
+import { PLANS, SCOPES } from '@/lib/transition'
+import { SITE } from '@/lib/seo'
+
+const START = 2015
+const END = 2070
+const pct = (y: number) => ((y - START) / (END - START)) * 100
+const ticks = [2015, 2030, 2040, 2050, 2060, 2070]
+const ordered = [...PLANS].sort((a, b) => a.year - b.year || a.span[1] - b.span[1])
+---
+<Base
+  title="Energy transition plans: global, African and Nigerian"
+  description="The energy transition explained, framework by framework: the Paris Agreement, the COP28 UAE Consensus, SDG 7, Mission 300 and Nigeria’s Energy Transition Plan, NDC, Climate Change Act, Electricity Act 2023 and Decade of Gas."
+  image="/og/transition.jpg"
+  crumbs={[{ name: 'Transition', href: '/transition' }]}
+  schema={[{ '@type': 'CollectionPage', name: 'Energy transition plans', url: `${SITE}/transition`, hasPart: PLANS.map((p) => ({ '@type': 'Article', headline: p.name, url: `${SITE}/transition/${p.slug}` })) }]}
+>
+  <section class="hero bleed on-field">
+    <picture aria-hidden="true">
+      <source type="image/webp" srcset="/images/national-assembly-960.webp 960w, /images/national-assembly-1600.webp 1600w, /images/national-assembly-2560.webp 2560w" sizes="100vw" />
+      <img src="/images/national-assembly-1600.jpg" alt="" fetchpriority="high" width="2560" height="1440" data-parallax="0.12" />
+    </picture>
+    <div class="wrap hero-in">
+      <p class="eyebrow" data-reveal>Energy transition</p>
+      <h1 class="h-display" data-reveal>{PLANS.length} frameworks.<br />One destination.</h1>
+      <p class="lede" data-reveal>From the Paris Agreement to national energy laws: the commitments that define the energy transition worldwide, in Africa and in Nigeria, and what each means for investment.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">The horizon</p>
+        <h2 class="h-1">How the commitments line up</h2>
+      </div>
+      <div class="horizon" role="img" aria-label="Timeline of energy transition frameworks from 2015 to 2070"><div class="track">
+        <div class="axis" aria-hidden="true">
+          {ticks.map((t) => <span style={`left:${pct(t)}%`}>{t}</span>)}
+        </div>
+        <ol role="list" data-stagger="60">
+          {ordered.map((p) => (
+            <li data-reveal="left">
+              <a href={`/transition/${p.slug}`} style={`--a:${pct(p.span[0])}%;--b:${pct(p.span[1])}%`}>
+                <span class="bar"><span class="lbl">{p.name}</span></span>
+                <span class="yrs">{p.span[0]}–{p.span[1]}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+        {[2030, 2050].map((y) => <span class="mark" style={`left:${pct(y)}%`} aria-hidden="true"><b>{y === 2030 ? 'SDG 7 and 3× renewables' : 'Global net zero'}</b></span>)}
+      </div></div>
+      <p class="xsmall muted">Bars show each framework’s stated period or target horizon. The Climate Change Act sets net zero between 2050 and 2070.</p>
+    </div>
+  </section>
+
+  <section class="section on-mist">
+    <div class="wrap">
+      {SCOPES.map((scope) => (
+        <div class="scope">
+          <h2 class="h-2 scope-h" data-reveal>{scope === 'Global' ? 'Global frameworks' : scope === 'Africa' ? 'Africa' : 'Nigeria'}</h2>
+          <div class="cards" data-stagger="80">
+            {PLANS.filter((p) => p.scope === scope).map((p) => (
+              <a class="card" href={`/transition/${p.slug}`} data-reveal>
+                <div class="zoom img"><Photo slug={p.image} sizes="(min-width: 64rem) 30vw, 100vw" /></div>
+                <div class="c-body">
+                  <p class="kind">{p.kind}, {p.year}</p>
+                  <h3 class="h-3">{p.name}</h3>
+                  <p class="muted small">{p.summary}</p>
+                  <p class="fact"><span>{p.facts[0]!.value}</span> {p.facts[0]!.label}</p>
+                  <span class="go">Read the brief <Arrow /></span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap quote-wrap">
+      <blockquote class="pull" data-reveal="blur">
+        The world has the targets. What it needs now is the sequencing, the institutions and the bankable projects to reach them.
+      </blockquote>
+      <p class="pull-cite" data-reveal>Centre for Energy Investment and Innovation</p>
+      <div class="cta" data-reveal>
+        <a class="btn btn-orange" href="/contact?topic=Advisory%20services">Work with CEII on transition strategy <Arrow /></a>
+        <a class="btn btn-ghost" href="/programmes">Our programmes</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { min-height: clamp(30rem, 72vh, 44rem); display: flex; align-items: flex-end; }
+  .hero-in { display: grid; gap: 1.25rem; padding-block: 4rem; }
+  .hero h1 { color: #fff; }
+  .hero .lede { color: var(--on-field); max-width: 56ch; }
+  .sec-head { display: grid; gap: 0.75rem; margin-bottom: 2.5rem; }
+
+  .horizon { padding: 2.5rem 0 1.5rem; margin-bottom: 1rem; }
+  .track { position: relative; margin-right: 6.5rem; }
+  .axis { position: relative; height: 1.5rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+  .axis span { position: absolute; transform: translateX(-50%); font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .axis span:first-child { transform: none; }
+  .axis span:last-child { transform: translateX(-100%); }
+  .horizon ol { display: grid; gap: 0.55rem; }
+  .horizon a { display: block; position: relative; height: 2.6rem; text-decoration: none; color: var(--ink); }
+  .bar {
+    position: absolute; left: var(--a); width: calc(var(--b) - var(--a)); top: 0; bottom: 0; min-width: 9rem;
+    background: var(--green); border-radius: 4px; display: flex; align-items: center; padding: 0 0.85rem; transition: background var(--fast), transform var(--base) var(--ease-out);
+  }
+  .horizon a:hover .bar { background: var(--orange); transform: translateX(4px); }
+  .lbl { color: #fff; font-weight: 650; font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .horizon a:hover .lbl { color: var(--field); }
+  .yrs { position: absolute; right: -6.5rem; width: 6rem; text-align: right; top: 50%; transform: translateY(-50%); font-size: var(--t-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mark { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--orange); pointer-events: none; }
+  .mark b { position: absolute; top: -2.6rem; left: 0.4rem; font-size: var(--t-xs); color: var(--orange-ink); white-space: nowrap; }
+  @media (max-width: 48rem) {
+    .bar { left: 0 !important; width: 100% !important; }
+    .track { margin-right: 0; }
+    .yrs { color: #fff; right: 0.75rem; width: auto; }
+    .mark, .axis { display: none; }
+  }
+
+  .scope { margin-bottom: 3.5rem; }
+  .scope-h { margin-bottom: 1.5rem; padding-bottom: 0.75rem; border-bottom: 2px solid var(--ink); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+  .card { display: grid; grid-template-rows: auto 1fr; background: var(--paper); border-radius: var(--radius-m); overflow: hidden; text-decoration: none; color: var(--ink); border: 1px solid var(--line-soft); transition: box-shadow var(--base), transform var(--base) var(--ease-out); }
+  .card:hover { box-shadow: 0 24px 48px -24px rgb(1 42 32 / 0.35); transform: translateY(-4px); }
+  .img :global(.photo) { aspect-ratio: 16 / 10; }
+  .c-body { display: grid; gap: 0.6rem; padding: 1.5rem; align-content: start; }
+  .kind { font-size: var(--t-xs); font-weight: 700; color: var(--orange-ink); }
+  .fact { font-size: var(--t-sm); color: var(--muted); border-top: 1px solid var(--line-soft); padding-top: 0.75rem; margin-top: 0.25rem; }
+  .fact span { font-weight: 800; color: var(--green); font-size: var(--t-lg); margin-right: 0.25rem; }
+  .go { display: inline-flex; gap: 0.4rem; align-items: center; font-weight: 650; color: var(--green); font-size: var(--t-sm); }
+  .go :global(svg) { width: 1em; transition: transform var(--fast); }
+  .card:hover .go :global(svg) { transform: translateX(3px); }
+  @media (max-width: 64rem) { .cards { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 40rem) { .cards { grid-template-columns: 1fr; } }
+
+  .quote-wrap { max-width: 56rem; }
+  .cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2.5rem; }
+</style>

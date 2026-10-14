@@ -1,0 +1,75 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import { getFx, getRetailFuel } from '@/lib/data'
+import { LITRES_PER_GALLON, fuelCountry } from '@/lib/markets'
+import { fmtShortDate, fmtNumber } from '@/lib/format'
+
+const [fuel, fx] = await Promise.all([getRetailFuel(), getFx()])
+const usd = fx.data?.usd ?? {}
+const eurToUsd = usd.EUR ? 1 / usd.EUR : null
+const ngn = usd.NGN ?? null
+const rows = (fuel.data?.europe ?? []).map((r) => ({ ...r, c: fuelCountry(r.country) })).sort((a, b) => (a.gasoline ?? 99) - (b.gasoline ?? 99))
+const us = fuel.data?.usa ?? []
+const usAvg = (k: 'regular' | 'diesel') => { const v = us.map((s) => s[k]).filter((x): x is number => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }
+const usRegular = usAvg('regular'), usDiesel = usAvg('diesel')
+const max = Math.max(...rows.map((r) => r.gasoline ?? 0), 1)
+---
+<Base
+  image="/og/intelligence.jpg"
+  title="Petrol and diesel prices by country"
+  description={`Pump prices for petrol and diesel in ${rows.length} European countries and every US state${fuel.fetchedAt ? `, updated ${fmtShortDate(fuel.fetchedAt.slice(0, 10))}` : ''}, in euros, US dollars and naira, from cheapest to most expensive.`}
+  crumbs={[{ name: 'Fuel prices', href: '/fuel-prices' }]}
+  maxAge={3600}
+>
+  <PageHead title="Fuel prices by country" lede="What drivers pay at the pump for petrol and diesel, country by country, with conversions into US dollars and naira. Taxes, not crude oil, explain most of the differences." crumbs={[{ href: '/prices', label: 'Prices' }]} />
+  <div class="wrap mkt">
+    <section class="mkt-full" aria-labelledby="eu-h">
+      <h2 id="eu-h" class="h-2">Europe, cheapest to most expensive petrol</h2>
+      <div class="table-wrap">
+        <table class="data compact">
+          <thead><tr><th scope="col" class="r">#</th><th scope="col">Country</th><th scope="col" class="r">Petrol €/L</th><th scope="col" class="r">Diesel €/L</th><th scope="col" class="r">Petrol US$/L</th>{ngn && <th scope="col" class="r">Petrol ₦/L</th>}<th scope="col" class="bar-col"><span class="sr-only">Comparison</span></th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr>
+                <td class="r num">{i + 1}</td>
+                <th scope="row"><a href={`/fuel-prices/${r.c.slug}`}><span class="flag" aria-hidden="true">{r.c.flag}</span> {r.c.name}</a></th>
+                <td class="r num">{r.gasoline != null ? fmtNumber(r.gasoline, 3) : '–'}</td>
+                <td class="r num">{r.diesel != null ? fmtNumber(r.diesel, 3) : '–'}</td>
+                <td class="r num">{r.gasoline != null && eurToUsd ? fmtNumber(r.gasoline * eurToUsd, 3) : '–'}</td>
+                {ngn && <td class="r num">{r.gasoline != null && eurToUsd ? fmtNumber(r.gasoline * eurToUsd * ngn, 0) : '–'}</td>}
+                <td class="bar-col"><span class="mini"><i style={`width:${((r.gasoline ?? 0) / max) * 100}%`}></i></span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mkt-chart" aria-labelledby="us-h">
+      <h2 id="us-h" class="h-2">United States</h2>
+      <p>Across {us.length} states, regular petrol averages <b>{usRegular != null ? `$${fmtNumber(usRegular, 2)}` : '–'}</b> a gallon and diesel <b>{usDiesel != null ? `$${fmtNumber(usDiesel, 2)}` : '–'}</b>{usRegular != null ? `, or $${fmtNumber(usRegular / LITRES_PER_GALLON, 3)} a litre for petrol` : ''}.</p>
+      <p><a class="btn btn-ghost" href="/fuel-prices/united-states">Prices for every US state</a></p>
+      <SourceNote snap={fuel} showCaveat />
+    </section>
+
+    <aside class="mkt-side" aria-labelledby="ng-h">
+      <h2 id="ng-h" class="h-3">Nigeria</h2>
+      <p class="small">Nigerian pump prices are not in this feed. The authoritative series is the National Bureau of Statistics’ monthly Petroleum Products Price Watch, covering petrol (PMS), diesel (AGO), kerosene and cooking gas by state. The regulator, NMDPRA, publishes industry information on supply and pricing.</p>
+      <ul class="links" role="list">
+        <li><a class="sweep" href="https://nigerianstat.gov.ng/elibrary" rel="noopener" target="_blank">NBS publications</a></li>
+        <li><a class="sweep" href="https://www.nmdpra.gov.ng" rel="noopener" target="_blank">NMDPRA</a></li>
+        <li><a class="sweep" href="/prices/gasoline">International wholesale petrol price</a></li>
+        <li><a class="sweep" href="/countries/nigeria">Nigeria energy profile</a></li>
+      </ul>
+    </aside>
+  </div>
+</Base>
+<style>
+  .bar-col { width: 22%; }
+  .mini { display: block; height: 0.6rem; background: var(--mist); border-radius: 2px; overflow: hidden; }
+  .mini i { display: block; height: 100%; background: var(--green); transform-origin: left; animation: bar-grow 900ms var(--ease-out) both; }
+  .mkt th a { color: var(--ink); }
+  @media (max-width: 48rem) { .bar-col { display: none; } }
+</style>

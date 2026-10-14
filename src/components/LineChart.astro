@@ -1,0 +1,216 @@
+---
+/**
+ * Responsive line chart. Lines are SVG with non-scaling strokes; every
+ * piece of text is HTML positioned in percentages, so labels stay crisp
+ * and legible at any width. Hover/keyboard readout comes from
+ * src/scripts/charts.ts. A data table is always available.
+ *
+ * Encoding: one focus series (the world or a chosen economy) in orange, context series in a
+ * recessive neutral, a regional reference dashed. Identity is carried by
+ * direct labels and the legend, never by colour alone.
+ */
+import { fmtNumber } from '@/lib/format'
+
+export interface Series {
+  key: string
+  name: string
+  role: 'focus' | 'context' | 'reference'
+  points: { x: number; y: number }[]
+}
+interface Props {
+  title: string
+  series: Series[]
+  suffix?: string
+  decimals?: number
+  height?: number
+  /** Force the y-axis to start at zero (shares, counts). */
+  zero?: boolean
+  dark?: boolean
+  /** x values are years (default) or days since the Unix epoch. */
+  xFormat?: 'year' | 'day'
+}
+const { title, series, suffix = '', decimals = 1, height = 300, zero = true, dark = false, xFormat = 'year' } = Astro.props
+const fx = (x: number) => (xFormat === 'day' ? new Date(x * 86_400_000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : String(x))
+
+const all = series.flatMap((s) => s.points)
+const hasData = all.length > 1
+const xs = [...new Set(all.map((p) => p.x))].sort((a, b) => a - b)
+const xMin = xs[0] ?? 0
+const xMax = xs.at(-1) ?? 1
+
+function niceStep(range: number) {
+  const raw = range / 4
+  const mag = 10 ** Math.floor(Math.log10(raw || 1))
+  const n = raw / mag
+  return (n >= 5 ? 10 : n >= 2 ? 5 : n >= 1 ? 2 : 1) * mag
+}
+let yLo = zero ? 0 : Math.min(...all.map((p) => p.y))
+let yHi = Math.max(...all.map((p) => p.y))
+if (!Number.isFinite(yHi)) yHi = 1
+const step = niceStep(yHi - yLo || 1)
+yLo = Math.floor(yLo / step) * step
+yHi = Math.ceil(yHi / step) * step
+if (yHi === yLo) yHi = yLo + step
+const ticks: number[] = []
+for (let v = yLo; v <= yHi + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6)
+
+const px = (x: number) => ((x - xMin) / (xMax - xMin || 1)) * 1000
+const py = (y: number) => 1000 - ((y - yLo) / (yHi - yLo)) * 1000
+const pct = (y: number) => 100 - ((y - yLo) / (yHi - yLo)) * 100
+
+const order = { reference: 1, context: 0, focus: 2 } as const
+const drawn = [...series].filter((s) => s.points.length).sort((a, b) => order[a.role] - order[b.role])
+
+// Direct labels at line ends, nudged apart so they never collide.
+const ends = drawn
+  .map((s) => ({ key: s.key, name: s.name, role: s.role, top: pct(s.points.at(-1)!.y) }))
+  .sort((a, b) => a.top - b.top)
+const GAP = 7
+for (let i = 1; i < ends.length; i++) if (ends[i]!.top - ends[i - 1]!.top < GAP) ends[i]!.top = ends[i - 1]!.top + GAP
+const overflow = (ends.at(-1)?.top ?? 0) - 100
+if (overflow > 0) ends.forEach((e) => (e.top -= overflow))
+
+const payload = JSON.stringify({
+  xs,
+  xLabels: Object.fromEntries(xs.map((x) => [x, fx(x)])),
+  xMin,
+  xMax,
+  suffix,
+  decimals,
+  series: drawn.map((s) => ({ key: s.key, name: s.name, role: s.role, values: Object.fromEntries(s.points.map((p) => [p.x, p.y])), yPct: Object.fromEntries(s.points.map((p) => [p.x, pct(p.y)])) })),
+})
+const fmt = (v: number) => `${fmtNumber(v, decimals)}${suffix}`
+const tickDecimals = Number.isInteger(step) ? 0 : Math.min(decimals, 2)
+const fmtTick = (v: number) => `${fmtNumber(v, tickDecimals)}${suffix}`
+const id = `lc-${Math.random().toString(36).slice(2, 8)}`
+---
+<figure class:list={['lc', { dark }]} aria-labelledby={`${id}-cap`}>
+  <figcaption id={`${id}-cap`} class="sr-only">{title}</figcaption>
+  {hasData ? (
+    <>
+      <ul class="legend" role="list">
+        {drawn.slice().reverse().map((s) => (
+          <li data-role={s.role}><i aria-hidden="true"></i>{s.name}</li>
+        ))}
+      </ul>
+      <div class="frame" style={`height:${height}px`}>
+        <div class="plot" tabindex="0" data-chart={payload} role="img" aria-label={`${title}. Use left and right arrow keys to read values by year.`}>
+          {ticks.map((t) => (
+            <div class="grid" style={`top:${pct(t)}%`}><span class="num">{fmtTick(t)}</span></div>
+          ))}
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+            {drawn.map((s) => (
+              <path
+                d={'M' + s.points.map((p) => `${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join('L')}
+                data-role={s.role}
+                data-key={s.key}
+                pathLength={s.role === 'reference' ? undefined : 1}
+              />
+            ))}
+          </svg>
+          {ends.map((e) => (
+            <span class="end" data-role={e.role} style={`top:${e.top}%`}>{e.name}</span>
+          ))}
+          <div class="xaxis" aria-hidden="true">
+            <span>{fx(xMin)}</span>
+            <span>{fx(xMax)}</span>
+          </div>
+          <div class="cross" hidden></div>
+          <div class="tip" hidden role="status" aria-live="polite"></div>
+        </div>
+      </div>
+      <details class="disclose table-toggle">
+        <summary>View data table</summary>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">{title}</caption>
+            <thead>
+              <tr><th scope="col">{xFormat === 'day' ? 'Date' : 'Year'}</th>{drawn.slice().reverse().map((s) => <th scope="col" class="r">{s.name}</th>)}</tr>
+            </thead>
+            <tbody>
+              {xs.slice().reverse().map((x) => (
+                <tr>
+                  <th scope="row">{fx(x)}</th>
+                  {drawn.slice().reverse().map((s) => {
+                    const p = s.points.find((q) => q.x === x)
+                    return <td class="r">{p ? fmt(p.y) : '–'}</td>
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </>
+  ) : (
+    <p class="empty small">No observations are available for this series yet.</p>
+  )}
+</figure>
+
+<script>
+  import '@/scripts/charts'
+</script>
+
+<style>
+  .lc {
+    --focus: #c25a12;
+    --context: #7d8f88;
+    --reference: #3d4f49;
+    --grid: var(--line-soft);
+    --txt: var(--muted);
+    margin: 0;
+  }
+  .lc.dark { --focus: var(--orange); --context: #6f8d82; --reference: #b9cdc4; --grid: var(--field-line); --txt: var(--on-field-muted); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-size: var(--t-xs); color: var(--txt); margin-bottom: 0.75rem; }
+  .legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .legend i { width: 16px; height: 0; border-top: 2px solid var(--context); }
+  .legend [data-role='focus'] i { border-top: 3px solid var(--focus); }
+  .legend [data-role='reference'] i { border-top: 2px dashed var(--reference); }
+  .legend [data-role='focus'] { color: inherit; font-weight: 650; }
+
+  .frame { position: relative; padding: 0.5rem 7.5rem 1.75rem 3.25rem; }
+  @media (max-width: 36rem) { .frame { padding-right: 5.5rem; padding-left: 2.75rem; } }
+  .plot { position: relative; height: 100%; outline-offset: 6px; touch-action: pan-y; }
+  .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+  .grid span { position: absolute; right: calc(100% + 0.5rem); top: 0; transform: translateY(-50%); font-size: 0.6875rem; color: var(--txt); white-space: nowrap; }
+
+  path { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; transition: opacity var(--fast); }
+  path[data-role='context'] { stroke: var(--context); stroke-width: 1.5; }
+  path[data-role='reference'] { stroke: var(--reference); stroke-width: 2; stroke-dasharray: 5 4; }
+  path[data-role='focus'] { stroke: var(--focus); stroke-width: 3; }
+
+  .end { position: absolute; left: calc(100% + 0.6rem); transform: translateY(-50%); font-size: 0.6875rem; color: var(--txt); white-space: nowrap; line-height: 1; }
+  .end[data-role='focus'] { font-weight: 700; color: inherit; font-size: 0.75rem; }
+  @media (max-width: 36rem) { .end { max-width: 5rem; overflow: hidden; text-overflow: ellipsis; } }
+
+  .xaxis { position: absolute; left: 0; right: 0; top: calc(100% + 0.45rem); display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--txt); }
+
+  .cross { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--txt); pointer-events: none; }
+  .tip {
+    position: absolute; top: 0; z-index: 2; min-width: 10rem; pointer-events: none;
+    background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-m);
+    box-shadow: 0 8px 24px rgb(1 42 32 / 0.14); padding: 0.55rem 0.7rem; font-size: var(--t-xs);
+  }
+  .lc :global(.tip b) { display: block; font-size: var(--t-xs); margin-bottom: 0.3rem; }
+  .lc :global(.tip .row) { display: flex; align-items: center; gap: 0.5rem; justify-content: space-between; }
+  .lc :global(.tip .row i) { width: 12px; border-top: 2px solid var(--context); flex: none; }
+  .lc :global(.tip .row[data-role='focus'] i) { border-top: 3px solid var(--focus); }
+  .lc :global(.tip .row[data-role='reference'] i) { border-top: 2px dashed var(--reference); }
+  .lc :global(.tip .row span) { flex: 1; color: var(--muted); }
+  .lc :global(.tip .row strong) { font-variant-numeric: tabular-nums; }
+
+  .table-toggle { margin-top: 1rem; }
+  .dark .table-toggle summary { color: var(--on-field); }
+  .dark .table-wrap { border-color: var(--field-line); }
+  .dark table.data thead th { background: var(--field-2); }
+  .dark table.data td, .dark table.data th { border-color: var(--field-line); }
+  .empty { padding: 2rem; border: 1px dashed var(--line); border-radius: var(--radius-m); color: var(--txt); }
+
+  @supports (animation-timeline: view()) {
+    path { stroke-dasharray: 1 1; animation: draw linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+    path[data-role='reference'] { animation: none; }
+    @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  }
+</style>

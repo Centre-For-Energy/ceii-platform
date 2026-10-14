@@ -1,0 +1,42 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import { ORG } from '@/lib/site'
+---
+<Base
+  title="Newsroom standards"
+  description="How the CEII Newsroom works: who owns it, how CEII Desk articles are produced and checked, how sources are credited, and how to request a correction."
+  crumbs={[{ name: 'Newsroom', href: '/news' }, { name: 'Standards', href: '/news/standards' }]}
+>
+  <PageHead title="Newsroom standards" lede="How the CEII Newsroom is run, how its articles are produced, and how to reach it." crumbs={[{ href: '/news', label: 'Newsroom' }]} />
+  <section class="section">
+    <div class="wrap prose std">
+      <h2>Ownership</h2>
+      <p>The Newsroom is published by the {ORG.name} (CEII), an energy organisation headquartered at {ORG.offices[0]!.street}, {ORG.offices[0]!.locality}, Nigeria. It carries no advertising and no sponsored content.</p>
+
+      <h2>What the Newsroom publishes</h2>
+      <p>Two kinds of item appear, always labelled:</p>
+      <ul>
+        <li><strong>CEII Desk articles</strong> are the Centre’s own reports. Each is written from published reporting by named news organisations and from the Centre’s data, and lists every source it draws on at the end.</li>
+        <li><strong>Headlines from other publishers</strong> name the publisher and link to its article. The Centre does not republish their reporting.</li>
+      </ul>
+
+      <h2>How CEII Desk articles are produced</h2>
+      <p>The CEII Desk is automated. It groups reports of the same event from different outlets, reads the publicly available text where the publisher’s robots.txt permits, and drafts an article in its own words with a language model. Before anything is published, automatic checks reject drafts that copy passages from the sources, that are too short to stand on their own, or that rely on a single headline without the full reporting. Figures from the Centre’s data carry their year and source.</p>
+      <p>Every article states that it was written by the CEII Desk, and its sources are listed and linked. The Centre does not independently verify events reported by others; the original publishers remain the source of record. The Centre’s editors can withdraw any article.</p>
+
+      <h2>Dates</h2>
+      <p>Articles are dated when they are published on this site. Coverage of the Centre by other outlets is listed separately, under each article’s original date, in <a href="/about/media">CEII in the media</a>.</p>
+
+      <h2>Corrections</h2>
+      <p>If an article contains an error, write to <a href={`mailto:${ORG.email}?subject=Correction%20request`}>{ORG.email}</a> with the article’s address and the correction. Confirmed errors are corrected, or the article is withdrawn.</p>
+
+      <h2>Contact</h2>
+      <p>Newsroom enquiries: <a href={`mailto:${ORG.email}`}>{ORG.email}</a>, <a href={`tel:${ORG.phone}`}>{ORG.phoneDisplay}</a>. Postal address: {ORG.offices[0]!.lines.join(', ')}.</p>
+    </div>
+  </section>
+</Base>
+<style>
+  .std { max-width: 46rem; padding-block: 1rem 3rem; }
+  .std h2 { margin-top: 2rem; }
+</style>

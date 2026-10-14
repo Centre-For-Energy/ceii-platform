@@ -1,0 +1,41 @@
+---
+import Prose from '@/layouts/Prose.astro'
+import credits from '@/data/image-credits.json'
+import { ALL_SOURCES } from '@/lib/data/sources'
+const imgs = Object.entries(credits)
+---
+<Prose title="Image and data credits" description="Attribution for the photographs, maps and datasets used on the CEII website." crumbs={[{ href: '/legal/credits', label: 'Credits' }]}>
+  <h2>Photographs</h2>
+  <p>All photographs are from Wikimedia Commons under the free licences shown. A uniform colour grade is applied on this site; the originals are unaltered at source.</p>
+  <ul class="imgs" role="list">
+    {imgs.map(([slug, c]) => (
+      <li>
+        <img src={`/images/${slug}-960.webp`} alt="" width="160" height="107" loading="lazy" />
+        <div>
+          <strong>{c.title}</strong>
+          <p class="small">{c.author} · <a href={c.source} rel="noopener" target="_blank">Wikimedia Commons</a> · {c.licenceUrl ? <a href={c.licenceUrl} rel="noopener license" target="_blank">{c.licence}</a> : c.licence}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <h2>Brand marks</h2>
+  <p>The CEII seal, logo and membership artwork are the property of the Centre for Energy Investment and Innovation.</p>
+  <h2>Maps</h2>
+  <p>Power plants and transmission lines © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap contributors</a>, available under the Open Database Licence (ODbL 1.0). State boundaries from <a href="https://www.geoboundaries.org/" rel="noopener" target="_blank">geoBoundaries</a> (source: GRID3), CC BY 4.0.</p>
+  <h2>World data</h2>
+  <p>Country boundaries: <a href="https://www.naturalearthdata.com/" rel="noopener" target="_blank">Natural Earth</a> (public domain). Country currencies, capitals and flags: <a href="https://github.com/mledoze/countries" rel="noopener" target="_blank">mledoze/countries</a> (ODbL 1.0). Power plants: <a href="https://datasets.wri.org/dataset/globalpowerplantdatabase" rel="noopener" target="_blank">WRI Global Power Plant Database</a> v1.3 (CC BY 4.0). Country registry and indicators: World Bank (CC BY 4.0).</p>
+  <p><a href="https://db-ip.com" rel="noopener" target="_blank">IP Geolocation by DB-IP</a> (CC BY 4.0), used on CEII’s own server to recognise your country.</p>
+  <h2>Data</h2>
+  <ul>
+    {ALL_SOURCES.map((s) => <li>{s.name}: {s.publisher}, {s.licence}.</li>)}
+  </ul>
+  <p>Exchange rates: <a href="https://www.exchangerate-api.com" rel="noopener" target="_blank">Rates by Exchange Rate API</a>. Weather data by <a href="https://open-meteo.com/" rel="noopener" target="_blank">Open-Meteo.com</a> (CC BY 4.0).</p>
+  <h2>Typeface</h2>
+  <p>Public Sans, by the U.S. Web Design System, under the SIL Open Font Licence 1.1.</p>
+</Prose>
+<style>
+  .imgs { display: grid; gap: 1rem; padding: 0 !important; }
+  .imgs li { display: grid; grid-template-columns: 160px 1fr; gap: 1rem; align-items: center; margin: 0 !important; }
+  .imgs img { width: 160px; height: 107px; object-fit: cover; border-radius: var(--radius-s); }
+  @media (max-width: 30rem) { .imgs li { grid-template-columns: 1fr; } }
+</style>

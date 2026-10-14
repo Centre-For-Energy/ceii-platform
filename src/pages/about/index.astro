@@ -1,0 +1,305 @@
+---
+import Base from '@/layouts/Base.astro'
+import Photo from '@/components/Photo.astro'
+import Portrait from '@/components/Portrait.astro'
+import Arrow from '@/components/Arrow.astro'
+import { APPROACH, COMMITMENT, FOCUS, INITIATIVES, LEADERSHIP, OBJECTIVES, ORG, OVERVIEW, PRACTICE } from '@/lib/site'
+import { person } from '@/lib/seo'
+const chair = LEADERSHIP[0]
+const hq = ORG.offices[0]!, lagos = ORG.offices[1]!
+const list = (xs: string[]) => xs.slice(0, -1).join('; ') + '; and ' + xs.at(-1)
+/** Answers use only facts stated elsewhere on the site. */
+const FAQ = [
+  { q: 'What is the Centre for Energy Investment and Innovation?', a: `The Centre for Energy Investment and Innovation (CEII) is ${OVERVIEW.replace(/^Founded in \d{4} and headquartered in Abuja, CEII is /, '')}` },
+  { q: 'Where is CEII located?', a: `CEII is headquartered at ${hq.lines.join(', ')}. It also has an office at ${lagos.lines.join(', ')}.` },
+  { q: 'When was CEII founded?', a: `The Centre was founded in ${ORG.founded}.` },
+  { q: 'Who founded CEII?', a: `${chair.name}, the Centre’s ${chair.role}.` },
+  { q: 'What does CEII do?', a: `Its work covers ${list(PRACTICE.map((p) => p.title.charAt(0).toLowerCase() + p.title.slice(1)))}.` },
+  { q: 'What are CEII’s main initiatives?', a: `They are ${list(INITIATIVES.map((i) => i.abbr ? `the ${i.title} (${i.abbr})` : `the ${i.title}`))}.` },
+  { q: 'How do I contact CEII?', a: `Email ${ORG.email} or call ${ORG.phoneDisplay}. The contact page has an enquiry form.` },
+]
+const faqSchema = { '@type': 'FAQPage', '@id': `https://${ORG.domain}/about#faq`, mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }
+---
+<Base
+  title="About the Centre"
+  description="The Centre for Energy Investment and Innovation (CEII) is an Abuja-based advisory and investment facilitation organisation, founded in 2022, accelerating investment and innovation in the global energy industry."
+  image="/og/about.jpg"
+  crumbs={[{ name: 'The Centre', href: '/about' }]}
+  schema={[person(chair), faqSchema]}
+  preload={{ webp: '/images/abuja-aso-rock-960.webp 960w, /images/abuja-aso-rock-1600.webp 1600w, /images/abuja-aso-rock-2560.webp 2560w', sizes: '100vw' }}
+>
+  <section class="hero bleed on-field">
+    <picture aria-hidden="true">
+      <source type="image/webp" srcset="/images/abuja-aso-rock-960.webp 960w, /images/abuja-aso-rock-1600.webp 1600w, /images/abuja-aso-rock-2560.webp 2560w" sizes="100vw" />
+      <img src="/images/abuja-aso-rock-1600.jpg" alt="" fetchpriority="high" width="2560" height="1707" data-parallax="0.14" />
+    </picture>
+    <div class="wrap hero-in">
+      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href="/">Home</a></li><li><a href="/about">The Centre</a></li></ol></nav>
+      <p class="eyebrow" data-reveal>About CEII</p>
+      <h1 class="h-display" data-reveal>Energy policy, investment and data, from Abuja.</h1>
+      <p class="lede" data-reveal>{ORG.mission}.</p>
+    </div>
+  </section>
+
+  <section class="section intro">
+    <div class="wrap intro-grid">
+      <h2 class="statement" data-reveal>
+        A multi-disciplinary hub for energy knowledge, investment and innovation, working with governments and industry across Africa and the world.
+      </h2>
+      <div class="intro-copy">
+        <p class="lede" data-reveal>
+          Founded in 2022 and headquartered in Abuja, the Centre for Energy Investment and Innovation is an advisory and investment
+          facilitation organisation. It serves as a hub for the exchange of knowledge, technological innovation and opportunity in
+          the energy sector, with emphasis on energy security, energy transition and sustainable development.
+        </p>
+        <p data-reveal>
+          The Centre explores the global energy value chain, analyses its challenges and potential, and identifies strategies to
+          channel investment into its growth. It advises governments on policy and investment frameworks, builds structured
+          investment vehicles, develops the human capital the sector needs, and publishes open energy data for 217 economies through
+          the CEII Energy Terminal.
+        </p>
+      </div>
+    </div>
+    <div class="wrap">
+      <dl class="stat-row stats" data-stagger>
+        <div data-reveal><dt class="sr-only">Founded</dt><dd class="v num">{ORG.founded}</dd><dd class="l">Year founded, in Abuja</dd></div>
+        <div data-reveal><dt class="sr-only">Offices</dt><dd class="v num">{ORG.offices.length}</dd><dd class="l">Offices, in {ORG.offices.map((o) => o.city).join(' and ')}</dd></div>
+        <div data-reveal><dt class="sr-only">Initiatives</dt><dd class="v num">{INITIATIVES.length}</dd><dd class="l">Named initiatives, for Nigeria, Niger State and Liberia</dd></div>
+        <div data-reveal><dt class="sr-only">Economies</dt><dd class="v num" data-count="217">217</dd><dd class="l">Economies covered by the Centre’s open energy data</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section-tight mv" aria-label="Mission and vision">
+    <div class="wrap mv-grid">
+      <div class="mv-item" data-reveal>
+        <h2 class="h-3">Our mission</h2>
+        <p class="mv-text">{ORG.mission}.</p>
+      </div>
+      <div class="mv-item" data-reveal>
+        <h2 class="h-3">Our vision</h2>
+        <p class="mv-text">{ORG.vision}.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="quote-band bleed on-field">
+    <picture aria-hidden="true">
+      <source type="image/webp" srcset="/images/solar-karibib-960.webp 960w, /images/solar-karibib-1600.webp 1600w, /images/solar-karibib-2560.webp 2560w" sizes="100vw" />
+      <img src="/images/solar-karibib-1600.jpg" alt="" loading="lazy" width="2560" height="1707" data-parallax="0.1" />
+    </picture>
+    <div class="wrap qb-in">
+      <blockquote class="pull" data-reveal="blur">{COMMITMENT}</blockquote>
+      <p class="pull-cite" data-reveal>The CEII commitment</p>
+    </div>
+  </section>
+
+  <section class="section approach">
+    <div class="wrap">
+      <div class="ap-head">
+        <div>
+          <p class="eyebrow" data-reveal>Our approach</p>
+          <h2 class="h-1">{APPROACH.framework}</h2>
+        </div>
+        <p class="lede" data-reveal>{APPROACH.hub}</p>
+      </div>
+      <ol class="ap-grid" role="list" data-stagger="70">
+        {APPROACH.points.map((p, i) => (
+          <li data-reveal>
+            <span class="ap-n num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <h3 class="h-3">{p.title}</h3>
+            <p class="muted">{p.text}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="belief statement">{APPROACH.belief}</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">What we do</p>
+        <h2 class="h-1">What the Centre does</h2>
+      </div>
+      <ul class="practice" role="list" data-stagger>
+        {PRACTICE.map((p) => (
+          <li data-reveal>
+            <span class="band" aria-hidden="true"></span>
+            <h3 class="h-3">{p.title}</h3>
+            <p class="muted">{p.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="leadership" class="section on-mist lead-sec" aria-labelledby="lead-h">
+    <div class="wrap lead-grid">
+      <div class="lead-photo" id={chair.id} data-reveal="mask"><Portrait photo={chair.photo} name={chair.name} size="lg" sizes="(min-width: 64rem) 30vw, 100vw" /></div>
+      <div class="lead-copy">
+        <p class="eyebrow" data-reveal>Leadership</p>
+        <h2 id="lead-h" class="h-1" data-reveal>{chair.name}</h2>
+        <p class="role" data-reveal>{chair.role}</p>
+        <blockquote class="pull" data-reveal>{chair.quote}</blockquote>
+      </div>
+    </div>
+    <div class="wrap founder-grid">
+      <h3 class="h-2">About our founder and chairman</h3>
+      <div class="founder-copy">
+        {chair.about.map((para, i) => <p class:list={{ first: i === 0 }}>{para}</p>)}
+      </div>
+    </div>
+    <div class="wrap gov">
+      <p class="muted">
+        The Centre is led by a Management Board under the Office of the Director General, with an Advisory Board governed by the
+        Chairman of the Governing Board.
+      </p>
+      <a class="btn btn-ghost" href="/about/governance">How the Centre is governed <Arrow /></a>
+    </div>
+  </section>
+
+  <section id="mandate" class="section">
+    <div class="wrap mandate">
+      <div class="m-head" data-reveal>
+        <p class="eyebrow">Mandate</p>
+        <h2 class="h-1">Our objectives</h2>
+        <p class="muted">The commitments the Centre set for itself at its founding, and still works to.</p>
+        <Photo slug="ptdf-abuja" class="m-img" sizes="(min-width: 64rem) 30vw, 100vw" />
+      </div>
+      <ol class="objs" role="list" data-stagger="60">
+        {OBJECTIVES.map((o, i) => (
+          <li data-reveal><span class="n num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span><p>{o}</p></li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section on-field focus-sec">
+    <div class="wrap">
+      <div class="sec-head" data-reveal>
+        <p class="eyebrow">Focus</p>
+        <h2 class="h-1">Where we put our weight</h2>
+      </div>
+      <ul class="focus" role="list" data-stagger>
+        {FOCUS.map((f) => <li data-reveal><h3 class="h-3">{f.title}</h3><p>{f.text}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section id="faq" class="section" aria-labelledby="faq-h">
+    <div class="wrap faq">
+      <h2 id="faq-h" class="h-1" data-reveal>Questions about the Centre</h2>
+      <div class="qa">
+        {FAQ.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band bleed on-field">
+    <picture aria-hidden="true">
+      <source type="image/webp" srcset="/images/abuja-city-960.webp 960w, /images/abuja-city-1600.webp 1600w, /images/abuja-city-2560.webp 2560w" sizes="100vw" />
+      <img src="/images/abuja-city-1600.jpg" alt="" loading="lazy" width="2560" height="1707" data-parallax="0.1" />
+    </picture>
+    <div class="wrap cta-in">
+      <h2 class="h-1" data-reveal>Work with the Centre</h2>
+      <div class="cta-btns" data-reveal>
+        <a class="btn btn-orange" href="/contact">Contact the Centre <Arrow /></a>
+        <a class="btn btn-ghost" href="/programmes">Explore our programmes</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 5rem); }
+  .qa details { border-top: 1px solid var(--line, #d9e2de); }
+  .qa details:last-child { border-bottom: 1px solid var(--line, #d9e2de); }
+  .qa summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 1rem; padding: 1.1rem 0; font-weight: 650; font-size: 1.0625rem; }
+  .qa summary::-webkit-details-marker { display: none; }
+  .qa summary::after { content: '+'; flex: none; font-weight: 400; font-size: 1.4rem; line-height: 1; color: var(--orange-ink, #b4530f); }
+  .qa details[open] summary::after { content: '−'; }
+  .qa summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+  .qa p { margin: 0 0 1.25rem; max-width: 60ch; }
+  @media (max-width: 52rem) { .faq { grid-template-columns: minmax(0, 1fr); } }
+  .hero { min-height: clamp(32rem, 82vh, 52rem); display: flex; align-items: flex-end; }
+  .hero-in { display: grid; gap: 1.25rem; padding-block: 4rem 4.5rem; }
+  .hero h1 { color: #fff; max-width: 14ch; }
+  .hero .lede { color: var(--on-field); }
+
+  .intro-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: clamp(2rem, 5vw, 5rem); }
+  .statement { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem); line-height: 1.12; letter-spacing: -0.03em; font-weight: 750; }
+  .intro-copy { display: grid; gap: 1.25rem; align-content: start; }
+  .intro-copy .lede { color: var(--ink); }
+  .intro-copy p:not(.lede) { color: var(--muted); }
+  .stats { margin-top: 4rem; padding-top: 2.5rem; border-top: 1px solid var(--line); }
+  .stats .v { color: var(--green); }
+  .stats dd { margin: 0; }
+  @media (max-width: 56rem) { .intro-grid { grid-template-columns: 1fr; } }
+
+  .quote-band { padding-block: clamp(6rem, 5rem + 8vw, 11rem); }
+  .qb-in { max-width: 62rem; }
+  .quote-band .pull { color: #fff; }
+
+  .sec-head { display: grid; gap: 0.75rem; margin-bottom: 3rem; }
+  .approach { background: var(--mist); }
+  .ap-head { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(2rem, 5vw, 5rem); align-items: end; margin-bottom: 3.5rem; }
+  .ap-head .h-1 { margin-top: 0.9rem; max-width: 20ch; }
+  .ap-head .lede { color: var(--ink); }
+  .ap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+  .ap-grid li { background: var(--paper); padding: 2rem; display: grid; gap: 0.6rem; align-content: start; transition: background var(--base); position: relative; }
+  .ap-grid li::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform 500ms var(--ease-out); }
+  .ap-grid li:hover { background: #fbfcfb; }
+  .ap-grid li:hover::after { transform: scaleX(1); }
+  .ap-n { font-weight: 800; color: var(--orange-ink); font-size: var(--t-sm); }
+  .belief { margin-top: 4rem; font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem); line-height: 1.1; letter-spacing: -0.03em; font-weight: 750; max-width: 24ch; color: var(--green); }
+  @media (max-width: 60rem) { .ap-head { grid-template-columns: 1fr; } .ap-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 36rem) { .ap-grid { grid-template-columns: 1fr; } }
+  .practice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem 2.5rem; }
+  .practice li { display: grid; gap: 0.6rem; align-content: start; }
+  .practice .band { width: 2.25rem; height: 4px; margin-bottom: 0.5rem; }
+  @media (max-width: 60rem) { .practice { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 36rem) { .practice { grid-template-columns: 1fr; } }
+
+  .mv { border-top: 1px solid var(--line); }
+  .mv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 5rem); }
+  .mv-item { display: grid; gap: 0.75rem; align-content: start; border-top: 3px solid var(--green); padding-top: 1.25rem; }
+  .mv-item h2 { color: var(--green); }
+  .mv-text { font-size: clamp(1.4rem, 1rem + 1.4vw, 2.1rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; max-width: 24ch; }
+  @media (max-width: 48rem) { .mv-grid { grid-template-columns: 1fr; } }
+  .role { color: var(--orange-ink); font-weight: 650; }
+  .founder-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(2rem, 5vw, 5rem); margin-top: clamp(3rem, 2rem + 4vw, 5rem); padding-top: clamp(2rem, 1rem + 3vw, 3rem); border-top: 1px solid var(--line); }
+  .founder-copy { display: grid; gap: 1.4rem; max-width: 68ch; }
+  .founder-copy p { font-size: var(--t-md); line-height: 1.75; color: var(--muted); }
+  .founder-copy p.first { font-size: var(--t-lg); line-height: 1.6; color: var(--ink); }
+  .gov { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.25rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+  .gov p { max-width: 60ch; }
+  @media (max-width: 56rem) { .founder-grid { grid-template-columns: 1fr; } }
+  .lead-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+  .lead-copy { display: grid; gap: 1.25rem; justify-items: start; }
+  .lead-copy .pull-cite b { color: var(--ink); }
+  @media (max-width: 56rem) { .lead-grid { grid-template-columns: 1fr; } .lead-photo { max-width: 22rem; } }
+
+  .mandate { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(2rem, 5vw, 5rem); }
+  .m-head { display: grid; gap: 0.75rem; align-content: start; position: sticky; top: 8rem; align-self: start; }
+  .m-head :global(.m-img) { aspect-ratio: 4 / 3; border-radius: var(--radius-m); margin-top: 1rem; }
+  .objs { border-top: 2px solid var(--ink); }
+  .objs li { display: grid; grid-template-columns: 3.25rem 1fr; gap: 1rem; padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
+  .objs .n { font-weight: 800; color: var(--orange-ink); font-size: var(--t-lg); }
+  .objs p { font-size: var(--t-lg); line-height: 1.45; }
+  @media (max-width: 56rem) { .mandate { grid-template-columns: 1fr; } .m-head { position: static; } }
+
+  .focus-sec .h-1 { color: #fff; }
+  .focus { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--field-line); }
+  .focus li { padding: 1.75rem 1.5rem 1.75rem 0; display: grid; gap: 0.6rem; align-content: start; }
+  .focus li + li { padding-left: 1.5rem; border-left: 1px solid var(--field-line); }
+  .focus h3 { color: #fff; }
+  .focus p { color: var(--on-field-muted); font-size: var(--t-sm); }
+  @media (max-width: 64rem) { .focus { grid-template-columns: 1fr 1fr; } .focus li + li { border-left: 0; padding-left: 0; } .focus li { border-bottom: 1px solid var(--field-line); } }
+  @media (max-width: 36rem) { .focus { grid-template-columns: 1fr; } }
+
+  .cta-band { padding-block: clamp(5rem, 4rem + 6vw, 9rem); }
+  .cta-in { display: grid; gap: 2rem; max-width: 48rem; }
+  .cta-in h2 { color: #fff; }
+  .cta-btns { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+</style>

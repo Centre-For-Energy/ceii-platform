@@ -1,0 +1,75 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Arrow from '@/components/Arrow.astro'
+import { INDICATORS } from '@/lib/data/indicators'
+---
+<Base image="/og/research.jpg" title="Research" description="The research agenda of the Centre for Energy Investment and Innovation: energy markets, OPEC+ decisions and the energy value chain, with documented datasets on the world’s energy system.">
+  <PageHead
+    title="Research"
+    lede="The questions the Centre’s research addresses, the standards it follows, and the documented datasets behind it."
+    crumbs={[{ href: '/research', label: 'Research' }]}
+  />
+
+  <section id="publications" class="section">
+    <div class="wrap pubs">
+      <div class="head">
+        <h2 class="h-1">Publications</h2>
+        <p class="muted">Reports and briefs published by the Centre.</p>
+      </div>
+      <div class="empty">
+        <p class="h-3">No publications are listed yet.</p>
+        <p class="muted">
+          Publications appear here once released by the Centre, each with its date, authors, summary and download. To be told
+          when new research is published, or to request a briefing, contact the Centre.
+        </p>
+        <a class="btn btn-ghost" href="/newsletter">Get the Energy Brief</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="agenda" class="section on-mist">
+    <div class="wrap agenda">
+      <h2 class="h-1">Research agenda</h2>
+      <ul role="list">
+        <li>
+          <h3 class="h-3">Energy market analysis</h3>
+          <p class="muted">Oil, gas and power market developments worldwide, and what they mean for investment in Africa and beyond.</p>
+        </li>
+        <li>
+          <h3 class="h-3">OPEC+ decisions</h3>
+          <p class="muted">What OPEC+ production decisions mean for producers, importers and prices, Nigeria among them.</p>
+        </li>
+        <li>
+          <h3 class="h-3">Sector reports</h3>
+          <p class="muted">Analysis of the energy value chain, its challenges and the investment strategies that can sustain it.</p>
+        </li>
+        <li>
+          <h3 class="h-3">Data-driven insights</h3>
+          <p class="muted">Documented, sourced datasets that anyone can inspect, cite and download.</p>
+          <a class="sweep small" href="/data">{INDICATORS.length} indicators in the data catalogue</a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap standards prose">
+      <h2 class="h-2">Research standards</h2>
+      <p>
+        Every figure CEII publishes names its source, unit and the date it was retrieved. Third-party information is labelled as
+        such and kept separate from the Centre’s own analysis. Where data is modelled, estimated or out of date, the page says so.
+        The full approach is set out under <a href="/sources">sources and methodology</a>.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pubs { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(2rem, 5vw, 5rem); }
+  .head { display: grid; gap: 0.6rem; align-content: start; }
+  .empty { border: 1px dashed #8fa29a; border-radius: var(--radius-m); padding: 2rem; display: grid; gap: 1rem; justify-items: start; }
+  .agenda ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem; margin-top: 2.5rem; }
+  .agenda li { display: grid; gap: 0.5rem; align-content: start; border-top: 4px solid var(--green); padding-top: 1rem; }
+  @media (max-width: 56rem) { .pubs { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,255 @@
+---
+/**
+ * Nigeria power infrastructure map, rendered server-side as SVG from the
+ * committed geometry in src/data/geo/nigeria.json (see scripts/build-geo.mjs).
+ *
+ * Fuel encoding (validated all-pairs on the dark field surface, CVD ΔE ≥ 10):
+ * gas #D9702A, hydro #4F86E0, solar #26A581; oil, wind and unreported
+ * sources fold into a hollow neutral "other" mark. Size encodes reported
+ * capacity; plants with no reported capacity are drawn small and hollow.
+ */
+import geo from '@/data/geo/nigeria.json'
+import { fmtNumber } from '@/lib/format'
+
+interface Props {
+  interactive?: boolean
+  /** Number of largest plants to label directly. */
+  labels?: number
+}
+const { interactive = false, labels = 6 } = Astro.props
+
+type Plant = (typeof geo.plants)[number]
+const GROUPS = [
+  { id: 'gas', name: 'Gas' },
+  { id: 'hydro', name: 'Hydro' },
+  { id: 'solar', name: 'Solar' },
+  { id: 'other', name: 'Oil, wind and other' },
+] as const
+const groupOf = (p: Plant) => (p.fuel === 'gas' || p.fuel === 'hydro' || p.fuel === 'solar' ? p.fuel : 'other')
+const r = (p: Plant) => (p.mw ? Math.max(3.5, Math.sqrt(p.mw) * 0.62) : 3)
+const [, , W, H] = geo.viewBox
+
+const totals = GROUPS.map((g) => {
+  const ps = geo.plants.filter((p) => groupOf(p) === g.id)
+  return { ...g, count: ps.length, mw: ps.reduce((a, p) => a + (p.mw ?? 0), 0) }
+})
+const labelled = new Set(geo.plants.filter((p) => p.mw).slice(0, labels).map((p) => p.id))
+const fuelName: Record<string, string> = { gas: 'Gas', hydro: 'Hydro', solar: 'Solar', oil: 'Oil / diesel', wind: 'Wind', coal: 'Coal', biomass: 'Biomass', other: 'Not reported' }
+---
+<div class:list={['gm', { interactive }]} data-gridmap>
+  {interactive && (
+    <div class="filters" role="group" aria-label="Show plants by fuel">
+      {totals.map((t) => (
+        <button type="button" class="chip" data-fuel={t.id} aria-pressed="true">
+          <i data-g={t.id} aria-hidden="true"></i>{t.name}<span class="n num">{t.count}</span>
+        </button>
+      ))}
+      <button type="button" class="chip" data-layer="grid" aria-pressed="true">
+        <i class="line" aria-hidden="true"></i>Transmission lines
+      </button>
+    </div>
+  )}
+
+  <div class="canvas" style={`aspect-ratio:${W}/${H}`}>
+    <svg viewBox={geo.viewBox.join(' ')} role="img" aria-labelledby="gm-title gm-desc">
+      <title id="gm-title">Map of Nigeria’s power plants and high-voltage transmission network</title>
+      <desc id="gm-desc">{`${geo.plants.length} power plants mapped by OpenStreetMap contributors, sized by reported capacity, with 330 kV and 132 kV transmission lines. A full table follows the map.`}</desc>
+      <g class="states">
+        {geo.states.map((s) => <path d={s.d}><title>{s.name}</title></path>)}
+      </g>
+      {geo.grid && (
+        <g class="grid" data-layer-target="grid">
+          <path class="kv132" d={geo.grid.kv132} pathLength="1" />
+          <path class="kv330" d={geo.grid.kv330} pathLength="1" />
+        </g>
+      )}
+      <g class="cities" aria-hidden="true">
+        {geo.cities.map((c) => (
+          <g transform={`translate(${c.x} ${c.y})`}>
+            <rect x="-3" y="-3" width="6" height="6" />
+            <text x="8" y="4">{c.name}</text>
+          </g>
+        ))}
+      </g>
+      <g class="plants">
+        {geo.plants.map((p, i) => (
+          <g
+            class="plant"
+            data-g={groupOf(p)}
+            data-hollow={p.mw ? undefined : ''}
+            style={`--d:${Math.min(i * 12, 600)}ms`}
+            tabindex={interactive ? 0 : undefined}
+            data-name={p.name}
+            data-fuel={fuelName[p.fuel]}
+            data-mw={p.mw ?? ''}
+            data-op={p.operator ?? ''}
+            data-x={p.x / W}
+            data-y={p.y / H}
+            aria-label={interactive ? `${p.name}, ${fuelName[p.fuel]}${p.mw ? `, ${fmtNumber(p.mw, p.mw < 10 ? 1 : 0)} megawatts` : ', capacity not reported'}` : undefined}
+          >
+            <circle class="hit" cx={p.x} cy={p.y} r={Math.max(r(p), 12)} />
+            <circle class="dot" cx={p.x} cy={p.y} r={r(p)} />
+            {labelled.has(p.id) && <text class="plabel" x={p.x + r(p) + 5} y={p.y + 4}>{p.name.replace(/ (Thermal )?Power (Plant|Station)$/i, '').replace(/ Hydroelectric.*$/i, '')}</text>}
+          </g>
+        ))}
+      </g>
+    </svg>
+    {interactive && <div class="tip" hidden role="status" aria-live="polite"></div>}
+  </div>
+
+  <div class="key">
+    <p class="key-size"><span class="ring s"></span><span class="ring m"></span><span class="ring l"></span> Circle area shows reported capacity (MW)</p>
+    {!interactive && (
+      <ul role="list" class="key-fuels">
+        {totals.map((t) => <li><i data-g={t.id} aria-hidden="true"></i>{t.name}</li>)}
+        <li><i class="line" aria-hidden="true"></i>330 kV line</li>
+      </ul>
+    )}
+  </div>
+
+  {interactive && (
+    <details class="disclose plant-table">
+      <summary>View all {geo.plants.length} plants as a table</summary>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Mapped power plants in Nigeria</caption>
+          <thead><tr><th scope="col">Plant</th><th scope="col">Fuel</th><th scope="col" class="r">Reported capacity (MW)</th><th scope="col">Operator</th><th scope="col">OSM record</th></tr></thead>
+          <tbody>
+            {geo.plants.map((p) => (
+              <tr>
+                <th scope="row">{p.name}</th>
+                <td>{fuelName[p.fuel]}</td>
+                <td class="r num">{p.mw ? fmtNumber(p.mw, p.mw < 10 ? 2 : 0) : '–'}</td>
+                <td>{p.operator ?? '–'}</td>
+                <td><a href={`https://www.openstreetmap.org/${p.id}`} rel="noopener" target="_blank">{p.id}</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )}
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-gridmap].interactive').forEach((root) => {
+    const tip = root.querySelector<HTMLElement>('.tip')!
+    const canvas = root.querySelector<HTMLElement>('.canvas')!
+    const nf = new Intl.NumberFormat('en-NG', { maximumFractionDigits: 1 })
+
+    const show = (g: SVGGElement) => {
+      const d = g.dataset
+      tip.replaceChildren()
+      const strong = document.createElement('strong')
+      strong.textContent = d.name ?? ''
+      const meta = document.createElement('span')
+      meta.textContent = `${d.fuel} · ${d.mw ? `${nf.format(Number(d.mw))} MW reported` : 'capacity not reported'}`
+      tip.append(strong, meta)
+      if (d.op) {
+        const op = document.createElement('span')
+        op.textContent = d.op
+        tip.append(op)
+      }
+      tip.hidden = false
+      const x = Number(d.x) * canvas.clientWidth
+      const y = Number(d.y) * canvas.clientHeight
+      const w = tip.offsetWidth
+      tip.style.left = `${Math.min(Math.max(8, x - w / 2), canvas.clientWidth - w - 8)}px`
+      tip.style.top = `${y > 90 ? y - tip.offsetHeight - 14 : y + 18}px`
+      root.querySelectorAll('.plant.on').forEach((n) => n.classList.remove('on'))
+      g.classList.add('on')
+    }
+    const hide = () => { tip.hidden = true; root.querySelectorAll('.plant.on').forEach((n) => n.classList.remove('on')) }
+
+    root.querySelectorAll<SVGGElement>('.plant').forEach((g) => {
+      g.addEventListener('pointerenter', () => show(g))
+      g.addEventListener('focus', () => show(g))
+      g.addEventListener('pointerleave', hide)
+      g.addEventListener('blur', hide)
+    })
+
+    root.querySelectorAll<HTMLButtonElement>('.chip').forEach((b) => {
+      b.addEventListener('click', () => {
+        const on = b.getAttribute('aria-pressed') !== 'true'
+        b.setAttribute('aria-pressed', String(on))
+        if (b.dataset.fuel) root.querySelectorAll<SVGGElement>(`.plant[data-g="${b.dataset.fuel}"]`).forEach((g) => g.classList.toggle('off', !on))
+        if (b.dataset.layer) root.querySelector(`[data-layer-target="${b.dataset.layer}"]`)?.classList.toggle('off', !on)
+      })
+    })
+  })
+</script>
+
+<style>
+  .gm { --gas: #d9702a; --hydro: #4f86e0; --solar: #26a581; --other: #9fb8ad; color: var(--on-field); }
+  .canvas { position: relative; width: 100%; }
+  svg { width: 100%; height: 100%; overflow: visible; }
+  .states path { fill: var(--field-2); stroke: #2c5d4f; stroke-width: 0.8; stroke-linejoin: round; transition: fill var(--fast); }
+  .interactive .states path:hover { fill: #06402f; }
+
+  .grid path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .kv132 { stroke: #5f8a7c; stroke-width: 0.9; opacity: 0.8; }
+  .kv330 { stroke: #e7efe9; stroke-width: 1.8; }
+  .grid.off, .plant.off { opacity: 0; pointer-events: none; }
+  .grid, .plant { transition: opacity var(--base) var(--ease-out); }
+
+  .cities rect { fill: none; stroke: var(--on-field-muted); stroke-width: 1.2; }
+  .cities text { fill: var(--on-field-muted); font-size: 15px; font-weight: 500; paint-order: stroke; stroke: var(--field); stroke-width: 4px; }
+
+  .plant { cursor: default; outline: none; }
+  .plant .hit { fill: transparent; }
+  .plant .dot { stroke: var(--field); stroke-width: 2; transition: transform var(--fast) var(--ease-out); transform-box: fill-box; transform-origin: center; }
+  .plant[data-g='gas'] .dot { fill: var(--gas); }
+  .plant[data-g='hydro'] .dot { fill: var(--hydro); }
+  .plant[data-g='solar'] .dot { fill: var(--solar); }
+  .plant[data-g='other'] .dot { fill: var(--field); stroke: var(--other); stroke-width: 2; }
+  .plant[data-hollow] .dot { fill-opacity: 0.25; }
+  .plant.on .dot, .plant:focus-visible .dot { transform: scale(1.35); stroke: #fff; }
+  .plabel { fill: #fff; font-size: 15px; font-weight: 650; paint-order: stroke; stroke: var(--field); stroke-width: 4px; pointer-events: none; }
+
+  .tip {
+    position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 0.15rem; max-width: 16rem;
+    background: var(--paper); color: var(--ink); border-radius: var(--radius-m); padding: 0.55rem 0.75rem;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.3); font-size: var(--t-xs);
+  }
+  .gm :global(.tip strong) { font-size: var(--t-sm); }
+  .gm :global(.tip span) { color: var(--muted); }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.8rem; min-height: 2.5rem;
+    border-radius: 999px; border: 1px solid var(--field-line); background: var(--field-2); color: var(--on-field);
+    font-size: var(--t-xs); font-weight: 600; transition: background var(--fast), opacity var(--fast), border-color var(--fast);
+  }
+  .chip:hover { border-color: var(--on-field-muted); }
+  .chip[aria-pressed='false'] { background: transparent; opacity: 0.6; }
+  .chip[aria-pressed='false'] i { background: transparent !important; }
+  .chip .n { color: var(--on-field-muted); font-weight: 500; }
+
+  i[data-g] { width: 0.75rem; height: 0.75rem; border-radius: 50%; display: inline-block; border: 2px solid transparent; }
+  i[data-g='gas'] { background: var(--gas); border-color: var(--gas); }
+  i[data-g='hydro'] { background: var(--hydro); border-color: var(--hydro); }
+  i[data-g='solar'] { background: var(--solar); border-color: var(--solar); }
+  i[data-g='other'] { border-color: var(--other); }
+  i.line { width: 1rem; height: 0; border-top: 2px solid #e7efe9; display: inline-block; }
+
+  .key { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; align-items: center; margin-top: 1rem; font-size: var(--t-xs); color: var(--on-field-muted); }
+  .key-size { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .ring { display: inline-block; border: 1.5px solid var(--on-field-muted); border-radius: 50%; }
+  .ring.s { width: 6px; height: 6px; } .ring.m { width: 11px; height: 11px; } .ring.l { width: 18px; height: 18px; margin-right: 0.35rem; }
+  .key-fuels { display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; }
+  .key-fuels li { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+  .plant-table { margin-top: 1.5rem; }
+  .plant-table summary { color: var(--on-field); }
+  .plant-table .table-wrap { border-color: var(--field-line); max-height: 28rem; }
+  .plant-table table.data thead th { background: var(--field-2); }
+  .plant-table table.data td, .plant-table table.data th { border-color: var(--field-line); }
+
+  @supports (animation-timeline: view()) {
+    .grid path { stroke-dasharray: 1 1; animation: draw-grid linear both; animation-timeline: view(); animation-range: entry 10% cover 50%; }
+    .kv132 { animation-range: entry 25% cover 60%; }
+    @keyframes draw-grid { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    .plant .dot { animation: pop linear both; animation-timeline: view(); animation-range: entry 30% cover 55%; }
+    @keyframes pop { from { transform: scale(0); } }
+  }
+</style>

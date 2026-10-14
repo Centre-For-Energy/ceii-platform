@@ -1,0 +1,78 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import GridMap from '@/components/GridMap.astro'
+import LineChart, { type Series } from '@/components/LineChart.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import geo from '@/data/geo/nigeria.json'
+import { getIndicators } from '@/lib/data'
+import { chartSeries, latest } from '@/lib/data/series'
+import { fmtDate, fmtNumber } from '@/lib/format'
+
+const wb = await getIndicators()
+const gas = wb.data?.['EG.ELC.NGAS.ZS']
+const hydro = wb.data?.['EG.ELC.HYRO.ZS']
+const loss = wb.data?.['EG.ELC.LOSS.ZS']
+const mix = [
+  gas && { key: 'gas', name: 'Natural gas', role: 'focus' as const, points: (gas.series.NGA ?? []).filter((o) => o.year >= 1990).map((o) => ({ x: o.year, y: o.value })) },
+  hydro && { key: 'hydro', name: 'Hydroelectric', role: 'reference' as const, points: (hydro.series.NGA ?? []).filter((o) => o.year >= 1990).map((o) => ({ x: o.year, y: o.value })) },
+].filter(Boolean) as Series[]
+const totalMw = geo.plants.reduce((a, p) => a + (p.mw ?? 0), 0)
+const unreported = geo.plants.filter((p) => !p.mw).length
+---
+<Base image="/og/intelligence.jpg" title="Nigeria power infrastructure map" description="Headquarters spotlight: interactive map of Nigeria’s power plants and 330 kV and 132 kV transmission network from open records. For every other country, see its energy profile.">
+  <PageHead
+    dark
+    title="Nigeria power infrastructure"
+    lede="Headquarters spotlight: where Nigeria’s electricity is generated and how it moves. Filter by fuel, hover or tab through plants for details. Power plants for every other country are on its profile page."
+    crumbs={[{ href: '/terminal', label: 'Terminal' }, { href: '/intelligence/power', label: 'Power map' }]}
+  />
+
+  <section class="on-field mapsec">
+    <div class="wrap">
+      <div class="map-limit"><GridMap interactive labels={5} /></div>
+      <div class="notes">
+        <p class="xsmall">
+          {geo.plants.length} sites with a name or reported capacity, totalling {fmtNumber(totalMw, 0)} MW of reported nameplate capacity;
+          {unreported} sites have no capacity in their record. Nameplate capacity is not available generation: units out of service,
+          gas constraints and grid limits mean delivered power is typically far lower.
+        </p>
+        <p class="xsmall">
+          Plants and lines: © <a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap contributors</a>, ODbL 1.0.
+          State boundaries: <a href="https://www.geoboundaries.org/" rel="noopener" target="_blank">geoBoundaries</a> (GRID3), CC BY 4.0.
+          Geometry compiled {fmtDate(geo.generatedAt)}. Corrections can be made at source on OpenStreetMap.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap two">
+      <div class="panel">
+        <h2 class="h-2">Where grid electricity comes from</h2>
+        <p class="muted small">Share of electricity production by source, Nigeria, per cent.</p>
+        <LineChart title="Share of Nigerian electricity production from natural gas and hydroelectric sources" series={mix} suffix="%" decimals={1} />
+        <SourceNote snap={wb} />
+      </div>
+      <div class="panel">
+        <h2 class="h-2">Power lost before it reaches consumers</h2>
+        <p class="muted small">
+          Transmission and distribution losses, per cent of output. Nigeria’s latest:
+          <strong>{fmtNumber(latest(loss)?.value ?? 0, 1)}%</strong> ({latest(loss)?.year}).
+        </p>
+        <LineChart title="Electric power transmission and distribution losses, % of output" series={chartSeries(loss, { from: 1995 })} suffix="%" decimals={1} />
+        <SourceNote snap={wb} />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .mapsec { padding-block: 2.5rem 3.5rem; }
+  .map-limit { max-width: 64rem; }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 2rem; color: var(--on-field-muted); max-width: 70rem; }
+  @media (max-width: 48rem) { .notes { grid-template-columns: 1fr; } }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 4vw, 4rem); }
+  .panel { display: grid; gap: 1rem; align-content: start; }
+  @media (max-width: 60rem) { .two { grid-template-columns: 1fr; } }
+</style>

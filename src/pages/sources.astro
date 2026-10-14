@@ -1,0 +1,116 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Status from '@/components/Status.astro'
+import { getAllStatus } from '@/lib/data'
+import { FEEDS } from '@/lib/data/sources'
+import { fmtDateTime } from '@/lib/format'
+import geo from '@/data/geo/nigeria.json'
+
+const statuses = await getAllStatus()
+const KIND = { official: 'Official / government', 'open-data': 'Open data', commercial: 'Commercial provider', press: 'Press' } as const
+---
+<Base image="/og/data.jpg" title="Sources and methodology" description="Where every figure on the CEII platform comes from, how often it is refreshed, how it is labelled and what happens when a source is unavailable." maxAge={30}>
+  <PageHead
+    title="Sources and methodology"
+    lede="Where every figure on this site comes from, how fresh it is, and the rules the platform follows so that third-party data is never mistaken for CEII research or for current information when it is not."
+    crumbs={[{ href: '/data', label: 'Data' }, { href: '/sources', label: 'Sources' }]}
+  />
+
+  <section id="status" class="section-tight">
+    <div class="wrap">
+      <h2 class="h-1">Source status</h2>
+      <p class="muted small sub">Checked when this page loaded.</p>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Status of each data source</caption>
+          <thead>
+            <tr><th scope="col">Dataset</th><th scope="col">Publisher</th><th scope="col">Type</th><th scope="col">Refresh</th><th scope="col">Licence</th><th scope="col">Status</th><th scope="col">Retrieved</th></tr>
+          </thead>
+          <tbody>
+            {statuses.map((s) => (
+              <tr>
+                <th scope="row">{s.meta.name}</th>
+                <td>{s.meta.url.startsWith('http') ? <a href={s.meta.url} rel="noopener" target="_blank">{s.meta.publisher}</a> : s.meta.publisher}</td>
+                <td>{KIND[s.meta.kind]}</td>
+                <td>{s.meta.cadence}</td>
+                <td>{s.meta.licence}</td>
+                <td><Status status={s.status} /></td>
+                <td class="num">{s.fetchedAt ? fmtDateTime(s.fetchedAt) : '–'}</td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Power plants and transmission lines</th>
+              <td><a href="https://www.openstreetmap.org/copyright" rel="noopener" target="_blank">OpenStreetMap contributors</a>; <a href="https://www.geoboundaries.org/" rel="noopener" target="_blank">geoBoundaries</a></td>
+              <td>Open data</td>
+              <td>Compiled at release</td>
+              <td>ODbL 1.0; CC BY 4.0</td>
+              <td><span class="status" data-s="stale">Static snapshot</span></td>
+              <td class="num">{fmtDateTime(geo.generatedAt)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <dl class="legend">
+        <div><dt><Status status="live" label="Current" /></dt><dd>Retrieved within the source’s refresh interval.</dd></div>
+        <div><dt><Status status="stale" label="Last known" /></dt><dd>The latest refresh failed or is due; the last verified data is shown with its retrieval time.</dd></div>
+        <div><dt><Status status="unavailable" label="Unavailable" /></dt><dd>No verified data could be retrieved. Nothing is shown in its place.</dd></div>
+        <div><dt><Status status="not-configured" label="Not connected" /></dt><dd>The integration exists but has not been switched on. No figures are displayed.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section on-mist">
+    <div class="wrap prose method">
+      <h2>Rules the platform follows</h2>
+      <ol>
+        <li><strong>No invented figures.</strong> Every number is retrieved from a named source. If a source fails, the page shows its last verified value with the time it was retrieved, or says the value is unavailable.</li>
+        <li><strong>Freshness is always visible.</strong> Each panel shows whether its data is current, last-known or unavailable, and when it was retrieved.</li>
+        <li><strong>Third-party information is labelled.</strong> News headlines, market rates and development statistics belong to their publishers. They are attributed and linked, and are never presented as CEII research.</li>
+        <li><strong>Official and unofficial are distinguished.</strong> Statements from regulators are marked “Official”. Commercial reference rates are not presented as Central Bank of Nigeria rates.</li>
+        <li><strong>Models are called models.</strong> Forecasts (such as solar irradiation) and estimates are described as such.</li>
+        <li><strong>Licences are respected.</strong> Data and images are used under each provider’s licence or terms of service, with the attribution each requires: open licences for official statistics and photographs, paid or registered access for a few commercial feeds. See <a href="/legal/credits">credits</a>.</li>
+      </ol>
+
+      <h2 id="news">How the news wire works</h2>
+      <p>
+        The wire reads the public RSS feeds of the following {FEEDS.length} publishers every five minutes and shows the headline, publisher,
+        time and a link to the original article. General business feeds are filtered by energy-related keywords, and duplicate
+        stories are removed.
+      </p>
+      <h3>The CEII Desk</h3>
+      <p>
+        For many stories, the CEII Desk, the Centre’s automated newsroom, writes a full article. It groups the outlets covering the
+        same event, reads their reporting, and writes a new article in the Centre’s own words with context from CEII’s data. The rules
+        it works to:
+      </p>
+      <ul>
+        <li>Facts come only from the credited reporting or from the data sources on this page. Nothing is estimated or invented.</li>
+        <li>Articles are written afresh, not copied. Drafts that repeat long passages from a source are rejected automatically.</li>
+        <li>Every article names its sources in the text and links each original report at the end.</li>
+        <li>Sites that ask crawlers not to read their pages (robots.txt) are respected, and paywalls are never bypassed. Where the full report is not available, no article is written.</li>
+        <li>Articles are labelled as written by the CEII Desk. Editors can withdraw any article, and corrections are welcome below.</li>
+      </ul>
+      <ul>
+        {FEEDS.map((f) => <li><a href={f.home} rel="noopener" target="_blank">{f.name}</a>{f.kind === 'official' ? ' (regulator)' : ''}{f.filter ? ', filtered to energy stories' : ''}</li>)}
+      </ul>
+
+      <h2>How data is cached</h2>
+      <p>
+        The platform keeps the last verified copy of each source on its own server. Pages are built from that copy, so they load
+        immediately and keep working during a provider outage. When a copy is older than its refresh interval, the platform fetches
+        a new one in the background; until it succeeds, the panel is marked “Last known”.
+      </p>
+
+      <h2>Corrections</h2>
+      <p>To report an error in any figure, label or attribution, write to <a href="mailto:info@centreforenergy.org">info@centreforenergy.org</a> with the page address.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sub { margin: 0.5rem 0 1.5rem; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 2rem; margin-top: 1.5rem; }
+  .legend dd { margin: 0.25rem 0 0; font-size: var(--t-sm); color: var(--muted); }
+  .method ol li { margin-top: 0.75rem; }
+</style>

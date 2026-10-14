@@ -1,0 +1,16 @@
+---
+import type { SourceStatus } from '@/lib/data'
+import { STATUS_LABEL } from '@/lib/data'
+import { fmtAgo } from '@/lib/format'
+interface Props { status: SourceStatus; fetchedAt?: string | null; label?: string }
+const { status, fetchedAt, label } = Astro.props
+---
+<span class="status" data-s={status}>
+  {label ?? STATUS_LABEL[status]}
+  {fetchedAt && (status === 'live' || status === 'stale') && (
+    <>
+      <span aria-hidden="true">·</span>
+      <time datetime={fetchedAt} data-ago>{fmtAgo(fetchedAt)}</time>
+    </>
+  )}
+</span>

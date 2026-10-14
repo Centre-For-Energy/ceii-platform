@@ -1,0 +1,95 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import Photo from '@/components/Photo.astro'
+import { getSolar } from '@/lib/data'
+import { fmtDay, fmtNumber } from '@/lib/format'
+
+const solar = await getSolar()
+const cities = solar.data ?? []
+const days = cities[0]?.days.map((d) => d.date) ?? []
+const all = cities.flatMap((c) => c.days.map((d) => d.kwhPerM2))
+const lo = Math.min(...all, 3)
+const hi = Math.max(...all, 7)
+// Sequential single-hue ramp (green), light → dark with magnitude.
+const shade = (v: number) => {
+  const t = (v - lo) / (hi - lo || 1)
+  const l = 95 - t * 62
+  return `oklch(${l}% ${0.03 + t * 0.09} 160)`
+}
+const avg = (c: (typeof cities)[number]) => c.days.reduce((a, d) => a + d.kwhPerM2, 0) / (c.days.length || 1)
+const ranked = [...cities].sort((a, b) => avg(b) - avg(a))
+---
+<Base image="/og/intelligence.jpg" title="Solar resource" description="Seven-day forecast of daily solar irradiation for 18 cities across six continents, from Open-Meteo, in kilowatt-hours per square metre.">
+  <PageHead
+    title="Solar resource"
+    lede="How much solar energy reaches the ground in 18 cities across the world this week, from Abuja to Houston. For any other country, open its profile for a forecast at the capital."
+    crumbs={[{ href: '/terminal', label: 'Terminal' }, { href: '/intelligence/solar', label: 'Solar resource' }]}
+  />
+
+  <section class="wrap sec">
+    <div class="head">
+      <h2 class="h-2">Seven-day outlook</h2>
+      <p class="small muted">Daily global horizontal irradiation, kWh/m². Darker cells mean more solar energy.</p>
+    </div>
+    {cities.length ? (
+      <div class="table-wrap">
+        <table class="data heat">
+          <caption class="sr-only">Forecast daily solar irradiation by city, kilowatt-hours per square metre</caption>
+          <thead>
+            <tr>
+              <th scope="col">City</th>
+              {days.map((d, i) => <th scope="col" class="r">{i === 0 ? 'Today' : fmtDay(d)}</th>)}
+              <th scope="col" class="r">7-day mean</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ranked.map((c) => (
+              <tr>
+                <th scope="row">{c.name}</th>
+                {c.days.map((d) => {
+                  const t = (d.kwhPerM2 - lo) / (hi - lo || 1)
+                  return <td class="r num cell" style={`background:${shade(d.kwhPerM2)};color:${t > 0.55 ? '#fff' : 'var(--ink)'}`} title={`${d.sunshineHours} h of sunshine`}>{fmtNumber(d.kwhPerM2, 1)}</td>
+                })}
+                <td class="r num mean">{fmtNumber(avg(c), 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ) : <p class="muted">The forecast is unavailable right now.</p>}
+    <SourceNote snap={solar} showCaveat />
+  </section>
+
+  <section class="section on-mist">
+    <div class="wrap explain">
+      <div class="prose">
+        <h2 class="h-2">Reading these numbers</h2>
+        <p>
+          One kilowatt-hour per square metre is the solar energy falling on a flat square metre over a day. A typical modern panel
+          converts around a fifth of that to electricity, before inverter and wiring losses.
+        </p>
+        <p>
+          Desert and dry-belt cities such as Riyadh, Dubai and Cairo usually receive the most; humid, cloudy and high-latitude
+          cities the least, with strong seasonal swings. In West Africa, Harmattan dust can cut irradiation for days at a time.
+        </p>
+        <p>
+          These are model forecasts, not ground measurements. For bankable project design, use long-term satellite-derived
+          datasets and on-site measurement.
+        </p>
+      </div>
+      <Photo slug="solar-karibib" sizes="(min-width: 60rem) 40vw, 100vw" />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sec { display: grid; gap: 1.25rem; padding-block: 3rem 4rem; }
+  .head { display: grid; gap: 0.4rem; }
+  .heat td.cell { font-weight: 650; min-width: 4rem; border-left: 2px solid var(--paper); }
+  .heat .mean { font-weight: 700; }
+  .explain { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+  .explain :global(.photo) { aspect-ratio: 4 / 3; border-radius: var(--radius-m); }
+  @media (max-width: 56rem) { .explain { grid-template-columns: 1fr; } }
+</style>

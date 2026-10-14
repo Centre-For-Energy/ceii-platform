@@ -1,0 +1,30 @@
+---
+import Prose from '@/layouts/Prose.astro'
+import { NAV, FOOTER_EXTRA } from '@/lib/site'
+import { INDICATORS } from '@/lib/data/indicators'
+---
+<Prose title="Site map" description="Every section and page of the CEII website." crumbs={[{ href: '/site-map', label: 'Site map' }]}>
+  <div class="map">
+    {NAV.map((g) => (
+      <section>
+        <h2><a href={g.href}>{g.label}</a></h2>
+        <ul>{g.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+      </section>
+    ))}
+    <section>
+      <h2><a href="/data">Indicators</a></h2>
+      <ul>{INDICATORS.map((i) => <li><a href={`/data/indicators/${i.slug}`}>{i.title}</a></li>)}</ul>
+    </section>
+    <section>
+      <h2>Help and legal</h2>
+      <ul>{FOOTER_EXTRA.help.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+    </section>
+  </div>
+</Prose>
+<style>
+  .map { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem 3rem; }
+  .map h2 { font-size: var(--t-lg); margin: 0 0 0.75rem !important; }
+  .map h2 a { color: var(--ink); text-decoration: none; }
+  .map ul { margin: 0; }
+  .doc:has(.map) { max-width: none; }
+</style>

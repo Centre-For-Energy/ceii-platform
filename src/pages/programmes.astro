@@ -1,0 +1,88 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Photo from '@/components/Photo.astro'
+import Arrow from '@/components/Arrow.astro'
+import { INITIATIVES, PRACTICE } from '@/lib/site'
+---
+<Base image="/og/programmes.jpg" title="Programmes" description="CEII’s advisory practice and initiatives: energy investment advisory, sovereign fund development, transition strategy, policy advocacy, human capital and research.">
+  <PageHead
+    dark
+    title="Programmes"
+    lede="The Centre’s practice areas, delivered through the CEII Research and Advisory Directorate, and the named initiatives through which it applies them for governments and the energy sector."
+    crumbs={[{ href: '/programmes', label: 'Programmes' }]}
+  />
+
+  <section class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 class="h-1">What we do</h2>
+        <p class="muted">Six areas of practice.</p>
+      </div>
+      <ul class="practice" role="list">
+        {PRACTICE.map((p) => (
+          <li id={p.id}>
+            <span class="band" aria-hidden="true"></span>
+            <h3 class="h-2">{p.title}</h3>
+            <p class="muted">{p.text}</p>
+            {p.id === 'research' && <a class="sweep small" href="/research">Research programme</a>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section on-mist">
+    <div class="wrap inits-wrap">
+      <div class="sec-head sticky">
+        <h2 class="h-1">Initiatives</h2>
+        <p class="muted">Named programmes the Centre leads or supports. Engagement details are shared with partners directly.</p>
+        <Photo slug="abuja-gate" sizes="(min-width: 60rem) 30vw, 100vw" />
+      </div>
+      <ol class="inits" role="list">
+        {INITIATIVES.map((i) => (
+          <li id={i.id}>
+            <p class="place small">{i.place}</p>
+            <h3 class="h-2">{i.title}{i.abbr && <span class="abbr"> ({i.abbr})</span>}</h3>
+            <p class="lede">{i.text}</p>
+            <a class="sweep small" href={`/contact?topic=${encodeURIComponent(i.title)}`}>Enquire about this initiative</a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap cta">
+      <h2 class="h-2">Working on an energy investment or transition plan?</h2>
+      <a class="btn btn-orange" href="/contact">Talk to the Centre <Arrow /></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sec-head { display: grid; gap: 0.6rem; margin-bottom: 2.5rem; align-content: start; }
+  .practice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--ink); }
+  .practice li { padding: 2rem 2rem 2.5rem 0; border-bottom: 1px solid var(--line); display: grid; gap: 0.75rem; align-content: start; scroll-margin-top: 8rem; }
+  .practice li:not(:nth-child(3n + 1)) { padding-left: 2rem; border-left: 1px solid var(--line); }
+  .practice .band { width: 2rem; height: 4px; }
+  @media (max-width: 60rem) {
+    .practice { grid-template-columns: 1fr 1fr; }
+    .practice li:not(:nth-child(3n + 1)) { padding-left: 0; border-left: 0; }
+    .practice li:nth-child(2n) { padding-left: 2rem; border-left: 1px solid var(--line); }
+  }
+  @media (max-width: 36rem) {
+    .practice { grid-template-columns: 1fr; }
+    .practice li:nth-child(2n) { padding-left: 0; border-left: 0; }
+  }
+
+  .inits-wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(2rem, 5vw, 5rem); }
+  .sticky { position: sticky; top: 8rem; align-self: start; }
+  .sticky :global(.photo) { aspect-ratio: 4 / 3; border-radius: var(--radius-m); margin-top: 1rem; }
+  .inits li { padding: 2rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; justify-items: start; scroll-margin-top: 8rem; }
+  .inits li:target { background: linear-gradient(90deg, rgb(242 133 47 / 0.12), transparent 60%); }
+  .place { font-weight: 650; color: var(--orange-ink); }
+  .abbr { color: var(--muted); font-weight: 500; }
+  @media (max-width: 56rem) { .inits-wrap { grid-template-columns: 1fr; } .sticky { position: static; } }
+  .cta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
+</style>

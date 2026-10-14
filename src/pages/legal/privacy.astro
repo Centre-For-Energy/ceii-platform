@@ -1,0 +1,128 @@
+---
+import Prose from '@/layouts/Prose.astro'
+import { ORG } from '@/lib/site'
+const status = Astro.url.searchParams.get('request')
+---
+<Prose
+  title="Privacy notice"
+  description="How the Centre for Energy Investment and Innovation collects, uses and protects personal data, and the rights you have under the data protection laws of Nigeria, the EU, the UK, the United States and other jurisdictions."
+  lede="The Centre collects as little personal data as it can, uses it only for the purpose you gave it, and never sells it."
+  crumbs={[{ href: '/legal/privacy', label: 'Privacy' }]}
+  updated="October 2026"
+>
+  <h2>Who is responsible</h2>
+  <p>
+    The {ORG.name} (CEII), {ORG.offices[0]!.lines.join(', ')}, is the controller of the personal data described here.
+    For any privacy question or request, write to <a href={`mailto:${ORG.email}`}>{ORG.email}</a> or use the form below.
+  </p>
+
+  <h2>What the Centre collects, and why</h2>
+  <table>
+    <thead><tr><th scope="col">When you</th><th scope="col">What is collected</th><th scope="col">Why, and on what basis</th><th scope="col">How long it is kept</th></tr></thead>
+    <tbody>
+      <tr><td>Send a message</td><td>Name, email, organisation, topic and message</td><td>To reply to you (your request; the Centre’s legitimate interest in answering enquiries)</td><td>24 months, then deleted automatically</td></tr>
+      <tr><td>Subscribe to the Energy Brief</td><td>Email address, sign-up and confirmation dates, date of the last issue sent</td><td>To send the newsletter you asked for (your consent, confirmed by email)</td><td>Until you unsubscribe; the one-click link deletes your address</td></tr>
+      <tr><td>Register for an event</td><td>Name, email, organisation and role</td><td>To organise the event and contact you about it (your request)</td><td>12 months after the event, then deleted automatically</td></tr>
+      <tr><td>Make a privacy request</td><td>Name, email, the request and your country</td><td>To handle the request and show it was handled (legal obligation)</td><td>24 months</td></tr>
+      <tr><td>Browse the site</td><td>Anonymous counts of pages viewed per day and country, only where your choice or local law allows</td><td>To understand which work is read (your consent, or the Centre’s legitimate interest where the law permits)</td><td>Aggregate counts; no individual is identifiable</td></tr>
+      <tr><td>Visit any page</td><td>Technical request data kept by the hosting provider (IP address, browser, page, time)</td><td>Security and fault-finding (legitimate interest)</td><td>As set by the hosting provider, typically a few weeks</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The Centre does not use advertising, tracking pixels or third-party cookies, does not build profiles, does not make automated
+    decisions about people, and does not <strong>sell or share</strong> personal information for advertising. It does not knowingly
+    collect data from children under 16.
+  </p>
+
+  <h2 id="location">Your location</h2>
+  <p>
+    The site works out your country from your IP address, using a database held on the Centre’s own server, to suggest your
+    country’s energy profile and to apply the privacy rules that protect you. Your IP address is not stored or passed to anyone for this.
+  </p>
+
+  <h2 id="choices">Your privacy choices</h2>
+  <p>
+    Where the law requires consent before any optional processing (including the EU, the UK, Switzerland, Nigeria, Brazil and India),
+    nothing optional runs until you agree. Elsewhere, anonymous measurement runs unless you object. Signals sent by your browser,
+    such as Global Privacy Control or Do Not Track, are treated as an objection automatically.
+  </p>
+  <p><button type="button" class="btn btn-orange" data-consent-open>Change your privacy choices</button></p>
+  <p>Details of each cookie and storage item are on the <a href="/legal/cookies">cookies and storage</a> page.</p>
+
+  <h2>Who processes data for the Centre</h2>
+  <p>
+    The website is hosted by Namecheap on servers in the United States, under that provider’s data processing terms. Email is sent
+    through the Centre’s own mail server at the same provider. If the site is served through a security and performance network
+    such as Cloudflare, that provider processes request data to protect and deliver the site. Data panels are assembled on the
+    Centre’s server, so your browser does not contact the data providers.
+  </p>
+
+  <h2>Your rights</h2>
+  <p>Depending on where you live, you can ask the Centre to:</p>
+  <ul>
+    <li>confirm whether it holds data about you and give you a copy (access, and portability where it applies);</li>
+    <li>correct inaccurate data, or delete it;</li>
+    <li>restrict or object to its use, or withdraw consent at any time without affecting earlier use;</li>
+    <li>confirm that your data is not sold or shared, as the Centre does neither.</li>
+  </ul>
+  <p>These rights come from, among others:</p>
+  <ul>
+    <li><strong>Nigeria</strong>: the Nigeria Data Protection Act 2023. You may complain to the Nigeria Data Protection Commission.</li>
+    <li><strong>European Union and EEA</strong>: the General Data Protection Regulation. You may complain to the data protection authority where you live or work.</li>
+    <li><strong>United Kingdom</strong>: the UK GDPR and the Data Protection Act 2018. You may complain to the Information Commissioner’s Office.</li>
+    <li><strong>United States</strong>: state privacy laws, including the California Consumer Privacy Act as amended by the CPRA. The Centre will not discriminate against you for using these rights.</li>
+    <li><strong>Brazil</strong> (LGPD), <strong>South Africa</strong> (POPIA), <strong>Kenya</strong>, <strong>Ghana</strong>, <strong>Canada</strong> (PIPEDA), <strong>India</strong> (DPDP Act), <strong>Switzerland</strong> (revFADP) and other national laws that give equivalent rights.</li>
+  </ul>
+  <p>The Centre answers requests within one month, and tells you if it needs more time or proof that the request is yours.</p>
+
+  <h2 id="request">Make a request</h2>
+  {status === 'sent' && <p class="flash-ok" role="status">Your request has been received. The Centre will reply to the email address you gave within one month.</p>}
+  {status === 'invalid' && <p class="flash-err" role="alert">Some details are missing. Add your name, a valid email address and the request, then send again.</p>}
+  {status === 'limited' && <p class="flash-err" role="alert">Several requests have come from this connection in the last hour. Try again later, or email info@centreforenergy.org.</p>}
+  <form class="req" method="post" action="/api/privacy-request" data-guard>
+    <div class="two">
+      <label>Full name <input name="name" required maxlength="120" autocomplete="name" /></label>
+      <label>Email address <input type="email" name="email" required maxlength="200" autocomplete="email" /></label>
+    </div>
+    <div class="two">
+      <label>Request
+        <select name="kind" required>
+          <option value="access">Access a copy of my data</option>
+          <option value="correction">Correct my data</option>
+          <option value="deletion">Delete my data</option>
+          <option value="objection">Object to or restrict processing</option>
+          <option value="withdraw">Withdraw consent</option>
+          <option value="other">Something else</option>
+        </select>
+      </label>
+      <label>Country where you live <input name="country" maxlength="80" autocomplete="country-name" /></label>
+    </div>
+    <label>Details <textarea name="details" rows="4" maxlength="3000" placeholder="For example, the email address you subscribed with."></textarea></label>
+    <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true" />
+    <p><button class="btn btn-orange">Send request</button></p>
+  </form>
+
+  <h2>Security</h2>
+  <p>
+    The site is served only over encrypted connections, admin access is password-protected with hashed passwords, and stored data is
+    kept to the minimum needed. If a breach ever put your data at risk, the Centre would notify you and the regulator as the law requires.
+  </p>
+
+  <h2>Changes</h2>
+  <p>The Centre will update this notice when its practices change, and show the date of the last review below.</p>
+</Prose>
+
+<style>
+  table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); margin: 1rem 0 1.5rem; display: block; overflow-x: auto; }
+  th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); min-width: 9rem; }
+  th { font-weight: 700; border-bottom: 2px solid var(--ink); }
+  .req { display: grid; gap: 1rem; margin-top: 1rem; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .req label { display: grid; gap: 0.35rem; font-weight: 650; font-size: var(--t-sm); min-width: 0; }
+  .req input, .req select, .req textarea { font: inherit; font-weight: 400; padding: 0.65rem 0.8rem; border: 1px solid #b9c7c0; border-radius: 6px; background: #fff; width: 100%; min-width: 0; }
+  .hp { position: absolute; left: -9999px; }
+  .flash-ok, .flash-err { padding: 0.8rem 1rem; border-radius: 8px; }
+  .flash-ok { background: #e3f1ea; border-left: 4px solid var(--green); }
+  .flash-err { background: #fbeae8; border-left: 4px solid #b42318; }
+  @media (max-width: 40rem) { .two { grid-template-columns: minmax(0, 1fr); } }
+</style>

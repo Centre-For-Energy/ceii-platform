@@ -1,0 +1,156 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import LineChart from '@/components/LineChart.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import { getFx, getFxHistory } from '@/lib/data'
+import { readHistory } from '@/lib/data/engine'
+import { FX_PAIRS, currencyName, pairBySlug, priceStats, type Point } from '@/lib/markets'
+import { COUNTRIES } from '@/lib/countries'
+import { fmtShortDate, fmtNumber } from '@/lib/format'
+import { SITE } from '@/lib/seo'
+
+const pair = pairBySlug(Astro.params.slug ?? '')
+if (!pair) return Astro.rewrite('/404')
+
+const [fx, fxh, log] = await Promise.all([getFx(), getFxHistory(), readHistory('fx').catch(() => [])])
+const usd = fx.data?.usd ?? {}
+const now = usd[pair.quote] && usd[pair.base] ? (usd[pair.quote] as number) / (usd[pair.base] as number) : null
+
+// History: ECB reference rates (one year) for the majors; the Centre's own daily record for naira pairs.
+let hist: Point[] = []
+if (pair.history === 'ecb') hist = fxh.data?.series[pair.quote] ?? []
+else {
+  const byDay = new Map<string, number>()
+  for (const h of log) { const v = h.v[pair.base] ?? (pair.base === 'USD' ? h.v.USDNGN : undefined); if (v) byDay.set(h.t.slice(0, 10), v) }
+  hist = [...byDay].map(([date, value]) => ({ date, value }))
+}
+if (now && fx.data?.providerUpdatedAt) {
+  const d = fx.data.providerUpdatedAt.slice(0, 10)
+  if (!hist.length || hist.at(-1)!.date < d) hist = [...hist, { date: d, value: now }]
+}
+const st = priceStats(hist)
+const dp = (v: number) => (v >= 100 ? 2 : 4)
+const baseName = currencyName(pair.base), quoteName = currencyName(pair.quote)
+const SYMBOLS: Record<string, string> = { USD: '$', EUR: '€', GBP: '£', NGN: '₦', JPY: '¥', CNY: '¥', INR: '₹', KRW: '₩', TRY: '₺', ZAR: 'R', BRL: 'R$' }
+const sym = (c: string) => SYMBOLS[c] ?? c + ' '
+const users = COUNTRIES.filter((c) => (c.currencies as string[]).includes(pair.quote)).slice(0, 6)
+const amounts = [1, 5, 10, 50, 100, 500, 1000, 5000, 10000]
+const others = FX_PAIRS.filter((p) => p.slug !== pair.slug)
+const isNaira = pair.quote === 'NGN'
+const move = st?.horizons.find((x) => x.label === '1 month') ?? (st?.dayChange ? { pct: st.dayChange.pct } : null)
+const moveLabel = st?.horizons.find((h) => h.label === '1 month') ? 'Change over a month' : st?.dayChange ? 'Change since the previous day' : 'Daily record'
+const title = `${baseName} to ${quoteName} exchange rate today (${pair.base}/${pair.quote})`
+---
+<Base
+  image="/og/intelligence.jpg"
+  title={title}
+  description={now ? `1 ${pair.base} = ${fmtNumber(now, dp(now))} ${pair.quote} today (${fx.data?.providerUpdatedAt ? fmtShortDate(fx.data.providerUpdatedAt.slice(0, 10)) : ''}). ${baseName} to ${quoteName} converter, chart, history and changes${isNaira ? ', with the official CBN source' : ''}.` : `${baseName} to ${quoteName} exchange rate, converter and history.`}
+  crumbs={[{ name: 'Exchange rates', href: '/exchange-rates' }, { name: `${pair.base} to ${pair.quote}`, href: `/exchange-rates/${pair.slug}` }]}
+  maxAge={300}
+  schema={[{
+    '@type': 'ExchangeRateSpecification',
+    currency: pair.base,
+    currentExchangeRate: now ? { '@type': 'UnitPriceSpecification', price: Number(now.toFixed(6)), priceCurrency: pair.quote } : undefined,
+    url: `${SITE}/exchange-rates/${pair.slug}`,
+  }]}
+>
+  <PageHead title={`${baseName} to ${quoteName}`} lede={`How much one ${baseName} buys in ${quoteName} at the mid-market reference rate, with a converter, ${pair.history === 'ecb' ? 'a year of history' : 'the Centre’s daily record'} and the main changes.`} crumbs={[{ href: '/exchange-rates', label: 'Exchange rates' }]} />
+
+  <div class="wrap mkt">
+    {now ? (
+      <section class="mkt-stats" aria-label="Latest rate">
+        <div class="stat">
+          <p class="label small">1 {pair.base} =</p>
+          <p class="big num">{sym(pair.quote)}{fmtNumber(now, dp(now))}</p>
+          <p class="small muted">{quoteName}, {fx.data?.providerUpdatedAt ? fmtShortDate(fx.data.providerUpdatedAt.slice(0, 10)) : ''}</p>
+        </div>
+        <div class="stat">
+          <p class="label small">1 {pair.quote} =</p>
+          <p class="big num">{sym(pair.base)}{fmtNumber(1 / now, dp(1 / now) + 2)}</p>
+          <p class="small muted">{baseName}</p>
+        </div>
+        <div class="stat">
+          <p class="label small">{moveLabel}</p>
+          {move ? (
+            <>
+              <p class:list={['big num', move.pct > 0 ? 'down' : move.pct < 0 ? 'up' : '']}>{move.pct > 0 ? '+' : move.pct < 0 ? '−' : ''}{fmtNumber(Math.abs(move.pct), 2)}%</p>
+              <p class="small muted">{move.pct > 0 ? `The ${pair.quote} weakened against the ${pair.base}` : move.pct < 0 ? `The ${pair.quote} strengthened against the ${pair.base}` : 'Unchanged'}</p>
+            </>
+          ) : (
+            <>
+              <p class="big num">{hist.length} {hist.length === 1 ? 'day' : 'days'}</p>
+              <p class="small muted">Recorded by the Centre since {hist[0] ? fmtShortDate(hist[0].date) : 'today'}. Changes appear from the second day.</p>
+            </>
+          )}
+        </div>
+      </section>
+    ) : <p class="pending mkt-full">The reference rate is unavailable right now and returns automatically when the provider responds.</p>}
+
+    <section class="mkt-chart" aria-labelledby="cv-h">
+      <h2 id="cv-h" class="h-2">Converter</h2>
+      {now && (
+        <form class="conv-tool" data-conv data-rate={String(now)}>
+          <label>{baseName} ({pair.base})<input inputmode="decimal" value="1" data-a aria-label={`Amount in ${baseName}`} /></label>
+          <button type="button" class="swap" data-swap aria-label="Swap currencies">⇄</button>
+          <label>{quoteName} ({pair.quote})<input inputmode="decimal" value={fmtNumber(now, dp(now))} data-b aria-label={`Amount in ${quoteName}`} /></label>
+        </form>
+      )}
+      {hist.length > 2 && <LineChart title={`${pair.base}/${pair.quote}, ${quoteName} per ${baseName}`} series={[{ key: pair.slug, name: `${pair.base}/${pair.quote}`, role: 'focus', points: hist.map((p) => ({ x: Math.round(Date.parse(`${p.date}T00:00:00Z`) / 86_400_000), y: p.value })) }]} decimals={dp(now ?? 1)} zero={false} xFormat="day" height={320} />}
+      <SourceNote snap={pair.history === 'ecb' ? fxh : fx} showCaveat />
+      {isNaira && (
+        <p class="small">These are international mid-market reference rates. Nigeria’s official rates, including the Nigerian Foreign Exchange Market (NFEM) rate, are published by the <a href="https://www.cbn.gov.ng/rates/ExchRateByCurrency.html" rel="noopener" target="_blank">Central Bank of Nigeria</a>. Bank, bureau de change and card rates include a margin and differ from both.</p>
+      )}
+    </section>
+
+    {now && (
+      <aside class="mkt-side" aria-labelledby="tbl-h">
+        <h2 id="tbl-h" class="h-3">Quick conversions</h2>
+        <table class="data compact">
+          <thead><tr><th scope="col">{pair.base}</th><th scope="col" class="r">{pair.quote}</th></tr></thead>
+          <tbody>{amounts.map((a) => <tr><th scope="row" class="num">{fmtNumber(a, 0)}</th><td class="r num">{fmtNumber(a * now, 2)}</td></tr>)}</tbody>
+        </table>
+        <table class="data compact">
+          <thead><tr><th scope="col">{pair.quote}</th><th scope="col" class="r">{pair.base}</th></tr></thead>
+          <tbody>{amounts.map((a) => a * (isNaira ? 100 : 1)).map((a) => <tr><th scope="row" class="num">{fmtNumber(a, 0)}</th><td class="r num">{fmtNumber(a / now, 2)}</td></tr>)}</tbody>
+        </table>
+      </aside>
+    )}
+
+    {st && st.horizons.length > 0 && (
+      <section class="mkt-table" aria-labelledby="perf-h">
+        <h2 id="perf-h" class="h-3">Changes</h2>
+        <table class="data compact">
+          <thead><tr><th scope="col">Period</th><th scope="col" class="r">Then</th><th scope="col" class="r">Change</th></tr></thead>
+          <tbody>{st.horizons.map((h) => <tr><th scope="row">{h.label}</th><td class="r num">{fmtNumber(h.from.value, dp(h.from.value))}</td><td class:list={['r num', h.pct > 0 ? 'down' : h.pct < 0 ? 'up' : '']}>{h.pct > 0 ? '+' : h.pct < 0 ? '−' : ''}{fmtNumber(Math.abs(h.pct), 2)}%</td></tr>)}</tbody>
+        </table>
+        <p class="xsmall muted">A rise means one {baseName} buys more {quoteName}, so the {pair.quote} has weakened. 52-week range: {fmtNumber(st.low.value, dp(st.low.value))} ({fmtShortDate(st.low.date)}) to {fmtNumber(st.high.value, dp(st.high.value))} ({fmtShortDate(st.high.date)}).</p>
+      </section>
+    )}
+
+    <nav class="mkt-side" aria-labelledby="oth-h">
+      {users.length > 0 && <><h2 class="h-3">Where the {quoteName} is used</h2><ul class="links" role="list">{users.map((c) => <li><a class="sweep" href={`/countries/${c.slug}`}><span class="flag" aria-hidden="true">{c.flag}</span> {c.common} energy profile</a></li>)}</ul></>}
+      <h2 id="oth-h" class="h-3">Other rates</h2>
+      <ul class="links" role="list">{others.map((p) => <li><a class="sweep" href={`/exchange-rates/${p.slug}`}>{p.base} to {p.quote}</a></li>)}</ul>
+    </nav>
+  </div>
+</Base>
+
+<script>
+  const f = document.querySelector<HTMLFormElement>('[data-conv]')
+  if (f) {
+    f.addEventListener('submit', (e) => e.preventDefault())
+    let rate = Number(f.dataset.rate)
+    const a = f.querySelector<HTMLInputElement>('[data-a]')!, b = f.querySelector<HTMLInputElement>('[data-b]')!
+    const parse = (s: string) => Number(s.replace(/[^0-9.]/g, ''))
+    const out = (v: number) => (Number.isFinite(v) ? new Intl.NumberFormat('en-GB', { maximumFractionDigits: v >= 100 ? 2 : 4 }).format(v) : '')
+    a.addEventListener('input', () => { b.value = out(parse(a.value) * rate) })
+    b.addEventListener('input', () => { a.value = out(parse(b.value) / rate) })
+    f.querySelector('[data-swap]')!.addEventListener('click', () => {
+      const la = a.parentElement!, lb = b.parentElement!
+      const ta = la.firstChild!.textContent, tb = lb.firstChild!.textContent
+      la.firstChild!.textContent = tb; lb.firstChild!.textContent = ta
+      rate = 1 / rate; a.value = '1'; b.value = out(rate)
+    })
+  }
+</script>

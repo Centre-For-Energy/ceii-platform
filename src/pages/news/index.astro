@@ -1,0 +1,123 @@
+---
+import Base from '@/layouts/Base.astro'
+import NewsCard from '@/components/NewsCard.astro'
+import { distinctImages } from '@/lib/data/newsroom'
+import { getNews } from '@/lib/data'
+import { diverse } from '@/lib/data/sources'
+import { TOPIC_LABEL, newsSlug } from '@/lib/data/newsroom'
+import { SITE } from '@/lib/seo'
+import { deskLinkSet } from '@/lib/desk'
+
+const news = await getNews()
+const items = news.data?.items ?? []
+const lead = items[0]
+const side = diverse(items.slice(1), 4, 1)
+const sideIds = new Set(side.map((s) => s.link))
+const rest = items.slice(1).filter((i) => !sideIds.has(i.link))
+const topics = (Object.keys(TOPIC_LABEL) as (keyof typeof TOPIC_LABEL)[]).map((t) => ({ t, label: TOPIC_LABEL[t], n: items.filter((i) => i.topics.includes(t)).length })).filter((x) => x.n > 0)
+const PAGE = 18
+const desk = deskLinkSet()
+const deskCount = items.filter((i) => desk.has(i.link)).length
+// No photo repeats within the lead block or within a row of three cards.
+const leadImgs = distinctImages([lead, ...side])
+const restImgs = rest.flatMap((_, i) => (i % 3 === 0 ? distinctImages(rest.slice(i, i + 3)) : []))
+---
+<Base
+  title="Newsroom"
+  description="The CEII Newsroom: global energy news — power, oil, gas, renewables and policy — reported by the CEII Desk with the Centre’s context and data."
+  image="/og/news.jpg"
+  crumbs={[{ name: 'Newsroom', href: '/news' }]}
+  maxAge={60}
+  schema={[{
+    '@type': 'CollectionPage', name: 'CEII Newsroom', url: `${SITE}/news`,
+    mainEntity: { '@type': 'ItemList', itemListElement: items.slice(0, 20).map((it, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/news/${newsSlug(it)}`, name: it.title })) },
+  }]}
+>
+  <header class="nr-head">
+    <div class="wrap">
+      <div class="nr-mast" data-reveal>
+        <p class="eyebrow">CEII</p>
+        <h1 class="h-display">Newsroom</h1>
+        <p class="lede">Power, oil, gas, renewables and policy from around the world. Articles marked CEII Desk are written by the Centre’s automated desk from credited reporting and the Centre’s data; other items are headlines from the publishers named, linking to their reporting. <a href="/news/standards">Newsroom standards</a>.</p>
+      </div>
+    </div>
+  </header>
+
+  {lead ? (
+    <section class="wrap top" aria-label="Top stories">
+      <div class="lead-col" data-reveal><NewsCard item={lead} size="lead" eager level="h2" image={leadImgs[0]} /></div>
+      <div class="side-col" data-stagger>
+        {side.map((s, i) => <div data-reveal><NewsCard item={s} size="row" level="h2" image={leadImgs[i + 1]} /></div>)}
+        <a class="btn btn-ghost rss" href="/news/rss.xml">Subscribe via RSS</a>
+      </div>
+    </section>
+  ) : (
+    <section class="wrap empty"><p class="muted">The newsroom is refreshing. Stories return automatically within a few minutes.</p></section>
+  )}
+
+  {rest.length > 0 && (
+    <section class="wrap all" aria-labelledby="all-h">
+      <div class="all-head">
+        <h2 id="all-h" class="h-2">Latest</h2>
+        <div class="chips" role="group" aria-label="Filter by topic">
+          <button type="button" class="chip" aria-pressed="true" data-topic="all">All <span>{items.length}</span></button>
+          {deskCount > 0 && <button type="button" class="chip" aria-pressed="false" data-topic="desk">CEII Desk <span>{deskCount}</span></button>}
+          {topics.map((t) => <button type="button" class="chip" aria-pressed="false" data-topic={t.t}>{t.label} <span>{t.n}</span></button>)}
+        </div>
+      </div>
+      <div class="cards" data-cards data-stagger="50">
+        {rest.map((it, i) => <div data-reveal class:list={{ more: i >= PAGE }}><NewsCard item={it} image={restImgs[i]} /></div>)}
+      </div>
+      {rest.length > PAGE && <div class="more-wrap"><button class="btn" type="button" data-more>Show more stories</button></div>}
+      <p class="credit-note xsmall muted">
+        CEII Desk articles are written in the Centre’s own words from the reporting they credit, which is linked at the end of each one.
+        Other stories are summarised and link to the original. See <a href="/sources#news">how the newsroom works</a>.
+      </p>
+    </section>
+  )}
+</Base>
+
+<script>
+  const cards = document.querySelector('[data-cards]')
+  const more = document.querySelector<HTMLButtonElement>('[data-more]')
+  more?.addEventListener('click', () => {
+    cards?.querySelectorAll('.more').forEach((el) => el.classList.remove('more'))
+    more.remove()
+  })
+  document.querySelectorAll<HTMLButtonElement>('[data-topic]').forEach((b) =>
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-topic]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+      const t = b.dataset.topic
+      cards?.querySelectorAll<HTMLElement>(':scope > div').forEach((d) => {
+        const topics = d.querySelector<HTMLElement>('[data-topics]')?.dataset.topics?.split(' ') ?? []
+        d.hidden = t !== 'all' && !topics.includes(t!)
+        if (t !== 'all') d.classList.remove('more')
+        d.classList.add('is-in')
+      })
+      more?.remove()
+    }),
+  )
+</script>
+
+<style>
+  .nr-head { padding-block: clamp(3rem, 2rem + 5vw, 6rem) 2.5rem; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, var(--mist), var(--paper)); }
+  .nr-mast { display: grid; gap: 1rem; max-width: 50rem; }
+  .top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: clamp(1.5rem, 4vw, 3.5rem); padding-block: 2.5rem 3.5rem; }
+  .side-col { display: grid; align-content: start; }
+  .side-col > div:first-child :global(.nc-link) { padding-top: 0; }
+  .rss { justify-self: start; margin-top: 1.25rem; }
+  .all { padding-block: 1rem 5rem; }
+  .all-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; border-top: 2px solid var(--ink); padding-top: 1.25rem; margin-bottom: 2rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 0.45rem 0.9rem; min-height: 2.5rem; font-size: var(--t-sm); font-weight: 600; transition: background var(--fast), color var(--fast); }
+  .chip span { color: var(--muted); font-weight: 500; margin-left: 0.2rem; }
+  .chip[aria-pressed='true'] { background: var(--field); color: #fff; border-color: var(--field); }
+  .chip[aria-pressed='true'] span { color: var(--orange); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2rem; }
+  .cards > .more { display: none; }
+  .cards > [hidden] { display: none; }
+  .more-wrap { display: flex; justify-content: center; margin-top: 3rem; }
+  .credit-note { margin-top: 3rem; max-width: 70ch; }
+  @media (max-width: 64rem) { .top { grid-template-columns: 1fr; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 40rem) { .cards { grid-template-columns: 1fr; } }
+</style>

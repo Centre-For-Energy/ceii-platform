@@ -1,0 +1,70 @@
+---
+/**
+ * Electricity generation mix as one 100% stacked bar per economy, with
+ * direct labels, a legend and a table (palette validated as adjacent pairs).
+ */
+import { COUNTRY_NAMES, MIX } from '@/lib/data/indicators'
+import type { IndicatorSeries } from '@/lib/data/sources'
+import { fmtNumber } from '@/lib/format'
+
+interface Props { data: Record<string, IndicatorSeries> | null | undefined; economies: string[] }
+const { data, economies } = Astro.props
+
+const rows = economies
+  .map((iso) => {
+    const parts = MIX.map((m) => {
+      const obs = data?.[m.code]?.series[iso]
+      const last = obs?.at(-1)
+      // A share cannot be negative; the World Bank occasionally publishes small negative residuals (e.g. Nigeria 2021).
+      return { ...m, v: Math.max(0, last?.value ?? 0), year: last?.year ?? null }
+    })
+    const total = parts.reduce((a, p) => a + p.v, 0)
+    const year = Math.max(...parts.map((p) => p.year ?? 0))
+    return { iso, name: COUNTRY_NAMES[iso] ?? iso, parts, total, year }
+  })
+  .filter((r) => r.total > 0)
+---
+{rows.length > 0 ? (
+  <div class="mix">
+    <ul class="legend" role="list">{MIX.map((m) => <li><i style={`background:${m.color}`}></i>{m.label}</li>)}</ul>
+    {rows.map((r) => (
+      <div class="row">
+        <p class="nm"><b>{r.name}</b> <span>{r.year || ''}</span></p>
+        <div class="bar" role="img" aria-label={`${r.name} electricity mix: ${r.parts.filter((p) => p.v >= 0.5).map((p) => `${p.label} ${fmtNumber(p.v, 1)}%`).join(', ')}`}>
+          {r.parts.filter((p) => p.v > 0).map((p) => (
+            <span class="seg" style={`flex:${p.v};background:${p.color}`} title={`${p.label}: ${fmtNumber(p.v, 1)}%`}>
+              {p.v >= 9 && <em style={`color:${p.ink}`}>{fmtNumber(p.v, 0)}%</em>}
+            </span>
+          ))}
+        </div>
+      </div>
+    ))}
+    <details class="disclose">
+      <summary>View data table</summary>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th scope="col">Economy</th>{MIX.map((m) => <th scope="col" class="r">{m.label}</th>)}<th scope="col" class="r">Year</th></tr></thead>
+          <tbody>{rows.map((r) => <tr><th scope="row">{r.name}</th>{r.parts.map((p) => <td class="r num">{fmtNumber(p.v, 1)}%</td>)}<td class="r">{r.year}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+    <p class="xsmall muted">Share of electricity production by source, latest year available. Shares may not sum to exactly 100% because of rounding and minor sources.</p>
+  </div>
+) : <p class="muted small">No generation-mix data is available for this economy.</p>}
+<style>
+  .mix { display: grid; gap: 1rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: var(--t-xs); color: var(--muted); }
+  .legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .legend i { width: 0.8rem; height: 0.8rem; border-radius: 2px; }
+  .row { display: grid; gap: 0.35rem; }
+  .nm { font-size: var(--t-sm); display: flex; justify-content: space-between; }
+  .nm span { color: var(--muted); font-size: var(--t-xs); }
+  .bar { display: flex; gap: 2px; height: 1.9rem; border-radius: 4px; overflow: hidden; background: var(--paper); }
+  .seg { display: flex; align-items: center; justify-content: center; min-width: 2px; transition: filter var(--fast); }
+  .seg:hover { filter: brightness(1.1); }
+  .seg em { font-style: normal; font-size: 0.6875rem; font-weight: 750; }
+  @supports (animation-timeline: view()) {
+    .bar { animation: grow linear both; animation-timeline: view(); animation-range: entry 10% cover 35%; transform-origin: left; }
+    @keyframes grow { from { transform: scaleX(0.02); } }
+  }
+</style>

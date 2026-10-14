@@ -1,0 +1,52 @@
+---
+/** Shared listing page for insights, events and publications. */
+import Base from '@/layouts/Base.astro'
+import ContentCard from './ContentCard.astro'
+import Arrow from './Arrow.astro'
+import type { ContentType, Item } from '@/lib/cms/content'
+import { TYPE_LABEL } from '@/lib/cms/content'
+import { SITE } from '@/lib/seo'
+interface Props { type: ContentType; title: string; lede: string; items: Item[]; past?: Item[]; empty: string; image: string }
+const { type, title, lede, items, past = [], empty, image } = Astro.props
+const L = TYPE_LABEL[type]
+---
+<Base title={title} description={lede} image="/og/research.jpg" crumbs={[{ name: L.many, href: L.path }]}
+  schema={[{ '@type': 'CollectionPage', name: title, url: `${SITE}${L.path}`, mainEntity: { '@type': 'ItemList', itemListElement: items.slice(0, 20).map((i, n) => ({ '@type': 'ListItem', position: n + 1, url: `${SITE}${L.path}/${i.slug}`, name: i.title })) } }]}>
+  <section class="hero bleed on-field">
+    <picture aria-hidden="true"><img src={`/images/${image}-1600.webp`} srcset={`/images/${image}-960.webp 960w, /images/${image}-1600.webp 1600w, /images/${image}-2560.webp 2560w`} sizes="100vw" alt="" fetchpriority="high" width="2560" height="1600" data-parallax="0.12" /></picture>
+    <div class="wrap hin">
+      <p class="eyebrow" data-reveal>{L.many}</p>
+      <h1 class="h-display">{title}</h1>
+      <p class="lede" data-reveal>{lede}</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="wrap">
+      {items.length ? (
+        <div class="grid" data-stagger>
+          {items.map((i, n) => <div data-reveal class:list={{ wide: n === 0 && items.length > 2 }}><ContentCard item={i} size={n === 0 && items.length > 2 ? 'lead' : 'card'} /></div>)}
+        </div>
+      ) : (
+        <div class="empty" data-reveal><p class="h-3">{empty}</p><a class="btn btn-ghost" href="/newsletter">Get the CEII Energy Brief <Arrow /></a></div>
+      )}
+      {past.length > 0 && (
+        <>
+          <h2 class="h-1 past-h">Past events</h2>
+          <div class="grid" data-stagger>{past.map((i) => <div data-reveal><ContentCard item={i} /></div>)}</div>
+        </>
+      )}
+    </div>
+  </section>
+</Base>
+<style>
+  .hero { min-height: clamp(24rem, 55vh, 34rem); display: flex; align-items: flex-end; }
+  .hin { display: grid; gap: 1rem; padding-block: 3.5rem; }
+  .hero h1 { color: #fff; }
+  .hero .lede { color: var(--on-field); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2rem; }
+  .wide { grid-column: span 2; }
+  .empty { border: 1px dashed #8fa29a; border-radius: var(--radius-m); padding: 3rem 2rem; display: grid; gap: 1rem; justify-items: start; }
+  .past-h { margin: 4rem 0 2rem; }
+  @media (max-width: 60rem) { .grid { grid-template-columns: 1fr 1fr; } .wide { grid-column: 1 / -1; } }
+  @media (max-width: 36rem) { .grid { grid-template-columns: 1fr; } }
+</style>

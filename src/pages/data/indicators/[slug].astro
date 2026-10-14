@@ -1,0 +1,208 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import LineChart from '@/components/LineChart.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import Arrow from '@/components/Arrow.astro'
+import { getIndicators } from '@/lib/data'
+import { COUNTRY_NAMES, INDICATORS, REGIONS, THEMES, bySlug } from '@/lib/data/indicators'
+import WorldMap from '@/components/WorldMap.astro'
+import { COUNTRIES, ECONOMIES, countryByIso, countryHref } from '@/lib/countries'
+import { changeOver, chartSeries, latest, ranking } from '@/lib/data/series'
+import { fmtCompact, fmtNumber } from '@/lib/format'
+
+const def = bySlug(Astro.params.slug ?? '')
+if (!def) return Astro.rewrite('/404')
+
+const wb = await getIndicators()
+const ind = wb.data?.[def.code]
+const qc = (Astro.url.searchParams.get('country') ?? '').toUpperCase()
+const focus = qc && (ECONOMIES.has(qc) || REGIONS.some((r) => r.iso3 === qc)) ? qc : 'WLD'
+const focusName = COUNTRY_NAMES[focus] ?? focus
+const focusCountry = countryByIso(focus)
+const now = latest(ind, focus)
+const ten = changeOver(ind, 10, focus)
+const ranked = ranking(ind, ECONOMIES)
+const rankOf = ranked.findIndex((r) => r.iso3 === focus)
+const mapValues = Object.fromEntries(ranked.map((r) => [r.iso3, { v: r.value, y: r.year }]))
+const big = (v: number) => Math.abs(v) >= 1e6
+const show = (v: number) => (big(v) ? fmtCompact(v) : `${fmtNumber(v, def.decimals)}${def.suffix}`)
+const peers = REGIONS.map((r) => r.iso3)
+  .map((k) => ({ k, name: COUNTRY_NAMES[k]!, l: latest(ind, k) }))
+  .filter((p) => p.l)
+const siblings = INDICATORS.filter((i) => i.theme === def.theme && i.slug !== def.slug)
+const direction = (d: number) => {
+  if (Math.abs(d) < 10 ** -def.decimals) return 'unchanged'
+  return d > 0 ? 'up' : 'down'
+}
+---
+<Base
+  image="/og/data.jpg"
+  title={`${def.title} by country`}
+  description={`${def.title} (${def.unit}) for every country and region, with world map, rankings and trends. ${def.why}`}
+  crumbs={[{ name: 'Data', href: '/data' }, { name: def.title, href: `/data/indicators/${def.slug}` }]}
+  schema={[{
+    '@type': 'Dataset',
+    name: `${def.title} — every country and region`,
+    description: `${def.title} (${def.unit}) for every country, world region and the world, annual. ${def.why}`,
+    url: `https://centreforenergy.org/data/indicators/${def.slug}`,
+    identifier: def.code,
+    keywords: ['energy', 'world', 'countries', def.short, def.code],
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+    isAccessibleForFree: true,
+    creator: { '@type': 'Organization', name: 'The World Bank', url: 'https://data.worldbank.org' },
+    publisher: { '@id': 'https://centreforenergy.org/#organization' },
+    spatialCoverage: { '@type': 'Place', name: 'World' },
+    temporalCoverage: ind && ind.series.WLD?.length ? `${ind.series.WLD[0]!.year}/${ind.series.WLD.at(-1)!.year}` : undefined,
+    variableMeasured: def.unit,
+    distribution: [{ '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `https://centreforenergy.org/data/indicators/${def.slug}.csv` }],
+  }]}
+>
+  <PageHead
+    title={def.title}
+    lede={def.why}
+    crumbs={[{ href: '/data', label: 'Data' }, { href: `/data#${def.theme}`, label: THEMES[def.theme].title }]}
+  />
+
+  <div class="wrap ind">
+    <section class="head-stats" aria-label="Latest values">
+      <div class="stat">
+        <p class="label small">{focusName}, {now?.year ?? 'no data'}{rankOf >= 0 && <>, ranked {rankOf + 1} of {ranked.length}</>}</p>
+        <p class="big num">{now ? show(now.value) : '–'}</p>
+        <p class="small muted">{def.unit}</p>
+      </div>
+      {ten && (
+        <div class="stat">
+          <p class="label small">Since {ten.from.year}</p>
+          <p class="big num">{direction(ten.delta) === 'unchanged' ? 'Unchanged' : `${ten.delta > 0 ? '+' : '−'}${big(ten.delta) ? fmtCompact(Math.abs(ten.delta)) : fmtNumber(Math.abs(ten.delta), def.decimals)}`}</p>
+          <p class="small muted">{def.suffix.trim() === '%' ? 'percentage points' : def.unit}, {direction(ten.delta)} from {show(ten.from.value)}</p>
+        </div>
+      )}
+      <div class="stat">
+        <p class="label small">Download</p>
+        <p class="dl">
+          <a class="btn btn-ghost" href={`/data/indicators/${def.slug}.csv`} download>CSV</a>
+          <a class="btn btn-ghost" href="/api/v1/worldbank.json">JSON</a>
+        </p>
+        <p class="small muted">All countries shown, every year available.</p>
+      </div>
+    </section>
+
+    <section class="chart" aria-labelledby="c-h">
+      <h2 id="c-h" class="h-2">{focus === 'WLD' ? 'The world and its regions' : `${focusName}, its region and the world`}</h2>
+      <form class="focus" method="get">
+        <label for="country-pick" class="small">Compare an economy</label>
+        <select id="country-pick" name="country" data-autosubmit>
+          <optgroup label="World and regions">{REGIONS.map((r) => <option value={r.iso3} selected={r.iso3 === focus}>{r.name}</option>)}</optgroup>
+          <optgroup label="Countries">{COUNTRIES.map((c) => <option value={c.iso3} selected={c.iso3 === focus}>{c.common}</option>)}</optgroup>
+        </select>
+        <noscript><button class="btn btn-ghost" type="submit">Show</button></noscript>
+      </form>
+      <LineChart title={`${def.title}, ${def.unit}`} series={chartSeries(ind, { from: 1995, focus, compare: focusCountry ? [focusCountry.regionId] : undefined })} suffix={big(now?.value ?? 0) ? '' : def.suffix} decimals={def.decimals} height={380} zero={def.suffix.trim() === '%'} />
+      <SourceNote snap={wb} showCaveat />
+    </section>
+
+    <section class="rank" aria-labelledby="r-h">
+      <h2 id="r-h" class="h-3">World and regions</h2>
+      <ol role="list">
+        {peers.sort((a, b) => b.l!.value - a.l!.value).map((p) => (
+          <li class:list={{ me: p.k === focus }}>
+            <span>{p.name}</span>
+            <span class="num">{show(p.l!.value)} <span class="muted xsmall">{p.l!.year}</span></span>
+          </li>
+        ))}
+      </ol>
+      <p class="xsmall muted">Years differ where countries report on different schedules.</p>
+    </section>
+
+    <section class="meta" aria-labelledby="m-h">
+      <h2 id="m-h" class="h-3">About this series</h2>
+      <dl>
+        <div><dt>Series code</dt><dd>{def.code}</dd></div>
+        <div><dt>Unit</dt><dd>{def.unit}</dd></div>
+        <div><dt>Publisher</dt><dd><a href={`https://data.worldbank.org/indicator/${def.code}?locations=NG`} rel="noopener" target="_blank">World Bank, World Development Indicators</a></dd></div>
+        {ind?.sourceOrganization && <div class="wide"><dt>Original source</dt><dd>{ind.sourceOrganization}</dd></div>}
+        <div><dt>Licence</dt><dd>CC BY 4.0</dd></div>
+        <div><dt>Publisher’s last update</dt><dd>{ind?.lastUpdated ?? 'Unknown'}</dd></div>
+        <div><dt>Retrieved by CEII</dt><dd>{wb.fetchedAt ? new Date(wb.fetchedAt).toUTCString() : 'Not yet retrieved'}</dd></div>
+      </dl>
+      {ind?.sourceNote && (
+        <details class="disclose">
+          <summary>Publisher’s definition</summary>
+          <p class="small">{ind.sourceNote}</p>
+        </details>
+      )}
+    </section>
+
+    <section class="world-sec" aria-labelledby="w-h">
+      <h2 id="w-h" class="h-2">Every economy</h2>
+      <p class="small muted">Latest available value by country. Select a country for its full energy profile.</p>
+      <WorldMap metrics={[{ id: def.slug, label: def.short, suffix: def.suffix, decimals: def.decimals, values: mapValues }]} highlight={focus} />
+      <details class="disclose" open={ranked.length <= 40}>
+        <summary>Ranking of all {ranked.length} economies</summary>
+        <div class="table-wrap ranking">
+          <table class="data">
+            <thead><tr><th scope="col" class="r">#</th><th scope="col">Economy</th><th scope="col" class="r">{def.unit}</th><th scope="col" class="r">Year</th></tr></thead>
+            <tbody>
+              {ranked.map((r, i) => {
+                const c = countryByIso(r.iso3)!
+                return <tr class:list={{ me: r.iso3 === focus }}><td class="r num">{i + 1}</td><th scope="row"><a href={countryHref(c)}><span class="flag" aria-hidden="true">{c.flag}</span> {c.common}</a></th><td class="r num">{show(r.value)}</td><td class="r">{r.year}</td></tr>
+              })}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    {siblings.length > 0 && (
+      <nav class="sib" aria-labelledby="s-h">
+        <h2 id="s-h" class="h-3">More on {THEMES[def.theme].title.toLowerCase()}</h2>
+        <ul role="list">
+          {siblings.map((s) => <li><a class="sweep" href={`/data/indicators/${s.slug}`}>{s.title}</a></li>)}
+        </ul>
+        <a class="btn btn-ghost" href="/data">All datasets <Arrow /></a>
+      </nav>
+    )}
+  </div>
+</Base>
+
+<style>
+  .ind { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2.5rem clamp(2rem, 4vw, 4rem); padding-block: 2.5rem 5rem; }
+  .head-stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); }
+  .stat { padding: 1.25rem 1.5rem 1.25rem 0; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+  .dl { flex-wrap: wrap; }
+  .stat + .stat { padding-left: 1.5rem; border-left: 1px solid var(--line); }
+  .label { font-weight: 650; color: var(--muted); }
+  .big { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+  .dl { display: flex; gap: 0.5rem; }
+  .world-sec { grid-column: 1 / -1; display: grid; gap: 1rem; }
+  .ranking { max-height: 32rem; }
+  .ranking tr.me td, .ranking tr.me th { background: rgb(242 133 47 / 0.12); font-weight: 700; }
+  .ranking a { color: var(--ink); text-decoration: none; }
+  .ranking a:hover { text-decoration: underline; }
+  .focus { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+  .focus select { padding: 0.55rem 0.75rem; border: 1px solid #8fa29a; border-radius: var(--radius-s); background: var(--paper); font-size: var(--t-sm); max-width: 100%; }
+  .chart { grid-column: 1 / span 8; display: grid; gap: 1rem; align-content: start; }
+  .rank { grid-column: 9 / -1; display: grid; gap: 0.75rem; align-content: start; }
+  .rank ol { border-top: 1px solid var(--line); }
+  .rank li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
+  .rank li.me { font-weight: 750; color: var(--orange-ink); }
+  .meta { grid-column: 1 / span 8; display: grid; gap: 1rem; }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 2rem; }
+  dl .wide { grid-column: 1 / -1; }
+  dt { font-size: var(--t-xs); font-weight: 650; color: var(--muted); }
+  dd { font-size: var(--t-sm); margin: 0; overflow-wrap: anywhere; }
+  .sib { grid-column: 9 / -1; display: grid; gap: 0.75rem; align-content: start; justify-items: start; }
+  .sib ul { display: grid; gap: 0.5rem; }
+  @media (max-width: 60rem) {
+    .ind { grid-template-columns: minmax(0, 1fr); }
+    .chart, .rank, .meta, .sib, .world-sec { grid-column: 1 / -1; }
+    .head-stats { grid-template-columns: 1fr; }
+    .stat + .stat { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+    dl { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLSelectElement>('select[data-autosubmit]').forEach((s) => s.addEventListener('change', () => s.form?.submit()))
+</script>

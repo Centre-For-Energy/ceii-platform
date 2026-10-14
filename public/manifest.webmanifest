@@ -1,0 +1,13 @@
+{
+  "name": "Centre for Energy Investment and Innovation",
+  "short_name": "CEII",
+  "description": "Energy investment, transition and live intelligence for Nigeria.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#012a20",
+  "theme_color": "#012a20",
+  "icons": [
+    { "src": "/brand/ceii-seal-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/ceii-seal-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

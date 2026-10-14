@@ -1,0 +1,101 @@
+---
+/**
+ * The ticker: a continuously scrolling strip of current readings and the
+ * latest newsroom headlines, under the header on every page. Server-rendered
+ * from the data cache. Pauses on hover/focus; static for reduced motion.
+ */
+import { getCrude, getFx, getIndicators, getNews, getSolar } from '@/lib/data'
+import { newsSlug } from '@/lib/data/newsroom'
+import { fmtNumber } from '@/lib/format'
+
+const [fx, crude, solar, wb, news] = await Promise.all([getFx(), getCrude(), getSolar(), getIndicators(), getNews()])
+
+type Item = { label: string; value: string; href: string; kind?: 'news' }
+const items: Item[] = []
+if (fx.data?.usd) {
+  const u = fx.data.usd
+  const pair = (label: string, v: number | undefined, d = 2) => v && items.push({ label, value: fmtNumber(v, d), href: '/intelligence/markets#fx' })
+  pair('EUR/USD', u.EUR ? 1 / u.EUR : undefined, 4)
+  pair('GBP/USD', u.GBP ? 1 / u.GBP : undefined, 4)
+  pair('USD/JPY', u.JPY)
+  pair('USD/CNY', u.CNY, 4)
+  pair('USD/INR', u.INR)
+  pair('USD/NGN', u.NGN)
+  pair('USD/ZAR', u.ZAR)
+  pair('USD/BRL', u.BRL, 4)
+  pair('USD/SAR', u.SAR, 4)
+}
+for (const s of crude.data?.series ?? []) {
+  const last = s.points.at(-1)
+  if (last) items.push({ label: s.name, value: `$${fmtNumber(last.value, 2)}${s.unit.includes('gallon') ? '/gal' : ''}`, href: '/intelligence/markets#crude' })
+}
+const ind = (code: string, label: string, suffix: string, d: number, slug: string, iso = 'WLD') => {
+  const l = wb.data?.[code]?.series[iso]?.at(-1)
+  if (l) items.push({ label: `${label} ${l.year}`, value: `${fmtNumber(l.value, d)}${suffix}`, href: `/data/indicators/${slug}` })
+}
+ind('EG.ELC.ACCS.ZS', 'World electricity access', '%', 1, 'electricity-access')
+ind('EG.ELC.RNEW.ZS', 'World renewable power', '%', 1, 'renewable-electricity-share')
+ind('EG.CFT.ACCS.ZS', 'World clean cooking', '%', 0, 'clean-cooking')
+ind('EN.GHG.CO2.PC.CE.AR5', 'World CO₂ per person', ' t', 2, 'co2-per-capita')
+for (const c of (solar.data ?? []).filter((x) => ['Abuja', 'Riyadh', 'New Delhi', 'Madrid', 'Houston', 'Sydney'].includes(x.name))) {
+  items.push({ label: `${c.name} sun`, value: `${fmtNumber(c.days[0]!.kwhPerM2, 1)} kWh/m²`, href: '/intelligence/solar' })
+}
+for (const n of (news.data?.items ?? []).slice(0, 5)) {
+  items.push({ label: 'Newsroom', value: n.title, href: `/news/${newsSlug(n)}`, kind: 'news' })
+}
+---
+<div class="ticker" role="region" aria-label="Market readings and latest news" data-nosnippet>
+  <button type="button" class="pp" aria-pressed="false" aria-label="Pause the ticker" data-ticker-pause><svg viewBox="0 0 12 12" aria-hidden="true"><path class="i-pause" d="M3 2h2v8H3zM7 2h2v8H7z"/><path class="i-play" d="M3 2l7 4-7 4z"/></svg></button>
+  <div class="viewport">
+    <ul class="track" role="list">
+      {[0, 1].map((copy) => items.map((it) => (
+        <li aria-hidden={copy === 1 ? 'true' : undefined}>
+          <a href={it.href} tabindex="-1" class:list={{ news: it.kind === 'news' }}>
+            <span class="lbl">{it.label}</span>
+            <span class="val num">{it.value}</span>
+          </a>
+        </li>
+      )))}
+    </ul>
+  </div>
+</div>
+
+<style>
+  .ticker { display: flex; align-items: stretch; background: var(--field); color: var(--on-field); border-bottom: 1px solid var(--field-line); font-size: var(--t-xs); overflow: hidden; }
+  .live {
+    flex: none; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 0.9rem 0 var(--gutter);
+    font-weight: 750; color: var(--field); background: var(--orange); position: relative; z-index: 1;
+  }
+  .live i { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--field); }
+  .live i { animation: blink 1.6s steps(2, start) infinite; }
+  @keyframes blink { to { visibility: hidden; } }
+  .viewport { flex: 1; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 94%, transparent); }
+  .track { display: flex; width: max-content; }
+  /* Moves for everyone; slower when the system asks for reduced motion, and always pausable (WCAG 2.2.2). */
+  .track { animation: marquee var(--dur, 70s) linear infinite; }
+  @media (prefers-reduced-motion: reduce) { .track { animation-duration: 100s; } }
+  .ticker:hover .track, .ticker:focus-within .track, .ticker[data-paused] .track { animation-play-state: paused; }
+  .pp { flex: none; display: grid; place-items: center; width: 2.25rem; background: var(--field); border: 0; border-right: 1px solid var(--field-line); color: var(--on-field-muted); cursor: pointer; }
+  .pp:hover { color: #fff; }
+  .pp svg { width: 0.7rem; height: 0.7rem; fill: currentColor; }
+  .pp .i-play, .ticker[data-paused] .pp .i-pause { display: none; }
+  .ticker[data-paused] .pp .i-play { display: inline; }
+  @keyframes marquee { to { transform: translate3d(-50%, 0, 0); } }
+  li a {
+    display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.15rem; white-space: nowrap;
+    color: var(--on-field); text-decoration: none; border-right: 1px solid var(--field-line); transition: background var(--fast);
+  }
+  li a:hover { background: var(--field-2); color: #fff; }
+  .lbl { color: var(--on-field-muted); }
+  .val { font-weight: 700; color: #fff; }
+  .news .lbl { color: var(--orange); font-weight: 700; }
+  .news .val { font-weight: 550; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; }
+</style>
+
+<script>
+  const t = document.querySelector<HTMLElement>('.ticker')
+  const b = t?.querySelector<HTMLButtonElement>('[data-ticker-pause]')
+  const set = (p: boolean) => { if (!t || !b) return; t.toggleAttribute('data-paused', p); b.setAttribute('aria-pressed', String(p)); b.setAttribute('aria-label', p ? 'Play the ticker' : 'Pause the ticker') }
+  try { set(localStorage.getItem('ceii-ticker') === 'paused') } catch { /* storage unavailable */ }
+  b?.addEventListener('click', () => { const p = !t!.hasAttribute('data-paused'); set(p); try { localStorage.setItem('ceii-ticker', p ? 'paused' : 'playing') } catch { /* ignore */ } })
+</script>

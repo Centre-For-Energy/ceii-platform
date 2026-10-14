@@ -1,0 +1,129 @@
+---
+import Base from '@/layouts/Base.astro'
+import Photo from '@/components/Photo.astro'
+import Arrow from '@/components/Arrow.astro'
+import { PLANS, bySlug } from '@/lib/transition'
+import { SITE, ids } from '@/lib/seo'
+import credits from '@/data/image-credits.json'
+
+const plan = bySlug(Astro.params.slug ?? '')
+if (!plan) return Astro.rewrite('/404')
+const i = PLANS.indexOf(plan)
+const prev = PLANS[(i - 1 + PLANS.length) % PLANS.length]!
+const next = PLANS[(i + 1) % PLANS.length]!
+const url = `${SITE}/transition/${plan.slug}`
+const img = plan.image as keyof typeof credits
+---
+<Base
+  title={`${plan.name}: what it means for energy investment`}
+  description={plan.summary}
+  image={`/images/${plan.image}-1600.jpg`}
+  type="article"
+  crumbs={[{ name: 'Transition', href: '/transition' }, { name: plan.name, href: `/transition/${plan.slug}` }]}
+  schema={[{
+    '@type': 'Article', '@id': `${url}#article`, headline: plan.name, description: plan.summary, url,
+    image: `${SITE}/images/${plan.image}-1600.jpg`, inLanguage: 'en-NG', author: { '@id': ids.org }, publisher: { '@id': ids.org },
+    about: { '@type': 'Thing', name: plan.name }, citation: plan.sources.filter((s) => s.href.startsWith('http')).map((s) => s.href),
+  }]}
+>
+  <article>
+    <header class="hero bleed on-field">
+      <picture aria-hidden="true">
+        <source type="image/webp" srcset={`/images/${plan.image}-960.webp 960w, /images/${plan.image}-1600.webp 1600w, /images/${plan.image}-2560.webp 2560w`} sizes="100vw" />
+        <img src={`/images/${plan.image}-1600.jpg`} alt={credits[img]?.alt ?? ''} fetchpriority="high" width="2560" height="1600" data-parallax="0.12" />
+      </picture>
+      <div class="wrap hero-in">
+        <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href="/">Home</a></li><li><a href="/transition">Transition</a></li></ol></nav>
+        <p class="eyebrow" data-reveal>{plan.kind}, {plan.year}</p>
+        <h1 class="h-display" data-reveal>{plan.name}</h1>
+        <p class="lede" data-reveal>{plan.summary}</p>
+      </div>
+    </header>
+
+    <section class="facts">
+      <div class="wrap">
+        <dl class="stat-row" data-stagger>
+          {plan.facts.map((f) => (
+            <div data-reveal>
+              <dt class="sr-only">{f.label}</dt>
+              <dd class="v">{f.value}</dd>
+              <dd class="l">{f.label}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <div class="wrap body">
+      <div class="prose main">
+        {plan.body.map((p, k) => <p class:list={{ first: k === 0 }} data-reveal>{p}</p>)}
+        <h2 data-reveal>What it sets out to do</h2>
+        <ul class="targets" role="list" data-stagger>
+          {plan.targets.map((t) => <li data-reveal><span class="tick" aria-hidden="true"></span>{t}</li>)}
+        </ul>
+      </div>
+      <aside class="side">
+        <section data-reveal>
+          <h2 class="h-3">Primary sources</h2>
+          <ul role="list">{plan.sources.map((s) => <li><a class="sweep" href={s.href} rel={s.href.startsWith('http') ? 'noopener' : undefined} target={s.href.startsWith('http') ? '_blank' : undefined}>{s.label}</a></li>)}</ul>
+        </section>
+        <section data-reveal>
+          <h2 class="h-3">Related data</h2>
+          <ul role="list">{plan.related.map((s) => <li><a class="sweep" href={s.href}>{s.label}</a></li>)}</ul>
+        </section>
+      </aside>
+    </div>
+
+    <section class="view on-field">
+      <div class="wrap view-in">
+        <p class="eyebrow" data-reveal>The CEII view</p>
+        <blockquote class="pull" data-reveal="blur">{plan.ceiiView}</blockquote>
+        <p class="pull-cite" data-reveal>Centre for Energy Investment and Innovation</p>
+      </div>
+    </section>
+
+    <nav class="wrap pager" aria-label="More transition plans">
+      <a href={`/transition/${prev.slug}`} class="pg">
+        <span class="small muted">Previous</span>
+        <span class="h-3">{prev.name}</span>
+      </a>
+      <a href={`/transition/${next.slug}`} class="pg nx">
+        <span class="small muted">Next</span>
+        <span class="h-3">{next.name} <Arrow /></span>
+      </a>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .hero { min-height: clamp(28rem, 70vh, 42rem); display: flex; align-items: flex-end; }
+  .hero-in { display: grid; gap: 1.1rem; padding-block: 3.5rem; }
+  .hero h1 { color: #fff; max-width: 16ch; }
+  .hero .lede { color: var(--on-field); max-width: 58ch; }
+  .facts { border-bottom: 1px solid var(--line); padding-block: 3rem; }
+  .facts .v { color: var(--green); }
+  dd { margin: 0; }
+  .body { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: clamp(2rem, 5vw, 5rem); padding-block: 3.5rem 4.5rem; }
+  .main { max-width: 68ch; }
+  .main p { font-size: var(--t-md); line-height: 1.75; }
+  .main p.first { font-size: var(--t-lg); line-height: 1.6; color: var(--ink); }
+  .main p.first::first-letter { float: left; font-size: 4.2em; line-height: 0.85; font-weight: 800; color: var(--green); margin: 0.08em 0.12em 0 0; }
+  .targets { padding: 0 !important; display: grid; gap: 0.9rem; }
+  .targets li { display: flex; gap: 0.85rem; align-items: flex-start; margin: 0 !important; font-size: var(--t-md); }
+  .tick { flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--green); position: relative; margin-top: 0.15rem; }
+  .tick::after { content: ''; position: absolute; left: 0.45rem; top: 0.25rem; width: 0.35rem; height: 0.65rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .side { display: grid; gap: 2rem; align-content: start; position: sticky; top: 7rem; align-self: start; }
+  .side h2 { margin-bottom: 0.75rem; }
+  .side ul { display: grid; gap: 0.6rem; }
+  .view { padding-block: clamp(4rem, 3rem + 5vw, 7rem); }
+  .view-in { max-width: 60rem; display: grid; gap: 1rem; }
+  .view .pull { color: #fff; }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding-block: 3rem; }
+  .pg { display: grid; gap: 0.35rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-m); text-decoration: none; color: var(--ink); transition: border-color var(--fast), background var(--fast); }
+  .pg:hover { border-color: var(--green); background: var(--mist); }
+  .nx { text-align: right; justify-items: end; }
+  .nx .h-3 { display: inline-flex; gap: 0.5rem; align-items: center; }
+  .nx :global(svg) { width: 1em; }
+  @media (max-width: 60rem) { .body { grid-template-columns: 1fr; } .side { position: static; } }
+  @media (max-width: 36rem) { .pager { grid-template-columns: 1fr; } }
+</style>

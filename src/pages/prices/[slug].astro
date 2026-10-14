@@ -1,0 +1,175 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import LineChart from '@/components/LineChart.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import Arrow from '@/components/Arrow.astro'
+import { getCrude, getFred, getFx, getNews } from '@/lib/data'
+import { newsSlug } from '@/lib/data/newsroom'
+import { LITRES_PER_BARREL, LITRES_PER_GALLON, PRICES, priceBySlug, priceStats } from '@/lib/markets'
+import { fmtShortDate, fmtNumber } from '@/lib/format'
+import { SITE } from '@/lib/seo'
+
+const def = priceBySlug(Astro.params.slug ?? '')
+if (!def) return Astro.rewrite('/404')
+
+const [crude, fred, fx, news] = await Promise.all([getCrude(), getFred(), getFx(), getNews()])
+const snap = def.source === 'eia' ? crude : fred
+const pts = (def.source === 'eia' ? crude.data?.series.find((s) => s.id === def.id)?.points : fred.data?.find((c) => c.id === def.id)?.points) ?? []
+const st = priceStats(pts)
+const monthlyData = def.source === 'imf'
+const n = (v: number, d = def.decimals) => fmtNumber(v, d)
+const signed = (v: number, d = def.decimals) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmtNumber(Math.abs(v), d)}`
+const ngn = fx.data?.usd?.NGN ?? null
+
+// Conversions that make a wholesale benchmark readable for West African users.
+const conversions: { label: string; value: string }[] = []
+if (st) {
+  if (def.per === 'gallon') {
+    conversions.push({ label: 'US$ per litre', value: fmtNumber(st.last.value / LITRES_PER_GALLON, 3) })
+    if (ngn) conversions.push({ label: '₦ per litre', value: fmtNumber((st.last.value / LITRES_PER_GALLON) * ngn, 0) })
+  }
+  if (def.per === 'barrel') {
+    conversions.push({ label: 'US$ per litre', value: fmtNumber(st.last.value / LITRES_PER_BARREL, 3) })
+    if (ngn) conversions.push({ label: '₦ per barrel', value: fmtNumber(st.last.value * ngn, 0) })
+  }
+  if (def.per === 'tonne' && ngn) conversions.push({ label: '₦ per tonne', value: fmtNumber(st.last.value * ngn, 0) })
+  if ((def.per === 'MMBtu' || def.per === 'lb') && ngn) conversions.push({ label: `₦ per ${def.per}`, value: fmtNumber(st.last.value * ngn, 0) })
+}
+
+const series = [{ key: def.id, name: def.name, role: 'focus' as const, points: pts.map((p) => ({ x: Math.round(Date.parse(`${p.date}T00:00:00Z`) / 86_400_000), y: p.value })) }]
+const related = PRICES.filter((p) => p.group === def.group && p.slug !== def.slug)
+const others = PRICES.filter((p) => p.group !== def.group)
+const stories = (news.data?.items ?? []).filter((i) => def.keywords.test(i.title)).slice(0, 6)
+const updated = st?.last.date
+const yearMove = st?.horizons.find((h) => h.label === '1 year') ?? null
+const desc = st
+  ? `${def.title} today: ${def.unit.replace('US$', '$')} ${n(st.last.value)} on ${fmtShortDate(st.last.date)}${st.horizons.find((h) => h.label === '1 year') ? `, ${signed(st.horizons.find((h) => h.label === '1 year')!.pct, 1)}% over a year` : ''}. Live chart, history, 52-week range and what it means for Nigeria and Africa.`
+  : `${def.title}: history, chart and background from the Centre for Energy Investment and Innovation.`
+---
+<Base
+  image="/og/intelligence.jpg"
+  title={monthlyData ? `${def.title}: monthly chart and history` : `${def.title} today: chart and history`}
+  description={desc}
+  crumbs={[{ name: 'Prices', href: '/prices' }, { name: def.title, href: `/prices/${def.slug}` }]}
+  modified={updated}
+  maxAge={300}
+  schema={[{
+    '@type': 'Dataset',
+    name: `${def.title} (${def.unit})`,
+    description: `${monthlyData ? 'Monthly average' : 'Daily spot'} ${def.title.toLowerCase()} in ${def.unit}. ${def.about}`,
+    url: `${SITE}/prices/${def.slug}`,
+    identifier: def.id,
+    keywords: [def.name, def.title, def.group, 'energy prices', 'commodity prices'],
+    isAccessibleForFree: true,
+    creator: def.source === 'eia'
+      ? { '@type': 'Organization', name: 'U.S. Energy Information Administration', url: 'https://www.eia.gov' }
+      : { '@type': 'Organization', name: 'International Monetary Fund', url: 'https://www.imf.org' },
+    publisher: { '@id': `${SITE}/#organization` },
+    temporalCoverage: pts.length ? `${pts[0]!.date}/${pts.at(-1)!.date}` : undefined,
+    variableMeasured: def.unit,
+    distribution: [{ '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${SITE}/prices/${def.slug}.csv` }],
+    ...(updated ? { dateModified: updated } : {}),
+  }]}
+>
+  <PageHead title={def.title} lede={def.about} crumbs={[{ href: '/prices', label: 'Prices' }, { href: `/prices#${def.group.toLowerCase().replace(/\s+/g, '-')}`, label: def.group }]} />
+
+  <div class="wrap mkt">
+    {st ? (
+      <section class="mkt-stats" aria-label="Latest price">
+        <div class="stat">
+          <p class="label small">{monthlyData ? `Average for ${new Date(`${st.last.date}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : `Spot price, ${fmtShortDate(st.last.date)}`}</p>
+          <p class="big num">{n(st.last.value)}</p>
+          <p class="small muted">{def.unit}</p>
+        </div>
+        {st.dayChange && (
+          <div class="stat">
+            <p class="label small">{monthlyData ? 'Change on the previous month' : 'Change on the previous trading day'}</p>
+            <p class:list={['big num', st.dayChange.change > 0 ? 'up' : st.dayChange.change < 0 ? 'down' : '']}>{signed(st.dayChange.change)}</p>
+            <p class="small muted">{signed(st.dayChange.pct, 2)}%</p>
+          </div>
+        )}
+        <div class="stat">
+          <p class="label small">52-week range</p>
+          <p class="big num range">{n(st.low.value)}<span class="muted">–</span>{n(st.high.value)}</p>
+          <p class="small muted">Low {fmtShortDate(st.low.date)}, high {fmtShortDate(st.high.date)}</p>
+        </div>
+      </section>
+    ) : (
+      <p class="pending mkt-full">This series has not been retrieved yet. CEII shows no figure it has not fetched from source; it appears automatically once the publisher responds.</p>
+    )}
+
+    <section class="mkt-chart" aria-labelledby="ch-h">
+      <h2 id="ch-h" class="h-2">{monthlyData ? 'Monthly average price' : 'Daily spot price'}</h2>
+      {pts.length > 1 && <LineChart title={`${def.title}, ${def.unit}`} series={series} decimals={def.decimals} zero={false} xFormat="day" height={360} />}
+      <SourceNote snap={snap} showCaveat />
+      <p class="dl">
+        <a class="btn btn-ghost" href={`/prices/${def.slug}.csv`} download>Download CSV</a>
+        <a class="btn btn-ghost" href="/terminal">Open in the Energy Terminal <Arrow /></a>
+      </p>
+    </section>
+
+    {st && (
+      <aside class="mkt-side" aria-labelledby="chg-h">
+        <h2 id="chg-h" class="h-3">Performance</h2>
+        <table class="data compact">
+          <thead><tr><th scope="col">Period</th><th scope="col" class="r">Change</th><th scope="col" class="r">%</th></tr></thead>
+          <tbody>
+            {st.horizons.map((h) => <tr><th scope="row">{h.label}</th><td class="r num">{signed(h.change)}</td><td class:list={['r num', h.pct > 0 ? 'up' : h.pct < 0 ? 'down' : '']}>{signed(h.pct, 1)}%</td></tr>)}
+            {st.ytd && <tr><th scope="row">Year to date</th><td class="r num">{signed(st.ytd.change)}</td><td class:list={['r num', st.ytd.pct > 0 ? 'up' : st.ytd.pct < 0 ? 'down' : '']}>{signed(st.ytd.pct, 1)}%</td></tr>}
+          </tbody>
+        </table>
+        {conversions.length > 0 && (
+          <>
+            <h3 class="h-4">Converted</h3>
+            <ul class="conv" role="list">{conversions.map((c) => <li><span>{c.label}</span><b class="num">{c.value}</b></li>)}</ul>
+            <p class="xsmall muted">At the day’s reference exchange rate. A conversion of an international benchmark, not a Nigerian retail or depot price.</p>
+          </>
+        )}
+      </aside>
+    )}
+
+    <section class="mkt-text" aria-labelledby="why-h">
+      <h2 id="why-h" class="h-2">Why it matters for Nigeria and Africa</h2>
+      <p>{def.matters}</p>
+      {st && yearMove && <p>Over the past year the price has {yearMove.change >= 0 ? 'risen' : 'fallen'} by {fmtNumber(Math.abs(yearMove.pct), 1)}%, from {n(yearMove.from.value)} on {fmtShortDate(yearMove.from.date)} to {n(st.last.value)} {def.unit.replace('US$ per', 'US dollars per')}. Its 52-week high was {n(st.high.value)} on {fmtShortDate(st.high.date)}.</p>}
+    </section>
+
+    {st && (
+      <section class="mkt-table" aria-labelledby="avg-h">
+        <h2 id="avg-h" class="h-3">{monthlyData ? 'Annual averages' : 'Monthly averages'}</h2>
+        <div class="table-wrap">
+          <table class="data compact">
+            {monthlyData ? (
+              <>
+                <thead><tr><th scope="col">Year</th><th scope="col" class="r">Average</th><th scope="col" class="r">Low</th><th scope="col" class="r">High</th><th scope="col" class="r">Months</th></tr></thead>
+                <tbody>{st.yearly.map((y) => <tr><th scope="row">{y.year}</th><td class="r num">{n(y.avg)}</td><td class="r num">{n(y.min)}</td><td class="r num">{n(y.max)}</td><td class="r">{y.n}</td></tr>)}</tbody>
+              </>
+            ) : (
+              <>
+                <thead><tr><th scope="col">Month</th><th scope="col" class="r">Average</th><th scope="col" class="r">Trading days</th></tr></thead>
+                <tbody>{st.monthly.slice(0, 13).map((m) => <tr><th scope="row">{new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</th><td class="r num">{n(m.avg)}</td><td class="r">{m.n}</td></tr>)}</tbody>
+              </>
+            )}
+          </table>
+        </div>
+      </section>
+    )}
+
+    <nav class="mkt-side" aria-labelledby="rel-h">
+      <h2 id="rel-h" class="h-3">Related prices</h2>
+      <ul class="links" role="list">{related.map((p) => <li><a class="sweep" href={`/prices/${p.slug}`}>{p.title}</a></li>)}</ul>
+      <h3 class="h-4">Other benchmarks</h3>
+      <ul class="links" role="list">{others.map((p) => <li><a class="sweep" href={`/prices/${p.slug}`}>{p.title}</a></li>)}</ul>
+    </nav>
+
+    {stories.length > 0 && (
+      <section class="mkt-full" aria-labelledby="news-h">
+        <h2 id="news-h" class="h-3">In the news</h2>
+        <ul class="stories" role="list">
+          {stories.map((s) => <li><a href={`/news/${newsSlug(s)}`}>{s.title}</a><span class="muted xsmall">{s.source}, {fmtShortDate(s.publishedAt.slice(0, 10))}</span></li>)}
+        </ul>
+      </section>
+    )}
+  </div>
+</Base>

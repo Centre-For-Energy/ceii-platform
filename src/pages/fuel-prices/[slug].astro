@@ -1,0 +1,142 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import { getFx, getRetailFuel } from '@/lib/data'
+import { readHistory } from '@/lib/data/engine'
+import { LITRES_PER_GALLON, currencyName, fuelCountry } from '@/lib/markets'
+import { countryByIso } from '@/lib/countries'
+import { fmtShortDate, fmtNumber } from '@/lib/format'
+import { SITE } from '@/lib/seo'
+
+const [fuel, fx, log] = await Promise.all([getRetailFuel(), getFx(), readHistory('retailfuel').catch(() => [])])
+const usd = fx.data?.usd ?? {}
+const eurToUsd = usd.EUR ? 1 / usd.EUR : null
+const europe = (fuel.data?.europe ?? []).map((r) => ({ ...r, c: fuelCountry(r.country) }))
+const slug = Astro.params.slug ?? ''
+const isUS = slug === 'united-states'
+const row = europe.find((r) => r.c.slug === slug)
+if (!row && !(isUS && fuel.data?.usa.length)) return Astro.rewrite('/404')
+
+const asOf = fuel.fetchedAt ? fmtShortDate(fuel.fetchedAt.slice(0, 10)) : null
+const ngn = usd.NGN ?? null
+const avg = (v: (number | null)[]) => { const x = v.filter((n): n is number => n != null); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : null }
+
+// Europe: EUR per litre. United States: US$ per gallon (state averages).
+const name = isUS ? 'United States' : row!.c.name
+const iso3 = isUS ? 'USA' : row!.c.iso3
+const country = iso3 ? countryByIso(iso3) : undefined
+const local = isUS ? 'USD' : row!.c.currencies[0] ?? 'EUR'
+const petrolEur = isUS ? null : row!.gasoline
+const dieselEur = isUS ? null : row!.diesel
+const usPetrol = isUS ? avg(fuel.data!.usa.map((s) => s.regular)) : null
+const usDiesel = isUS ? avg(fuel.data!.usa.map((s) => s.diesel)) : null
+// Everything to US$ per litre for comparison.
+const perLitreUsd = (eur: number | null) => (eur != null && eurToUsd ? eur * eurToUsd : null)
+const petrolUsdL = isUS ? (usPetrol != null ? usPetrol / LITRES_PER_GALLON : null) : perLitreUsd(petrolEur)
+const dieselUsdL = isUS ? (usDiesel != null ? usDiesel / LITRES_PER_GALLON : null) : perLitreUsd(dieselEur)
+const inLocal = (usdL: number | null) => (usdL != null && usd[local] ? usdL * usd[local]! : null)
+
+const ranked = [...europe].filter((r) => r.gasoline != null).sort((a, b) => a.gasoline! - b.gasoline!)
+const rank = row ? ranked.findIndex((r) => r.c.slug === slug) + 1 : 0
+const euAvgPetrol = avg(europe.map((r) => r.gasoline)), euAvgDiesel = avg(europe.map((r) => r.diesel))
+const prevPoint = log.length > 1 ? log.at(-2) : null
+const prevPetrol = prevPoint?.v[`${isUS ? 'US:' : ''}${isUS ? '' : row!.country}|gasoline`] ?? null
+const tank = 50
+const dearest = ranked.at(-1)?.gasoline ?? 1
+const barWidth = (v: number | null) => `width:${((v ?? 0) / dearest) * 100}%`
+
+const fmtL = (v: number | null, d = 2) => (v == null ? '–' : fmtNumber(v, d))
+const title = `Petrol and diesel prices in ${name} today`
+const desc = isUS
+  ? `Average US petrol (regular) ${usPetrol ? `$${fmtNumber(usPetrol, 2)} per gallon` : ''} and diesel ${usDiesel ? `$${fmtNumber(usDiesel, 2)} per gallon` : ''}, with prices for all ${fuel.data!.usa.length} states, per-litre and naira conversions.`
+  : `Petrol ${petrolEur ? `€${fmtNumber(petrolEur, 3)}` : ''} and diesel ${dieselEur ? `€${fmtNumber(dieselEur, 3)}` : ''} per litre in ${name}${asOf ? ` (${asOf})` : ''}, in ${currencyName(local)}, US dollars and naira, compared with ${europe.length} European countries.`
+---
+<Base
+  image="/og/intelligence.jpg"
+  title={title}
+  description={desc}
+  crumbs={[{ name: 'Fuel prices', href: '/fuel-prices' }, { name, href: `/fuel-prices/${slug}` }]}
+  maxAge={3600}
+  schema={[{ '@type': 'Dataset', name: `Retail fuel prices, ${name}`, description: desc, url: `${SITE}/fuel-prices/${slug}`, isAccessibleForFree: true, publisher: { '@id': `${SITE}/#organization` }, spatialCoverage: { '@type': 'Country', name }, variableMeasured: isUS ? 'US$ per gallon' : 'EUR per litre' }]}
+>
+  <PageHead title={`Fuel prices in ${name}`} lede={isUS ? 'Average pump prices for regular petrol (gasoline) and diesel across the United States, by state.' : `Average pump prices for petrol and diesel in ${name}, converted into ${local === 'EUR' ? 'US dollars' : `${currencyName(local)}, US dollars`} and naira, and compared with the rest of Europe.`} crumbs={[{ href: '/fuel-prices', label: 'Fuel prices' }]} />
+
+  <div class="wrap mkt">
+    <section class="mkt-stats" aria-label="Latest prices">
+      <div class="stat">
+        <p class="label small">Petrol{asOf ? `, ${asOf}` : ''}</p>
+        <p class="big num">{isUS ? `$${fmtL(usPetrol)}` : `€${fmtL(petrolEur, 3)}`}</p>
+        <p class="small muted">{isUS ? 'per US gallon, national average of states' : 'per litre'}{prevPetrol != null && petrolEur != null && prevPetrol !== petrolEur ? `, ${petrolEur > prevPetrol ? 'up' : 'down'} from €${fmtNumber(prevPetrol, 3)}` : ''}</p>
+      </div>
+      <div class="stat">
+        <p class="label small">Diesel</p>
+        <p class="big num">{isUS ? `$${fmtL(usDiesel)}` : `€${fmtL(dieselEur, 3)}`}</p>
+        <p class="small muted">{isUS ? 'per US gallon' : 'per litre'}</p>
+      </div>
+      <div class="stat">
+        <p class="label small">{isUS ? 'States covered' : 'Petrol price rank in Europe'}</p>
+        <p class="big num">{isUS ? fuel.data!.usa.length : rank ? `${rank} of ${ranked.length}` : '–'}</p>
+        <p class="small muted">{isUS ? 'plus the District of Columbia where reported' : '1 is the cheapest'}</p>
+      </div>
+    </section>
+
+    <section class="mkt-chart" aria-labelledby="conv-h">
+      <h2 id="conv-h" class="h-2">In other currencies</h2>
+      <div class="table-wrap">
+        <table class="data compact">
+          <thead><tr><th scope="col">Per litre</th><th scope="col" class="r">Petrol</th><th scope="col" class="r">Diesel</th></tr></thead>
+          <tbody>
+            {local !== 'USD' && local !== 'EUR' && <tr><th scope="row">{currencyName(local)} ({local})</th><td class="r num">{fmtL(inLocal(petrolUsdL))}</td><td class="r num">{fmtL(inLocal(dieselUsdL))}</td></tr>}
+            {!isUS && <tr><th scope="row">Euro (EUR)</th><td class="r num">{fmtL(petrolEur, 3)}</td><td class="r num">{fmtL(dieselEur, 3)}</td></tr>}
+            <tr><th scope="row">US dollar (USD)</th><td class="r num">{fmtL(petrolUsdL, 3)}</td><td class="r num">{fmtL(dieselUsdL, 3)}</td></tr>
+            {ngn && <tr><th scope="row">Nigerian naira (NGN)</th><td class="r num">{fmtL(petrolUsdL != null ? petrolUsdL * ngn : null, 0)}</td><td class="r num">{fmtL(dieselUsdL != null ? dieselUsdL * ngn : null, 0)}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {petrolUsdL != null && <p>Filling a {tank}-litre tank with petrol costs about {local !== 'USD' && usd[local] ? `${fmtNumber(petrolUsdL * usd[local]! * tank, 0)} ${local}, or ` : ''}US${fmtNumber(petrolUsdL * tank, 0)}{ngn ? `, roughly ₦${fmtNumber(petrolUsdL * tank * ngn, 0)} at today’s reference rate` : ''}.</p>}
+      {!isUS && euAvgPetrol != null && petrolEur != null && <p>That is {petrolEur > euAvgPetrol ? `${fmtNumber(((petrolEur - euAvgPetrol) / euAvgPetrol) * 100, 0)}% above` : petrolEur < euAvgPetrol ? `${fmtNumber(((euAvgPetrol - petrolEur) / euAvgPetrol) * 100, 0)}% below` : 'level with'} the average of {europe.length} European countries (€{fmtNumber(euAvgPetrol, 3)} for petrol{euAvgDiesel ? `, €${fmtNumber(euAvgDiesel, 3)} for diesel` : ''}).</p>}
+      <SourceNote snap={fuel} showCaveat />
+      <p class="xsmall muted">Conversions use the day’s mid-market reference rates. Pump prices include each country’s fuel taxes, which explain most of the difference between countries.</p>
+    </section>
+
+    <aside class="mkt-side" aria-labelledby="ctx-h">
+      <h2 id="ctx-h" class="h-3">Context</h2>
+      <ul class="links" role="list">
+        {country && <li><a class="sweep" href={`/countries/${country.slug}`}>{name} energy profile</a></li>}
+        <li><a class="sweep" href="/prices/brent-crude-oil">Brent crude oil price</a></li>
+        <li><a class="sweep" href="/prices/gasoline">Wholesale petrol price</a></li>
+        <li><a class="sweep" href="/prices/diesel">Wholesale diesel price</a></li>
+        <li><a class="sweep" href="/fuel-prices">Fuel prices in every country covered</a></li>
+      </ul>
+      {!isUS && (
+        <>
+          <h3 class="h-4">Cheapest petrol in Europe</h3>
+          <ol class="bars" role="list">
+            {ranked.slice(0, 5).map((r, i) => <li class:list={{ me: r.c.slug === slug }} style={`--i:${i}`}><a href={`/fuel-prices/${r.c.slug}`}>{r.c.name}</a><span class="track"><i style={barWidth(r.gasoline)}></i></span><span class="num small">€{fmtNumber(r.gasoline ?? 0, 2)}</span></li>)}
+          </ol>
+          <h3 class="h-4">Most expensive</h3>
+          <ol class="bars" role="list">
+            {ranked.slice(-5).reverse().map((r, i) => <li class:list={{ me: r.c.slug === slug }} style={`--i:${i}`}><a href={`/fuel-prices/${r.c.slug}`}>{r.c.name}</a><span class="track"><i style={barWidth(r.gasoline)}></i></span><span class="num small">€{fmtNumber(r.gasoline ?? 0, 2)}</span></li>)}
+          </ol>
+        </>
+      )}
+    </aside>
+
+    {isUS && (
+      <section class="mkt-full" aria-labelledby="st-h">
+        <h2 id="st-h" class="h-2">By state</h2>
+        <div class="table-wrap ranking">
+          <table class="data compact">
+            <thead><tr><th scope="col">State</th><th scope="col" class="r">Regular, $/gal</th><th scope="col" class="r">Diesel, $/gal</th><th scope="col" class="r">Regular, $/litre</th>{ngn && <th scope="col" class="r">Regular, ₦/litre</th>}</tr></thead>
+            <tbody>
+              {[...fuel.data!.usa].sort((a, b) => (a.regular ?? 99) - (b.regular ?? 99)).map((s) => (
+                <tr><th scope="row">{s.state}</th><td class="r num">{fmtL(s.regular)}</td><td class="r num">{fmtL(s.diesel)}</td><td class="r num">{s.regular != null ? fmtNumber(s.regular / LITRES_PER_GALLON, 3) : '–'}</td>{ngn && <td class="r num">{s.regular != null ? fmtNumber((s.regular / LITRES_PER_GALLON) * ngn, 0) : '–'}</td>}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+  </div>
+</Base>

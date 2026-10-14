@@ -1,0 +1,17 @@
+---
+/** One quiet provenance line. Licences live on /legal/credits. */
+import type { Snapshot } from '@/lib/data'
+import { fmtDate } from '@/lib/format'
+interface Props { snap: Snapshot<unknown>; showCaveat?: boolean }
+const { snap, showCaveat = false } = Astro.props
+const { meta } = snap
+---
+<p class="source-note">
+  Source: {meta.publisher}{snap.fetchedAt && <>, updated {fmtDate(snap.fetchedAt)}</>}{snap.status === 'not-configured' && <>, not yet connected</>}.
+  {showCaveat && meta.caveat && <span class="caveat">{meta.caveat}</span>}
+</p>
+<style>
+  .source-note { font-size: var(--t-xs); color: var(--muted); max-width: 80ch; }
+  :global(.on-field) .source-note { color: var(--on-field-muted); }
+  .caveat { display: block; margin-top: 0.25rem; }
+</style>

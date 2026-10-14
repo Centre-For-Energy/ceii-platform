@@ -1,0 +1,61 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Spark from '@/components/Spark.astro'
+import { getCrude, getFred } from '@/lib/data'
+import { PRICES, priceStats } from '@/lib/markets'
+import { fmtShortDate, fmtNumber } from '@/lib/format'
+
+const [crude, fred] = await Promise.all([getCrude(), getFred()])
+const rows = PRICES.map((p) => {
+  const pts = (p.source === 'eia' ? crude.data?.series.find((s) => s.id === p.id)?.points : fred.data?.find((c) => c.id === p.id)?.points) ?? []
+  return { p, pts, st: priceStats(pts) }
+})
+const groups = [...new Set(PRICES.map((p) => p.group))]
+const id = (g: string) => g.toLowerCase().replace(/\s+/g, '-')
+---
+<Base
+  image="/og/intelligence.jpg"
+  title="Energy and commodity prices today"
+  description="Today’s Brent and WTI crude oil, natural gas, LNG, diesel, petrol, jet fuel, coal, uranium and transition-metal prices, with charts, history and what they mean for Nigeria and Africa."
+  crumbs={[{ name: 'Prices', href: '/prices' }]}
+  maxAge={300}
+>
+  <PageHead title="Energy and commodity prices" lede="Seventeen benchmarks that set the price of energy and the materials of the energy transition, from Brent crude to copper. Daily prices come from the U.S. Energy Information Administration; monthly averages from the International Monetary Fund." crumbs={[{ href: '/terminal', label: 'Terminal' }]} />
+  <div class="wrap mkt-index">
+    {groups.map((g) => (
+      <section id={id(g)} aria-labelledby={`${id(g)}-h`}>
+        <h2 id={`${id(g)}-h`} class="h-2">{g}</h2>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th scope="col">Benchmark</th><th scope="col" class="r">Latest</th><th scope="col">Unit</th><th scope="col" class="r">1 year</th><th scope="col" class="sp">Trend</th><th scope="col">As of</th></tr></thead>
+            <tbody>
+              {rows.filter((r) => r.p.group === g).map(({ p, pts, st }) => {
+                const y = st?.horizons.find((h) => h.label === '1 year')
+                return (
+                  <tr>
+                    <th scope="row"><a href={`/prices/${p.slug}`}>{p.title}</a></th>
+                    <td class="r num"><b>{st ? fmtNumber(st.last.value, p.decimals) : '–'}</b></td>
+                    <td class="small muted">{p.unit}</td>
+                    <td class:list={['r num', y && (y.pct > 0 ? 'up' : 'down')]}>{y ? `${y.pct > 0 ? '+' : '−'}${fmtNumber(Math.abs(y.pct), 1)}%` : '–'}</td>
+                    <td class="sp">{pts.length > 2 && <Spark points={pts.slice(-260).map((x, i) => ({ x: i, y: x.value }))} label={`${p.title}, recent trend`} zero={false} />}</td>
+                    <td class="small muted">{st ? fmtShortDate(st.last.date) : ''}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+    <p class="small muted">Spot prices are daily closing assessments; IMF prices are monthly averages published a few weeks after the month ends. More: <a href="/electricity-prices">electricity prices in Europe</a>, <a href="/exchange-rates">exchange rates</a>, <a href="/fuel-prices">pump prices by country</a>, <a href="/rankings">world energy rankings</a>.</p>
+  </div>
+</Base>
+<style>
+  .mkt-index { display: grid; gap: 3rem; padding-block: 2.5rem 5rem; }
+  .mkt-index section { display: grid; gap: 1rem; }
+  .mkt-index th a { color: var(--ink); font-weight: 650; }
+  .sp { width: 8rem; }
+  .sp :global(.spark) { height: 1.6rem; }
+  @media (max-width: 40rem) { .sp { display: none; } }
+</style>

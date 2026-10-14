@@ -1,0 +1,7 @@
+---
+import ContentPage from '@/components/ContentPage.astro'
+import { getPublished } from '@/lib/cms/content'
+const item = getPublished('post', Astro.params.slug ?? '')
+if (!item) return Astro.rewrite('/404')
+---
+<ContentPage item={item} />

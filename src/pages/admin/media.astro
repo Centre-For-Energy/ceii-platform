@@ -1,0 +1,41 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { listMedia, saveUpload } from '@/lib/cms/media'
+import { sameOrigin } from '@/lib/cms/auth'
+let msg = '', err = ''
+if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
+  const f = await Astro.request.formData()
+  const files = f.getAll('files').filter((x): x is File => x instanceof File && x.size > 0)
+  try { for (const file of files) await saveUpload(file); msg = `Uploaded ${files.length} file${files.length === 1 ? '' : 's'}.` } catch (e) { err = e instanceof Error ? e.message : 'Upload failed.' }
+}
+const media = listMedia()
+const kb = (b: number) => (b > 1 << 20 ? `${(b / (1 << 20)).toFixed(1)} MB` : `${Math.round(b / 1024)} KB`)
+---
+<Admin title="Media" active="media">
+  <div class="a-head"><h1>Media library</h1></div>
+  {msg && <p class="flash ok">{msg}</p>}{err && <p class="flash err">{err}</p>}
+  <form method="post" enctype="multipart/form-data" class="card form up">
+    <label>Upload images or PDFs <span class="hint">JPEG, PNG, WebP up to 10 MB; PDF up to 40 MB. Copy a file’s link to use it in an article body.</span>
+      <input type="file" name="files" multiple accept="image/jpeg,image/png,image/webp,application/pdf" required /></label>
+    <button class="btn btn-orange" type="submit">Upload</button>
+  </form>
+  <div class="gallery">
+    {media.map((m) => (
+      <figure class="card">
+        {m.mime.startsWith('image/') ? <img src={`/media/${m.stored}`} alt="" loading="lazy" /> : <div class="pdf">PDF</div>}
+        <figcaption><b title={m.name}>{m.name}</b><span class="muted small">{kb(m.bytes)}</span>
+          <input readonly value={`/media/${m.stored}`} data-copy aria-label="File link" /></figcaption>
+      </figure>
+    ))}
+  </div>
+</Admin>
+<style>
+  .up { margin-bottom: 1.5rem; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; }
+  .gallery figure { margin: 0; padding: 0.6rem; display: grid; gap: 0.5rem; }
+  .gallery img, .pdf { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--mist); }
+  .pdf { display: grid; place-items: center; font-weight: 800; color: #b42318; font-size: 1.4rem; }
+  figcaption { display: grid; gap: 0.2rem; font-size: var(--t-sm); }
+  figcaption b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  figcaption input { font-size: var(--t-xs); padding: 0.3rem 0.4rem; border: 1px solid var(--line); border-radius: 4px; }
+</style>

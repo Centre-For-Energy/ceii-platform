@@ -1,0 +1,55 @@
+---
+import type { NewsItem } from '@/lib/data/sources'
+import { storyImage, TOPIC_LABEL, newsSlug, primaryTopic } from '@/lib/data/newsroom'
+import { fmtAgo, fmtDateTime } from '@/lib/format'
+import { deskForLink } from '@/lib/desk'
+
+interface Props { item: NewsItem; size?: 'lead' | 'card' | 'row'; eager?: boolean; level?: 'h2' | 'h3'; /** Overrides the story's own photo (see distinctImages). */ image?: string }
+const { item, size = 'card', eager = false, level = 'h3' } = Astro.props
+const H = level
+const topic = primaryTopic(item)
+const img = Astro.props.image ?? storyImage(item)
+const w = size === 'lead' ? 1600 : 960
+/** Stories the CEII Desk has written up carry our headline and standfirst. */
+const desk = deskForLink(item.link)
+---
+<article class:list={['nc', size]} data-topics={[...item.topics, ...(desk ? ['desk'] : [])].join(' ')}>
+  <a href={`/news/${newsSlug(item)}`} class="nc-link">
+    {size !== 'row' && (
+      <div class="nc-img zoom">
+        <picture>
+          <source type="image/webp" srcset={`/images/${img}-960.webp 960w, /images/${img}-1600.webp 1600w`} sizes={size === 'lead' ? '(min-width: 64rem) 60vw, 100vw' : '(min-width: 64rem) 30vw, 100vw'} />
+          <img src={`/images/${img}-${w}.jpg`} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" width="960" height="600" />
+        </picture>
+        {topic !== 'default' && <span class="nc-topic">{TOPIC_LABEL[topic]}</span>}
+      </div>
+    )}
+    <div class="nc-body">
+      <p class="nc-meta">
+        {item.kind === 'official' && <span class="tag tag-official">Official</span>}
+        {desk ? <span class="tag tag-desk">CEII Desk</span> : <span>{item.source}</span>}
+        <time datetime={item.publishedAt} title={fmtDateTime(item.publishedAt)} data-ago>{fmtAgo(item.publishedAt)}</time>
+      </p>
+      <H class="nc-title">{desk?.title ?? item.title}</H>
+      {size !== 'row' && (desk?.standfirst ?? item.excerpt) && <p class="nc-ex">{desk?.standfirst ?? item.excerpt}</p>}
+    </div>
+  </a>
+</article>
+<style>
+  .nc-link { display: grid; gap: 1rem; text-decoration: none; color: var(--ink); height: 100%; }
+  .nc-img { position: relative; aspect-ratio: 16 / 10; border-radius: var(--radius-m); background: var(--field); }
+  .nc-img picture { display: contents; }
+  .nc-img img { width: 100%; height: 100%; object-fit: cover; }
+  .nc-topic { position: absolute; left: 0.75rem; top: 0.75rem; background: var(--paper); color: var(--green); font-size: var(--t-xs); font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 999px; }
+  .nc-body { display: grid; gap: 0.5rem; align-content: start; }
+  .nc-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; font-size: var(--t-xs); color: var(--muted); }
+  .nc-meta span:not(.tag) { font-weight: 650; color: var(--ink); }
+  .nc-title { font-size: var(--t-lg); line-height: 1.25; letter-spacing: -0.015em; transition: color var(--fast); }
+  .nc-link:hover .nc-title { color: var(--green); }
+  .nc-ex { color: var(--muted); font-size: var(--t-sm); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .lead .nc-img { aspect-ratio: 16 / 9; }
+  .lead .nc-title { font-size: var(--t-2xl); line-height: 1.08; letter-spacing: -0.03em; }
+  .lead .nc-ex { font-size: var(--t-md); -webkit-line-clamp: 4; }
+  .row .nc-link { padding-block: 1rem; border-bottom: 1px solid var(--line); }
+  .row .nc-title { font-size: var(--t-md); }
+</style>

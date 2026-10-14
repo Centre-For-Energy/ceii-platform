@@ -1,0 +1,52 @@
+---
+import Base from '@/layouts/Base.astro'
+import Arrow from '@/components/Arrow.astro'
+const status = Astro.url.searchParams.get('status')
+const MSG: Record<string, [string, string]> = {
+  confirmed: ['You’re subscribed', 'Welcome to the CEII Energy Brief. Your first issue arrives on Monday.'],
+  unsubscribed: ['You’ve been unsubscribed', 'You won’t receive the CEII Energy Brief any more. You can subscribe again at any time.'],
+  'invalid-link': ['That link has expired', 'The link is no longer valid. Subscribe again from the form below.'],
+  pending: ['Check your inbox', 'We’ve sent a confirmation link. Click it to start receiving the Brief.'],
+  queued: ['You’re on the list', 'Your subscription is recorded. You’ll receive a confirmation email shortly.'],
+  already: ['You’re already subscribed', 'This address already receives the CEII Energy Brief.'],
+  invalid: ['Check the address', 'That email address doesn’t look right.'],
+  error: ['Something went wrong', 'Please try again in a moment.'],
+}
+const m = status ? MSG[status] : null
+---
+<Base title="The CEII Energy Brief" description="Subscribe to the CEII Energy Brief: the week’s most important energy stories, data and analysis from around the world, every Monday." noindex={!!status}>
+  <section class="nl on-field">
+    <div class="wrap nl-in">
+      <img src="/brand/ceii-globe-240.webp" alt="" width="80" height="80" data-reveal="scale" />
+      <h1 class="h-1" data-reveal>{m ? m[0] : 'The CEII Energy Brief'}</h1>
+      <p class="lede" data-reveal>{m ? m[1] : 'The week’s most important energy stories, data and analysis from around the world, in one email every Monday.'}</p>
+      <form method="post" action="/api/newsletter/subscribe" data-reveal data-guard>
+        <label class="sr-only" for="nl-page-email">Email address</label>
+        <input id="nl-page-email" type="email" name="email" required placeholder="Your email address" autocomplete="email" />
+        <input type="hidden" name="source" value="newsletter-page" />
+        <button class="btn btn-orange" type="submit">Subscribe <Arrow /></button>
+      </form>
+      <ul class="what" role="list" data-stagger>
+        <li data-reveal><b>Top stories</b><span>The week’s defining energy news, with CEII context.</span></li>
+        <li data-reveal><b>Key numbers</b><span>Access, renewables and the currencies that move energy.</span></li>
+        <li data-reveal><b>One click to leave</b><span>Unsubscribe from any issue. We never share your address.</span></li>
+      </ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .nl { padding-block: clamp(4rem, 3rem + 6vw, 8rem); background: radial-gradient(120% 80% at 50% 0%, #034232 0%, var(--field) 60%); min-height: 70vh; }
+  .nl-in { display: grid; gap: 1.25rem; justify-items: center; text-align: center; max-width: 44rem; }
+  .nl h1 { color: #fff; }
+  .nl .lede { color: var(--on-field); }
+  form { display: flex; gap: 0.6rem; width: 100%; max-width: 32rem; flex-wrap: wrap; justify-content: center; }
+  input { flex: 1 1 16rem; min-height: 3.25rem; padding: 0 1.2rem; border-radius: 999px; border: 1px solid var(--field-line); background: rgb(255 255 255 / 0.08); color: #fff; font-size: var(--t-md); }
+  input::placeholder { color: var(--on-field-muted); }
+  input:focus { outline: none; border-color: var(--orange); }
+  form .btn { border-radius: 999px; min-height: 3.25rem; }
+  .what { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2rem; text-align: left; }
+  .what li { display: grid; gap: 0.3rem; border-top: 2px solid var(--orange); padding-top: 0.9rem; }
+  .what b { color: #fff; }
+  .what span { color: var(--on-field-muted); font-size: var(--t-sm); }
+  @media (max-width: 40rem) { .what { grid-template-columns: 1fr; } }
+</style>

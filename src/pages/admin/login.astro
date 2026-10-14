@@ -1,0 +1,70 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { login, sameOrigin, userCount } from '@/lib/cms/auth'
+import { clientIp } from '@/lib/geoip'
+
+if (userCount() === 0) return Astro.redirect('/admin/setup')
+if (Astro.locals.user) return Astro.redirect('/admin')
+let error = ''
+const next = Astro.url.searchParams.get('next')
+const created = Astro.url.searchParams.has('created')
+const safeNext = next && /^\/admin(\/[\w\-/]*)?$/.test(next) ? next : '/admin'
+if (Astro.request.method === 'POST') {
+  if (!sameOrigin(Astro.request)) error = 'Your session could not be verified. Reload the page and try again.'
+  else {
+    const f = await Astro.request.formData()
+    const r = login(String(f.get('email') ?? ''), String(f.get('password') ?? ''), clientIp(Astro.request, Astro.clientAddress), Astro.cookies, Astro.url.protocol === 'https:' || Astro.request.headers.get('x-forwarded-proto') === 'https')
+    if (r === 'locked') error = 'Too many attempts. Wait 15 minutes and try again.'
+    else if (!r) error = 'That email and password don’t match an account.'
+    else return Astro.redirect(safeNext)
+  }
+}
+---
+<Admin title="Sign in">
+  <form method="post" class="login card form">
+    <img src="/brand/ceii-seal-192.webp" alt="CEII" width="64" height="64" />
+    <h1 class="h-2">Sign in to CEII Admin</h1>
+    {created && <p class="flash ok" role="status">Your account is ready. Sign in, then add a passkey under “Your account”.</p>}
+    {error && <p class="flash err" role="alert">{error}</p>}
+    <button type="button" class="btn passkey" data-passkey hidden>Sign in with a passkey</button>
+    <p class="flash err" role="alert" data-pk-error hidden></p>
+    <p class="or" data-passkey-or hidden><span>or with your password</span></p>
+    <label>Email <input type="email" name="email" required autocomplete="username" autofocus /></label>
+    <label>Password <input type="password" name="password" required autocomplete="current-password" /></label>
+    <button class="btn btn-orange" type="submit">Sign in</button>
+  </form>
+</Admin>
+<script>
+  import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser'
+  const btn = document.querySelector<HTMLButtonElement>('[data-passkey]')!
+  const err = document.querySelector<HTMLElement>('[data-pk-error]')!
+  if (browserSupportsWebAuthn()) {
+    btn.hidden = false
+    document.querySelector<HTMLElement>('[data-passkey-or]')!.hidden = false
+    btn.addEventListener('click', async () => {
+      err.hidden = true
+      btn.disabled = true
+      try {
+        const optionsJSON = await (await fetch('/admin/passkey/login-options', { method: 'POST' })).json()
+        const response = await startAuthentication({ optionsJSON })
+        const r = await (await fetch('/admin/passkey/login-verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(response) })).json()
+        if (!r.ok) throw new Error(r.error)
+        const next = new URLSearchParams(location.search).get('next')
+        location.href = next && /^\/admin(\/[\w\-/]*)?$/.test(next) ? next : '/admin'
+      } catch (e) {
+        const m = (e as Error).name === 'NotAllowedError' ? 'Passkey sign-in was cancelled.' : (e as Error).message || 'Passkey sign-in failed.'
+        err.textContent = m
+        err.hidden = false
+      } finally { btn.disabled = false }
+    })
+  }
+</script>
+<style>
+  .passkey { justify-content: center; background: var(--field); color: #fff; }
+  .or { display: flex; align-items: center; gap: 0.75rem; color: var(--muted); font-size: var(--t-xs); }
+  .or::before, .or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+  .flash.ok { background: #e6f4ec; color: #12573a; }
+  .login { width: min(24rem, 100%); justify-items: stretch; }
+  .login img { justify-self: center; }
+  .login h1 { text-align: center; }
+</style>

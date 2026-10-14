@@ -1,0 +1,48 @@
+{
+  "name": "ceii-platform",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Centre for Energy Investment and Innovation — institutional website and energy-intelligence platform",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "start": "node ./dist/server/entry.mjs",
+    "check": "astro check",
+    "test": "vitest run",
+    "geo": "node scripts/build-geo.mjs",
+    "images": "node scripts/fetch-images.mjs",
+    "seed": "node scripts/seed.mjs",
+    "deploy": "bash deploy/deploy.sh",
+    "rollback": "bash deploy/rollback.sh",
+    "bootstrap": "bash deploy/bootstrap.sh",
+    "qa": "node scripts/qa.mjs",
+    "og": "python3 scripts/og.py",
+    "world": "node scripts/build-world.mjs",
+    "geoip": "node scripts/fetch-geoip.mjs",
+    "backup": "bash deploy/backup.sh",
+    "backup:full": "bash deploy/backup.sh --mirror"
+  },
+  "dependencies": {
+    "@astrojs/node": "^9.5.5",
+    "@fontsource-variable/public-sans": "^5.3.0",
+    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/server": "^13.3.3",
+    "astro": "^5.18.2",
+    "fast-xml-parser": "^5.11.2",
+    "marked": "^18.1.1",
+    "mmdb-lib": "^2.2.1",
+    "nodemailer": "^10.1.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@types/nodemailer": "^8.0.2",
+    "d3-geo": "^3.1.1",
+    "puppeteer-core": "^25.13.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.4"
+  }
+}

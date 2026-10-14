@@ -1,0 +1,371 @@
+---
+import Base from '@/layouts/Base.astro'
+import WorldMap from '@/components/WorldMap.astro'
+import MixBar from '@/components/MixBar.astro'
+import LineChart from '@/components/LineChart.astro'
+import NewsCard from '@/components/NewsCard.astro'
+import Arrow from '@/components/Arrow.astro'
+import { getEmber, getFx, getIndicators, getIntl, getNews, getRetailFuel } from '@/lib/data'
+import { countryEnergy } from '@/lib/data/intl'
+import { FX_PAIRS, RANKINGS, fuelCountry, rankRows } from '@/lib/markets'
+import { ZONES } from '@/lib/data/entsoe'
+import { read } from '@/lib/data/engine'
+import { solarAt } from '@/lib/data/sources'
+import { INDICATORS, THEMES, type Theme } from '@/lib/data/indicators'
+import { chartSeries, latest } from '@/lib/data/series'
+import { COUNTRIES, GPPD_FUEL_COLOR, countriesIn, countryBySlug, countryHref } from '@/lib/countries'
+import { fmtCompact, fmtDay, fmtNumber } from '@/lib/format'
+import { SITE, ids } from '@/lib/seo'
+
+const c = countryBySlug(Astro.params.slug ?? '')
+if (!c) return Astro.rewrite('/404')
+
+const [wb, fx, news, intl, ember, fuel] = await Promise.all([getIndicators(), getFx(), getNews(), getIntl(), getEmber(), getRetailFuel()])
+const solar = c.lat != null && c.lon != null && c.capital ? await read(solarAt(c.iso3, c.capital, c.lat, c.lon)) : null
+const data = wb.data
+const L = (code: string, iso = c.iso3) => latest(data?.[code], iso)
+const show = (v: number, def: (typeof INDICATORS)[number]) => (Math.abs(v) >= 1e6 ? fmtCompact(v) : `${fmtNumber(v, def.decimals)}${def.suffix}`)
+
+const KEY = ['electricity-access', 'renewable-electricity-share', 'co2-per-capita', 'power-consumption-per-capita', 'clean-cooking', 'gdp-per-capita']
+const keyStats = KEY.map((slug) => INDICATORS.find((i) => i.slug === slug)!).map((def) => ({ def, v: L(def.code), w: L(def.code, 'WLD') })).filter((k) => k.v)
+
+const themes = Object.entries(THEMES) as [Theme, (typeof THEMES)[Theme]][]
+const cur = c.currencies[0]
+const usdRate = cur && fx.data?.usd?.[cur]
+const ngnPer = cur && fx.data?.usd?.NGN && usdRate ? fx.data.usd.NGN / usdRate : null
+const stories = (news.data?.items ?? []).filter((n) => countriesIn(`${n.title} ${n.excerpt ?? ''}`).includes(c.iso3)).slice(0, 3)
+const neighbours = COUNTRIES.filter((x) => x.region === c.region && x.iso3 !== c.iso3).slice(0, 24)
+const plants = c.plants
+const maxFuel = plants ? Math.max(...Object.values(plants.byFuel)) : 1
+const access = L('EG.ELC.ACCS.ZS')
+const accessMetric = { id: 'acc', label: 'Electricity access', suffix: '%', decimals: 0, values: Object.fromEntries(COUNTRIES.map((x) => [x.iso3, L('EG.ELC.ACCS.ZS', x.iso3)]).filter(([, v]) => v).map(([k, v]) => [k, { v: (v as { value: number }).value, y: (v as { year: number }).year }])) }
+// "lower-middle-income economy": the income group is a compound adjective; unclassified economies get none.
+const incomeAdj = c.income && !/not classified/i.test(c.income) ? `${c.income.toLowerCase().replace(/ /g, '-')} ` : ''
+const lede = `${c.common} is ${/^[aeiou]/.test(incomeAdj || 'economy') ? 'an' : 'a'} ${incomeAdj}economy in ${c.region}${c.capital ? `, with its capital at ${c.capital}` : ''}.${access ? ` ${fmtNumber(access.value, 1)}% of its people had electricity in ${access.year}.` : ''}`
+const url = `${SITE}${countryHref(c)}`
+// Production, power mix and world rankings (EIA international statistics and Ember).
+const energy = countryEnergy(intl.data, c.iso3)
+const mix = ember.data?.mix[c.iso3] ?? null
+const intensity = ember.data?.intensity[c.iso3] ?? null
+const FUEL_ORDER = ['Coal', 'Gas', 'Other fossil', 'Nuclear', 'Hydro', 'Wind', 'Solar', 'Bioenergy', 'Other renewables']
+const mixRows = mix ? FUEL_ORDER.map((f) => ({ f, share: mix.share[f] ?? 0, twh: mix.twh[f] ?? 0 })).filter((r) => r.share >= 0.1).sort((a, b) => b.share - a.share) : []
+const ranks = RANKINGS.map((def) => { const { rows } = rankRows(def, intl.data, ember.data); const r = rows.find((x) => x.iso3 === c.iso3); return r ? { def, rank: r.rank, of: rows.length } : null }).filter((x) => x !== null)
+const fxPage = FX_PAIRS.find((p) => p.base === 'USD' && p.quote === cur)
+const fuelRow = (fuel.data?.europe ?? []).map((r) => fuelCountry(r.country)).find((f) => f.iso3 === c.iso3)
+const fuelPage = c.iso3 === 'USA' ? '/fuel-prices/united-states' : fuelRow ? `/fuel-prices/${fuelRow.slug}` : null
+const powerPage = ZONES.some((z) => z.iso3 === c.iso3) ? `/electricity-prices/${c.slug}` : null
+// Search excerpt: what the country is, then what CEII records about it, from the figures on this page.
+const pct = (v: number) => fmtNumber(v, Number.isInteger(Math.round(v * 10) / 10) ? 0 : 1)
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
+const facts: string[] = []
+if (access) facts.push(`${pct(access.value)}% electricity access (${access.year})`)
+if (mix) { const top = Object.entries(mix.share).sort((a, b) => b[1] - a[1])[0]; facts.push(`${fmtNumber(mix.total, mix.total >= 100 ? 0 : 1)} TWh of power generation in ${mix.year}${top && top[1] >= 30 ? `, ${fmtNumber(top[1], 0)}% from ${top[0].toLowerCase()}` : ''}`) }
+const oil = energy.find((e) => e.id === 'oil')
+if (oil && (oil.value >= 100 || (oil.rank ?? 99) <= 40)) facts.push(`crude output of ${fmtNumber(oil.value, 0)} thousand barrels a day (${oil.year})${oil.rank ? `, ${ordinal(oil.rank)} in the world` : ''}`)
+const co2 = L('EN.GHG.CO2.PC.CE.AR5')
+if (facts.length < 3 && co2 && co2.value >= 0.01) facts.push(`${fmtNumber(co2.value, 2)} t of CO₂ per person (${co2.year})`)
+const listJoin = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join('; ')}; and ${a.at(-1)}` : a[0] ?? '')
+const theName = /^(United |Netherlands|Philippines|Bahamas|Gambia|Central African|Dominican Republic|Democratic|Republic of|Maldives|Marshall|Solomon|Comoros|Seychelles|Russian Federation|Slovak Republic|Czech Republic|Kyrgyz Republic|Cayman|Faroe|Virgin|Channel Islands|Northern Mariana|Turks and Caicos|West Bank)/.test(c.common) ? `The ${c.common}` : c.common
+const seoDesc = `${theName} is ${/^[aeiou]/.test(incomeAdj || 'economy') ? 'an' : 'a'} ${incomeAdj}economy in ${c.region}. The Centre for Energy Investment and Innovation (CEII) records ${facts.length ? listJoin(facts) : 'its energy, power and emissions data'}.`
+const rankSlug: Record<string, string> = { oil: 'largest-oil-producers', oilcons: 'largest-oil-consumers', gas: 'largest-gas-producers', gascons: 'largest-gas-consumers', coal: 'largest-coal-producers', power: 'largest-electricity-producers', renew: 'renewable-electricity-generation', energy: 'largest-energy-consumers' }
+---
+<Base
+  title={`${c.common} energy profile`}
+  description={seoDesc}
+  image="/og/countries.jpg"
+  crumbs={[{ name: 'Countries', href: '/countries' }, { name: c.common, href: countryHref(c) }]}
+  schema={[
+    { '@type': 'Country', '@id': `${url}#country`, name: c.common, alternateName: c.name !== c.common ? c.name : undefined, identifier: c.iso3, containedInPlace: { '@type': 'Place', name: c.region } },
+    {
+      '@type': 'Dataset', name: `${c.common} energy profile`, url, description: `Energy and economy indicators for ${c.common} with regional and world comparisons.`,
+      spatialCoverage: { '@id': `${url}#country` }, isAccessibleForFree: true, license: 'https://creativecommons.org/licenses/by/4.0/',
+      creator: { '@type': 'Organization', name: 'The World Bank' }, publisher: { '@id': ids.org },
+      variableMeasured: INDICATORS.map((i) => i.title),
+    },
+  ]}
+>
+  <header class="hero on-field">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href="/">Home</a></li><li><a href="/countries">Countries</a></li></ol></nav>
+        <p class="flag" aria-hidden="true" data-reveal>{c.flag}</p>
+        <h1 class="h-display" data-reveal>{c.common}</h1>
+        <p class="lede" data-reveal>{lede}</p>
+        <ul class="tags" role="list" data-reveal>
+          <li>{c.region}</li>{c.income && <li>{c.income}</li>}{c.capital && <li>Capital: {c.capital}</li>}{cur && <li>Currency: {cur}</li>}
+        </ul>
+      </div>
+      <div class="locator" data-reveal="fade"><WorldMap metrics={[accessMetric]} highlight={c.iso3} controls={false} dark /></div>
+    </div>
+  </header>
+
+  {keyStats.length > 0 && (
+    <section class="section-tight keys">
+      <div class="wrap">
+        <dl class="kgrid" data-stagger>
+          {keyStats.map((k) => (
+            <div data-reveal>
+              <dt>{k.def.short}</dt>
+              <dd class="v num">{show(k.v!.value, k.def)}</dd>
+              <dd class="l">{k.v!.year}{k.w && <>, world {show(k.w.value, k.def)}</>}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )}
+
+  <section class="section on-mist">
+    <div class="wrap two">
+      <div class="panel" data-reveal>
+        <h2 class="h-2">Electricity generation mix</h2>
+        <MixBar data={data} economies={[c.iso3, c.regionId, 'WLD']} />
+      </div>
+      <div class="panel" data-reveal>
+        <h2 class="h-2">Access to electricity</h2>
+        <p class="small muted">% of population, compared with {c.region} and the world.</p>
+        <LineChart title={`Access to electricity, ${c.common}`} series={chartSeries(data?.['EG.ELC.ACCS.ZS'], { focus: c.iso3, compare: [c.regionId], from: 1995 })} suffix="%" decimals={1} />
+      </div>
+    </div>
+  </section>
+
+  {(energy.length > 0 || mix || ranks.length > 0) && (
+    <section class="section" aria-labelledby="prod-h">
+      <div class="wrap two">
+        <div class="panel" data-reveal>
+          <h2 id="prod-h" class="h-2">Energy production and use</h2>
+          {energy.length > 0 ? (
+            <div class="table-wrap">
+              <table class="data">
+                <caption class="sr-only">Latest reported energy production and consumption for {c.common}, with world rank</caption>
+                <thead><tr><th scope="col">Measure</th><th scope="col" class="r">Latest</th><th scope="col" class="r">Year</th><th scope="col" class="r">World rank</th></tr></thead>
+                <tbody>
+                  {energy.map((e) => (
+                    <tr>
+                      <th scope="row">{rankSlug[e.id] ? <a href={`/rankings/${rankSlug[e.id]}`}>{e.name}</a> : e.name}</th>
+                      <td class="r num">{fmtNumber(e.value, e.value >= 100 ? 0 : e.decimals)} <span class="muted xsmall">{e.unit}</span></td>
+                      <td class="r">{e.year}</td>
+                      <td class="r num">{e.rank ? `${e.rank} of ${e.of}` : '–'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : <p class="small muted">The U.S. Energy Information Administration reports no production or consumption figures for {c.common}.</p>}
+          <p class="xsmall muted">Source: U.S. Energy Information Administration, International Energy Statistics.</p>
+        </div>
+        <div class="panel" data-reveal>
+          <h2 class="h-2">Power generation{mix ? `, ${mix.year}` : ''}</h2>
+          {mix ? (
+            <>
+              <p>{c.common} generated {fmtNumber(mix.total, mix.total >= 100 ? 0 : 1)} TWh of electricity in {mix.year}, {fmtNumber(mix.clean, 0)}% of it from low-carbon sources{intensity ? `, at ${fmtNumber(intensity.value, 0)} grams of CO₂ per kWh` : ''}.</p>
+              <ol class="fuel-bars" role="list">
+                {mixRows.map((r, i) => <li style={`--i:${i}`}><span>{r.f}</span><span class="track"><i style={`width:${r.share}%`}></i></span><span class="num small">{fmtNumber(r.share, r.share < 10 ? 1 : 0)}%</span></li>)}
+              </ol>
+              <p class="xsmall muted">Source: Ember, yearly electricity data (CC BY 4.0).</p>
+            </>
+          ) : <p class="small muted">Ember publishes no generation mix for {c.common}.</p>}
+          {(ranks.length > 0 || fxPage || fuelPage || powerPage) && (
+            <>
+              <h3 class="h-4">{c.common} in world rankings</h3>
+              <ul class="rank-links" role="list">
+                {ranks.map((r) => <li><a href={`/rankings/${r.def.slug}`}>{r.def.short}</a><span class="num">#{r.rank} <span class="muted">of {r.of}</span></span></li>)}
+              </ul>
+              <p class="small">
+                {fxPage && <a href={`/exchange-rates/${fxPage.slug}`}>US dollar to {cur} rate</a>}
+                {fxPage && fuelPage && ' · '}
+                {fuelPage && <a href={fuelPage}>Petrol and diesel prices in {c.common}</a>}
+                {powerPage && (fxPage || fuelPage) && ' · '}
+                {powerPage && <a href={powerPage}>Electricity prices in {c.common} today</a>}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="wrap two">
+      <div data-reveal>
+        <h2 class="h-2">Emissions</h2>
+        <p class="small muted">CO₂ per person, tonnes, excluding land use.</p>
+        <LineChart title={`CO₂ emissions per capita, ${c.common}`} series={chartSeries(data?.['EN.GHG.CO2.PC.CE.AR5'], { focus: c.iso3, compare: [c.regionId], from: 1995 })} suffix=" t" decimals={2} />
+      </div>
+      <div class="side-stack">
+        <section class="mini" data-reveal>
+          <h2 class="h-3">Currency</h2>
+          {usdRate ? (
+            <>
+              <p class="big num">{fmtNumber(usdRate, usdRate < 10 ? 4 : 2)} <small>{cur}</small></p>
+              <p class="small muted">per US dollar, mid-market reference{ngnPer && cur !== 'NGN' ? <>. 1 {cur} = ₦{fmtNumber(ngnPer, ngnPer < 10 ? 3 : 2)}</> : null}</p>
+            </>
+          ) : <p class="muted small">No reference rate available for this currency.</p>}
+        </section>
+        <section class="mini" data-reveal>
+          <h2 class="h-3">Sunshine in {c.capital ?? 'the capital'}</h2>
+          {solar?.data ? (
+            <>
+              <p class="big num">{fmtNumber(solar.data.days[0]!.kwhPerM2, 1)} <small>kWh/m² today</small></p>
+              <ol class="week" role="list" aria-label="Seven-day solar forecast">
+                {solar.data.days.map((d) => (
+                  <li style={`--h:${Math.min(100, (d.kwhPerM2 / 8) * 100)}%`}><span class="bar" aria-hidden="true"></span><span class="day">{fmtDay(d.date).slice(0, 2)}</span><span class="sr-only">{fmtNumber(d.kwhPerM2, 1)} kWh per square metre</span></li>
+                ))}
+              </ol>
+              <p class="xsmall muted">Open-Meteo forecast, modelled irradiation.</p>
+            </>
+          ) : <p class="muted small">Forecast unavailable right now.</p>}
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <section class="section on-field plants-sec">
+    <div class="wrap two">
+      <div data-reveal>
+        <p class="eyebrow">Power plants</p>
+        <h2 class="h-1">Installed capacity by fuel</h2>
+        {plants ? (
+          <>
+            <p class="lede">{fmtNumber(plants.count, 0)} plants, {fmtNumber(plants.mw, 0)} MW recorded in WRI’s Global Power Plant Database.</p>
+            <ul class="fuels" role="list">
+              {Object.entries(plants.byFuel).map(([f, mw]) => (
+                <li><span class="fn">{f}</span><span class="track"><i style={`width:${Math.max(1.5, (mw / maxFuel) * 100)}%;background:${GPPD_FUEL_COLOR[f] ?? '#9fb8ad'}`}></i></span><span class="num">{fmtNumber(mw, 0)} MW</span></li>
+              ))}
+            </ul>
+            <p class="xsmall muted">Snapshot as of the database’s 2021 release; newer plants are not included. Nameplate capacity, not available generation.</p>
+          </>
+        ) : <p class="lede">The Global Power Plant Database has no records for {c.common}.</p>}
+      </div>
+      {plants && (
+        <div data-reveal>
+          <h3 class="h-3 tp">Largest plants</h3>
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th scope="col">Plant</th><th scope="col">Fuel</th><th scope="col" class="r">MW</th><th scope="col" class="r">Since</th></tr></thead>
+              <tbody>{plants.top.map((p) => <tr><th scope="row">{p.name}</th><td>{p.fuel}</td><td class="r num">{fmtNumber(p.mw, 0)}</td><td class="r">{p.year ?? '–'}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="row-head" data-reveal>
+        <div><p class="eyebrow">All indicators</p><h2 class="h-1">{c.common} in numbers</h2></div>
+        <a class="btn btn-ghost" href="/data">Data catalogue <Arrow /></a>
+      </div>
+      {themes.map(([id, t]) => (
+        <div class="theme" data-reveal>
+          <h3 class="h-3">{t.title}</h3>
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th scope="col">Indicator</th><th scope="col" class="r">{c.common}</th><th scope="col" class="r">Year</th><th scope="col" class="r">{c.region}</th><th scope="col" class="r">World</th></tr></thead>
+              <tbody>
+                {INDICATORS.filter((i) => i.theme === id).map((def) => {
+                  const v = L(def.code), r = L(def.code, c.regionId), w = L(def.code, 'WLD')
+                  return (
+                    <tr>
+                      <th scope="row"><a href={`/data/indicators/${def.slug}?country=${c.iso3}`}>{def.title}</a> <span class="muted xsmall">{def.unit}</span></th>
+                      <td class="r num"><b>{v ? show(v.value, def) : '–'}</b></td>
+                      <td class="r">{v?.year ?? ''}</td>
+                      <td class="r num">{r ? show(r.value, def) : '–'}</td>
+                      <td class="r num">{w ? show(w.value, def) : '–'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+      <p class="xsmall muted">Source: World Bank, World Development Indicators (CC BY 4.0). Latest year available per series.</p>
+    </div>
+  </section>
+
+  {stories.length > 0 && (
+    <section class="section on-mist">
+      <div class="wrap">
+        <h2 class="h-1 st-h">{c.common} in the newsroom</h2>
+        <div class="stories">{stories.map((s) => <NewsCard item={s} />)}</div>
+      </div>
+    </section>
+  )}
+
+  <section class="section-tight">
+    <div class="wrap">
+      <h2 class="h-3 nb-h">More in {c.region}</h2>
+      <ul class="nb" role="list">
+        {neighbours.map((n) => <li><a href={countryHref(n)}><span class="flag" aria-hidden="true">{n.flag}</span> {n.common}</a></li>)}
+      </ul>
+      <a class="btn" href="/countries">All countries <Arrow /></a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem); background: radial-gradient(110% 80% at 80% 0%, #034232 0%, var(--field) 60%); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; }
+  .hero-copy { display: grid; gap: 1rem; }
+  .flag { font-size: 3.5rem; line-height: 1; }
+  .hero h1 { color: #fff; }
+  .hero .lede { color: var(--on-field); }
+  .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .tags li { font-size: var(--t-xs); font-weight: 600; padding: 0.25rem 0.7rem; border-radius: 999px; border: 1px solid var(--field-line); color: var(--on-field); }
+  @media (max-width: 56rem) { .hero-grid { grid-template-columns: 1fr; } }
+
+  .keys { border-bottom: 1px solid var(--line); }
+  .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 1.5rem 2rem; }
+  .kgrid div { display: grid; gap: 0.3rem; }
+  .kgrid dt { font-size: var(--t-sm); font-weight: 650; color: var(--muted); }
+  .kgrid .v { font-size: clamp(1.8rem, 1.3rem + 1.6vw, 2.6rem); font-weight: 800; letter-spacing: -0.035em; line-height: 1; color: var(--green); margin: 0; }
+  .kgrid .l { font-size: var(--t-xs); color: var(--muted); margin: 0; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+  .two > div { display: grid; gap: 0.75rem; min-width: 0; }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 1.5rem; display: grid; gap: 1rem; }
+  @media (max-width: 60rem) { .two { grid-template-columns: minmax(0, 1fr); } }
+
+  .side-stack { display: grid; gap: 1.5rem; }
+  .mini { border-top: 4px solid var(--green); padding-top: 1rem; display: grid; gap: 0.5rem; }
+  .big { font-size: var(--t-2xl); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .big small { font-size: 0.4em; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; height: 3.25rem; align-items: end; }
+  .week li { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 3px; }
+  .week .bar { align-self: end; height: var(--h); background: var(--green); border-radius: 3px 3px 0 0; min-height: 3px; }
+  .week li:first-child .bar { background: var(--orange); }
+  .week .day { font-size: 0.625rem; color: var(--muted); text-align: center; }
+
+  .plants-sec h2 { color: #fff; }
+  .plants-sec .lede { color: var(--on-field); }
+  .fuels { display: grid; gap: 0.55rem; margin: 0.5rem 0 1rem; }
+  .fuels li { display: grid; grid-template-columns: 7rem 1fr 6rem; gap: 0.75rem; align-items: center; font-size: var(--t-sm); }
+  .fn { color: #fff; }
+  .fuels .num { text-align: right; color: var(--on-field-muted); }
+  .track { height: 9px; background: rgb(255 255 255 / 0.06); border-radius: 0 4px 4px 0; }
+  .track i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+  .tp { color: #fff; margin-bottom: 0.75rem; }
+  .plants-sec .table-wrap { border-color: var(--field-line); }
+  .plants-sec table.data thead th { background: var(--field-2); color: #fff; }
+  .plants-sec table.data td, .plants-sec table.data th { border-color: var(--field-line); }
+
+  .row-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 2rem; }
+  .row-head h2 { margin-top: 0.75rem; }
+  .theme { margin-bottom: 2rem; display: grid; gap: 0.75rem; }
+  .theme table a { color: var(--ink); }
+  .st-h { margin-bottom: 2rem; }
+  .stories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+  @media (max-width: 60rem) { .stories { grid-template-columns: 1fr; } }
+  .nb-h { margin-bottom: 1rem; }
+  .nb { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.5rem; }
+  .nb a { display: inline-flex; gap: 0.35rem; padding: 0.4rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); font-size: var(--t-sm); }
+  .nb a:hover { background: var(--field); color: #fff; border-color: var(--field); }
+  .fuel-bars { display: grid; gap: 0.4rem; margin-block: 0.5rem; }
+  .fuel-bars li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 3.5rem; gap: 0.6rem; align-items: center; font-size: var(--t-sm); }
+  .fuel-bars .track { height: 0.75rem; background: var(--mist); border-radius: 2px; overflow: hidden; }
+  .fuel-bars .track i { display: block; height: 100%; background: var(--green); transform-origin: left; animation: bar-grow 900ms var(--ease-out) both; animation-delay: calc(var(--i) * 50ms); }
+  .rank-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 1.5rem; border-top: 1px solid var(--line); }
+  .rank-links li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
+</style>

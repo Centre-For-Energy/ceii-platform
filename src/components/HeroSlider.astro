@@ -1,0 +1,158 @@
+---
+/**
+ * Homepage hero: a cinematic slideshow (crossfade + slow Ken Burns zoom,
+ * staggered headline reveal, progress controls). The first slide is fully
+ * server-rendered and eager; later slides load after the first paint.
+ * Autoplay pauses on hover, focus or when the tab is hidden; under reduced
+ * motion slides still crossfade but without the zoom and slide-up.
+ */
+import Arrow from './Arrow.astro'
+
+interface Slide { image: string; eyebrow: string; title: string; text: string; cta: { href: string; label: string }; alt?: { href: string; label: string }; position?: string }
+interface Props { slides: Slide[]; readings: string[] }
+const { slides, readings } = Astro.props
+const set = (img: string) => [960, 1600, 2560].map((w) => `/images/${img}-${w}.webp ${w}w`).join(', ')
+---
+<section class="hero on-field" aria-roledescription="carousel" aria-label="Highlights" data-hero>
+  <div class="slides">
+    {slides.map((s, i) => (
+      <div class:list={['slide', { active: i === 0 }]} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`} aria-hidden={i === 0 ? undefined : 'true'} data-slide>
+        <div class="bg" aria-hidden="true">
+          {i === 0 ? (
+            <img src={`/images/${s.image}-1600.webp`} srcset={set(s.image)} sizes="100vw" alt="" fetchpriority="high" width="2560" height="1600" style={s.position ? `object-position:${s.position}` : undefined} />
+          ) : (
+            <img data-srcset={set(s.image)} data-src={`/images/${s.image}-1600.webp`} sizes="100vw" alt="" width="2560" height="1600" decoding="async" style={s.position ? `object-position:${s.position}` : undefined} />
+          )}
+        </div>
+        <div class="wrap copy">
+          <p class="eyebrow ln" style="--l:0">{s.eyebrow}</p>
+          {i === 0 ? <h1 class="h-display ln" style="--l:1">{s.title}</h1> : <p class="h-display ln title" style="--l:1">{s.title}</p>}
+          <p class="lede ln" style="--l:2">{s.text}</p>
+          <div class="cta ln" style="--l:3">
+            <a class="btn btn-orange" href={s.cta.href} tabindex={i === 0 ? undefined : -1}>{s.cta.label} <Arrow /></a>
+            {s.alt && <a class="btn btn-ghost" href={s.alt.href} tabindex={i === 0 ? undefined : -1}>{s.alt.label}</a>}
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <!-- The original CEII logo (PNG, unmodified); hidden on narrow screens, where a 1-pixel source stops it downloading. -->
+  <div class="wrap seal-wrap" aria-hidden="true"><div class="seal"><picture><source media="(max-width: 64rem)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" /><img src="/brand/ceii-logo-720.png" srcset="/brand/ceii-logo-720.png 720w, /brand/ceii-logo.png 1461w" sizes="34rem" alt="" width="1461" height="1461" decoding="async" /></picture></div></div>
+
+  <div class="wrap controls">
+    <ol class="dots" role="list">
+      {slides.map((s, i) => (
+        <li>
+          <button type="button" data-go={i} aria-current={i === 0 ? 'true' : undefined}>
+            <span class="n">{String(i + 1).padStart(2, '0')}</span>
+            <span class="lbl">{s.eyebrow}</span>
+            <span class="bar"><i></i></span>
+          </button>
+        </li>
+      ))}
+    </ol>
+    <div class="arrows">
+      <button type="button" data-prev aria-label="Previous slide"><Arrow dir="left" /></button>
+      <button type="button" data-next aria-label="Next slide"><Arrow /></button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const hero = document.querySelector<HTMLElement>('[data-hero]')
+  if (hero) {
+    const slides = Array.from(hero.querySelectorAll<HTMLElement>('[data-slide]'))
+    const dots = Array.from(hero.querySelectorAll<HTMLButtonElement>('[data-go]'))
+    // Slides advance for everyone (crossfade; reduced motion drops the zoom and slide-up).
+    // Pausable on hover, focus, and when the tab is hidden (WCAG 2.2.2).
+    const DURATION = 7000
+    let i = 0, timer = 0, paused = false
+
+    // Load the later slides once the page has settled.
+    const hydrate = () => hero.querySelectorAll<HTMLImageElement>('img[data-srcset]').forEach((img) => {
+      img.srcset = img.dataset.srcset!; img.src = img.dataset.src!; img.removeAttribute('data-srcset')
+    })
+    addEventListener('load', () => setTimeout(hydrate, 300), { once: true })
+
+    const show = (n: number) => {
+      i = (n + slides.length) % slides.length
+      slides.forEach((s, k) => {
+        const on = k === i
+        s.classList.toggle('active', on)
+        s.toggleAttribute('aria-hidden', !on)
+        s.querySelectorAll('a').forEach((a) => (a.tabIndex = on ? 0 : -1))
+      })
+      dots.forEach((d, k) => { d.toggleAttribute('aria-current', k === i); d.style.setProperty('--dur', `${DURATION}ms`) })
+      hero.classList.remove('tick'); void hero.offsetWidth; if (!paused) hero.classList.add('tick')
+    }
+    const next = () => show(i + 1)
+    const schedule = () => { clearInterval(timer); if (!paused) timer = window.setInterval(next, DURATION) }
+    const pause = (p: boolean) => { paused = p; hero.classList.toggle('paused', p); schedule() }
+
+    dots.forEach((d) => d.addEventListener('click', () => { show(Number(d.dataset.go)); schedule() }))
+    hero.querySelector('[data-next]')!.addEventListener('click', () => { next(); schedule() })
+    hero.querySelector('[data-prev]')!.addEventListener('click', () => { show(i - 1); schedule() })
+    hero.addEventListener('pointerenter', () => pause(true))
+    hero.addEventListener('pointerleave', () => pause(false))
+    hero.addEventListener('focusin', () => pause(true))
+    hero.addEventListener('focusout', () => pause(false))
+    document.addEventListener('visibilitychange', () => pause(document.hidden))
+    let x0 = 0
+    hero.addEventListener('touchstart', (e) => (x0 = e.touches[0]!.clientX), { passive: true })
+    hero.addEventListener('touchend', (e) => { const dx = e.changedTouches[0]!.clientX - x0; if (Math.abs(dx) > 50) { show(i + (dx < 0 ? 1 : -1)); schedule() } })
+    show(0)
+    schedule()
+  }
+</script>
+
+<style>
+  .hero { position: relative; overflow: hidden; isolation: isolate; min-height: min(100svh, 56rem); display: grid; grid-template-rows: 1fr auto; background: var(--field); }
+  .slides { position: absolute; inset: 0; }
+  .slide { position: absolute; inset: 0; display: flex; align-items: center; visibility: hidden; opacity: 0; transition: opacity 1.2s var(--ease-in-out), visibility 0s 1.2s; }
+  .slide.active { visibility: visible; opacity: 1; transition: opacity 1.2s var(--ease-in-out), visibility 0s; z-index: 1; }
+  .bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .bg img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.14); transition: transform 9s linear; }
+  .slide.active .bg img { transform: scale(1); }
+  .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(95deg, rgb(1 42 32 / 0.94) 0%, rgb(1 42 32 / 0.78) 38%, rgb(1 42 32 / 0.25) 72%, rgb(1 42 32 / 0.5)), linear-gradient(0deg, rgb(1 42 32 / 0.9) 0%, transparent 40%); }
+
+  .copy { display: grid; gap: 1.4rem; justify-items: start; padding-block: 7rem 9rem; max-width: var(--max); }
+  .copy .h-display { color: #fff; max-width: 12ch; }
+  .copy .lede { color: var(--on-field); max-width: 48ch; }
+  .cta { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .ln { opacity: 0; transform: translateY(36px); transition: opacity 0.6s var(--ease-out), transform 0.9s var(--ease-out); }
+  .slide.active .ln { opacity: 1; transform: none; transition-delay: calc(0.35s + var(--l) * 0.12s); }
+
+  .seal-wrap { position: relative; z-index: 2; pointer-events: none; display: flex; justify-content: flex-end; align-items: center; grid-row: 1; }
+  .seal { width: min(30rem, 34vw); }
+  .seal img { display: block; width: 100%; height: auto; filter: drop-shadow(0 30px 60px rgb(0 0 0 / 0.35)); }
+  @media (max-width: 64rem) { .seal-wrap { display: none; } }
+
+  .controls { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; padding-bottom: 2rem; grid-row: 2; }
+  .dots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 11rem); gap: 1.25rem; }
+  .dots button { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.6rem; width: 100%; text-align: left; background: none; border: 0; color: var(--on-field-muted); padding: 0.4rem 0; }
+  .dots .n { font-weight: 800; font-size: var(--t-xs); color: var(--on-field-muted); font-variant-numeric: tabular-nums; }
+  .dots .lbl { font-size: var(--t-xs); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dots .bar { grid-column: 1 / -1; height: 2px; background: rgb(255 255 255 / 0.18); border-radius: 2px; overflow: hidden; }
+  .dots .bar i { display: block; height: 100%; width: 0; background: var(--orange); }
+  .dots button[aria-current] { color: #fff; }
+  .dots button[aria-current] .n { color: var(--orange); }
+  .dots button[aria-current] .bar i { width: 100%; }
+  :global(.hero.tick) .dots button[aria-current] .bar i { width: 0; animation: fill var(--dur, 7s) linear forwards; }
+  :global(.hero.paused) .dots button[aria-current] .bar i { animation-play-state: paused; }
+  @keyframes fill { to { width: 100%; } }
+  .arrows { display: flex; gap: 0.5rem; }
+  .arrows button { width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.25); background: rgb(255 255 255 / 0.04); color: #fff; display: grid; place-items: center; transition: background var(--fast), border-color var(--fast), transform var(--fast); }
+  .arrows button:hover { background: var(--orange); border-color: var(--orange); color: var(--field); }
+  .arrows button :global(svg) { width: 1.1rem; }
+  @media (max-width: 48rem) {
+    .copy { padding-block: 4.5rem 8rem; }
+    .dots { grid-auto-columns: minmax(0, 1fr); gap: 0.6rem; flex: 1; }
+    .dots .lbl { display: none; }
+    .arrows { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bg img, .slide.active .bg img { transform: none; transition: none; }
+    .ln { transform: none; }
+  }
+</style>

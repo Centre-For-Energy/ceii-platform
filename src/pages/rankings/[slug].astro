@@ -1,0 +1,150 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import WorldMap from '@/components/WorldMap.astro'
+import { getEmber, getIntl } from '@/lib/data'
+import { RANKINGS, isAfrican, rankBySlug, rankRows } from '@/lib/markets'
+import { fmtNumber } from '@/lib/format'
+import { SITE } from '@/lib/seo'
+
+const def = rankBySlug(Astro.params.slug ?? '')
+if (!def) return Astro.rewrite('/404')
+
+const [intl, ember] = await Promise.all([getIntl(), getEmber()])
+const snap = 'eia' in def.from ? intl : ember
+const { rows, world } = rankRows(def, intl.data, ember.data)
+const v = (x: number) => fmtNumber(x, def.decimals)
+const top = rows.slice(0, 15)
+const max = Math.max(...top.map((r) => r.value), 1)
+const africa = rows.filter((r) => isAfrican(r.iso3))
+const ng = rows.find((r) => r.iso3 === 'NGA')
+const year = rows.length ? Math.max(...rows.map((r) => r.year)) : null
+const isShare = def.unit.startsWith('%')
+const unitShort = isShare ? '%' : ` ${def.unit}`
+const [a, b, c] = rows
+const lead = a && b && c
+  ? `${a.name} ranked first with ${v(a.value)}${unitShort} in ${a.year}${a.share ? `, ${fmtNumber(a.share, 1)}% of the world total` : ''}, followed by ${b.name} (${v(b.value)}${unitShort}) and ${c.name} (${v(c.value)}${unitShort}).`
+  : ''
+const topShare = !isShare && world && world.value > 0 ? (rows.slice(0, 10).reduce((s, r) => s + r.value, 0) / world.value) * 100 : null
+const concentration = topShare != null && topShare <= 100 ? ` Together the ten largest account for ${fmtNumber(topShare, 0)}% of the world total.` : ''
+const shareText = (x: number | null) => (x == null ? '–' : `${fmtNumber(x, x >= 1 ? 1 : 2)}%`)
+const siblings = RANKINGS.filter((r) => r.slug !== def.slug)
+const mapValues = Object.fromEntries(rows.map((r) => [r.iso3, { v: r.value, y: r.year }]))
+const title = `${def.title}${year ? ` (${year})` : ''}`
+---
+<Base
+  image="/og/data.jpg"
+  title={title}
+  description={`${def.title}: ${lead || def.intro} Full ranking of ${rows.length} countries, Africa’s leaders and an interactive world map.`.slice(0, 300)}
+  crumbs={[{ name: 'Rankings', href: '/rankings' }, { name: def.title, href: `/rankings/${def.slug}` }]}
+  schema={[
+    {
+      '@type': 'ItemList',
+      name: title,
+      numberOfItems: rows.length,
+      itemListOrder: def.order === 'desc' ? 'https://schema.org/ItemListOrderDescending' : 'https://schema.org/ItemListOrderAscending',
+      itemListElement: rows.slice(0, 20).map((r) => ({ '@type': 'ListItem', position: r.rank, name: r.name, url: `${SITE}${r.href}` })),
+    },
+    {
+      '@type': 'Dataset',
+      name: `${def.short} by country`,
+      description: def.intro,
+      url: `${SITE}/rankings/${def.slug}`,
+      keywords: [def.short, 'by country', 'ranking', 'energy statistics'],
+      isAccessibleForFree: true,
+      creator: 'eia' in def.from ? { '@type': 'Organization', name: 'U.S. Energy Information Administration', url: 'https://www.eia.gov' } : { '@type': 'Organization', name: 'Ember', url: 'https://ember-energy.org' },
+      publisher: { '@id': `${SITE}/#organization` },
+      spatialCoverage: { '@type': 'Place', name: 'World' },
+      variableMeasured: def.unit,
+    },
+  ]}
+>
+  <PageHead title={def.title} lede={def.intro} crumbs={[{ href: '/rankings', label: 'Rankings' }]} />
+
+  <div class="wrap mkt">
+    {rows.length ? (
+      <section class="mkt-stats" aria-label="Summary">
+        <div class="stat">
+          <p class="label small">Ranked first{a ? `, ${a.year}` : ''}</p>
+          <p class="big"><span class="flag" aria-hidden="true">{a!.flag}</span> {a!.name}</p>
+          <p class="small muted num">{v(a!.value)}{unitShort}</p>
+        </div>
+        <div class="stat">
+          <p class="label small">{world ? `World, ${world.year}` : 'Countries ranked'}</p>
+          <p class="big num">{world ? `${v(world.value)}${isShare ? '%' : ''}` : rows.length}</p>
+          <p class="small muted">{world ? (isShare ? def.unit : def.unit) : 'with reported data'}</p>
+        </div>
+        <div class="stat">
+          <p class="label small">Nigeria</p>
+          <p class="big num">{ng ? `#${ng.rank}` : 'Not ranked'}</p>
+          <p class="small muted">{ng ? `${v(ng.value)}${unitShort} in ${ng.year}, of ${rows.length} countries` : 'No reported value'}</p>
+        </div>
+      </section>
+    ) : <p class="pending mkt-full">This ranking will appear once its source data has been retrieved.</p>}
+
+    <section class="mkt-chart" aria-labelledby="top-h">
+      <h2 id="top-h" class="h-2">Top {top.length}</h2>
+      {lead && <p>{lead}{concentration}</p>}
+      <ol class="bars" role="list">
+        {top.map((r, i) => (
+          <li class:list={{ me: r.iso3 === 'NGA' }} style={`--i:${i}`}>
+            <a href={r.href}><span class="flag" aria-hidden="true">{r.flag}</span> {r.rank}. {r.name}</a>
+            <span class="track"><i style={`width:${Math.max(1, (r.value / max) * 100)}%`}></i></span>
+            <span class="num small">{v(r.value)}</span>
+          </li>
+        ))}
+      </ol>
+      <SourceNote snap={snap} showCaveat />
+    </section>
+
+    <aside class="mkt-side" aria-labelledby="af-h">
+      <h2 id="af-h" class="h-3">Africa</h2>
+      {africa.length ? (
+        <>
+          <p class="small muted">{africa.length} African countries ranked. World rank in brackets.</p>
+          <ol class="bars" role="list">
+            {africa.slice(0, 10).map((r, i) => (
+              <li class:list={{ me: r.iso3 === 'NGA' }} style={`--i:${i}`}>
+                <a href={r.href}>{i + 1}. {r.name}</a>
+                <span class="track"><i style={`width:${Math.max(1, (r.value / (africa[0]!.value || 1)) * 100)}%`}></i></span>
+                <span class="num small">{v(r.value)} <span class="muted">({r.rank})</span></span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : <p class="small muted">No African country reports a value for this measure.</p>}
+    </aside>
+
+    <section class="mkt-full" aria-labelledby="map-h">
+      <h2 id="map-h" class="h-2">World map</h2>
+      <WorldMap metrics={[{ id: def.slug, label: def.short, suffix: isShare ? '%' : '', decimals: def.decimals, values: mapValues }]} highlight="NGA" />
+    </section>
+
+    <section class="mkt-table" aria-labelledby="all-h">
+      <h2 id="all-h" class="h-3">All {rows.length} countries</h2>
+      <div class="table-wrap ranking">
+        <table class="data compact">
+          <thead><tr><th scope="col" class="r">#</th><th scope="col">Country</th><th scope="col" class="r">{def.unit}</th>{!isShare && <th scope="col" class="r">Share of world</th>}<th scope="col" class="r">Year</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr class:list={{ me: r.iso3 === 'NGA' }}>
+                <td class="r num">{r.rank}</td>
+                <th scope="row"><a href={r.href}><span class="flag" aria-hidden="true">{r.flag}</span> {r.name}</a></th>
+                <td class="r num">{v(r.value)}</td>
+                {!isShare && <td class="r num">{shareText(r.share)}</td>}
+                <td class="r">{r.year}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="xsmall muted">Each country’s latest reported year is used, so years can differ. Countries that report no value are not ranked.</p>
+    </section>
+
+    <nav class="mkt-side" aria-labelledby="more-h">
+      <h2 id="more-h" class="h-3">More rankings</h2>
+      <ul class="links" role="list">{siblings.map((s) => <li><a class="sweep" href={`/rankings/${s.slug}`}>{s.title}</a></li>)}</ul>
+    </nav>
+  </div>
+</Base>

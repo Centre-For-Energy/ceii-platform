@@ -1,0 +1,45 @@
+---
+import Prose from '@/layouts/Prose.astro'
+import { ALL_SOURCES } from '@/lib/data/sources'
+import { INDICATORS } from '@/lib/data/indicators'
+const origin = Astro.site?.origin ?? 'https://centreforenergy.org'
+---
+<Prose
+  title="Open data API"
+  description="Free JSON and CSV access to the datasets behind the CEII platform, with provenance attached to every response."
+  lede="The data behind every page, as JSON and CSV. No key is needed. Please keep the attribution that comes with each response."
+  crumbs={[{ href: '/data', label: 'Data' }, { href: '/data/api', label: 'API' }]}
+>
+  <h2>Datasets</h2>
+  <p>Each response contains <code>source</code> (publisher, licence, caveats), <code>status</code>, <code>retrievedAt</code> and <code>data</code>.</p>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th scope="col">Endpoint</th><th scope="col">Contents</th><th scope="col">Licence</th></tr></thead>
+      <tbody>
+        {ALL_SOURCES.map((s) => (
+          <tr><td><a href={`/api/v1/${s.id}.json`}><code>/api/v1/{s.id}.json</code></a></td><td>{s.name}</td><td>{s.licence}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Indicator downloads</h2>
+  <p>Tidy CSV, one row per country and year, with unit, series code, source and retrieval time:</p>
+  <ul>
+    {INDICATORS.map((i) => <li><a href={`/data/indicators/${i.slug}.csv`}><code>/data/indicators/{i.slug}.csv</code></a> — {i.title}</li>)}
+  </ul>
+
+  <h2>Example</h2>
+  <pre><code>curl {origin}/api/v1/fx.json</code></pre>
+
+  <h2>Fair use</h2>
+  <p>
+    Responses are cached for a few minutes, so polling more often than every five minutes returns the same data. Attribute both
+    CEII and the original publisher named in each response. Third-party licences (for example CC BY 4.0 for World Bank data)
+    continue to apply.
+  </p>
+</Prose>
+<style>
+  pre { background: var(--field); color: var(--on-field); padding: 1rem 1.25rem; border-radius: var(--radius-m); overflow-x: auto; font-size: var(--t-sm); }
+  code { overflow-wrap: anywhere; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9em; }
+</style>

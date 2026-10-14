@@ -1,0 +1,130 @@
+---
+import Base from '@/layouts/Base.astro'
+import Arrow from './Arrow.astro'
+import Social from './Social.astro'
+import ContentCard from './ContentCard.astro'
+import type { Item } from '@/lib/cms/content'
+import { TYPE_LABEL, listPublished, renderMarkdown } from '@/lib/cms/content'
+import { SITE, ids } from '@/lib/seo'
+import { fmtDate } from '@/lib/format'
+interface Props { item: Item; regStatus?: string | null }
+const { item, regStatus } = Astro.props
+const L = TYPE_LABEL[item.type]
+const url = `${SITE}${L.path}/${item.slug}`
+const cover = item.cover ?? (item.type === 'event' ? '/images/abuja-city-1600.webp' : item.type === 'publication' ? '/images/solar-karibib-1600.webp' : '/images/abuja-aso-rock-1600.webp')
+const html = renderMarkdown(item.body || '')
+const more = listPublished(item.type, 4).filter((i) => i.id !== item.id).slice(0, 3)
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' }) + ' WAT' : '')
+const upcoming = item.type === 'event' && item.starts_at && Date.parse(item.ends_at ?? item.starts_at) > Date.now()
+const schema = item.type === 'event'
+  ? { '@type': 'Event', name: item.title, description: item.summary, startDate: item.starts_at, endDate: item.ends_at ?? item.starts_at, image: [new URL(cover, SITE).href], url,
+      eventAttendanceMode: item.online_url && item.location ? 'https://schema.org/MixedEventAttendanceMode' : item.online_url ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
+      eventStatus: 'https://schema.org/EventScheduled', location: item.location ? { '@type': 'Place', name: item.location, address: item.location } : { '@type': 'VirtualLocation', url: item.online_url },
+      organizer: { '@id': ids.org }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'NGN', availability: 'https://schema.org/InStock', url } }
+  : item.type === 'publication'
+    ? { '@type': 'Report', name: item.title, headline: item.title, description: item.summary, datePublished: item.published_at, url, author: { '@id': ids.org }, publisher: { '@id': ids.org }, ...(item.file ? { encoding: { '@type': 'MediaObject', contentUrl: new URL(item.file, SITE).href, encodingFormat: 'application/pdf' } } : {}) }
+    : { '@type': 'Article', headline: item.title, description: item.summary, datePublished: item.published_at, dateModified: item.updated_at, image: [new URL(cover, SITE).href], url, author: item.author_name ? { '@type': 'Person', name: item.author_name } : { '@id': ids.org }, publisher: { '@id': ids.org } }
+---
+<Base title={item.title} description={item.summary || item.title} image={item.cover ?? '/og/research.jpg'} type={item.type === 'post' ? 'article' : 'website'} published={item.published_at ?? undefined} modified={item.updated_at}
+  crumbs={[{ name: L.many, href: L.path }, { name: item.title, href: `${L.path}/${item.slug}` }]} schema={[schema]}>
+  <article>
+    <header class="hero on-field">
+      <img class="bg" src={cover} alt="" fetchpriority="high" width="1600" height="900" data-parallax="0.1" />
+      <div class="wrap hin">
+        <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href="/">Home</a></li><li><a href={L.path}>{L.many}</a></li></ol></nav>
+        <p class="eyebrow" data-reveal>{item.category || L.one}</p>
+        <h1 class="h-display">{item.title}</h1>
+        {item.summary && <p class="lede" data-reveal>{item.summary}</p>}
+        <p class="meta" data-reveal>
+          {item.type === 'event' ? when(item.starts_at) : item.published_at && fmtDate(item.published_at)}
+          {item.type === 'post' && item.author_name && <> · {item.author_name}</>}
+        </p>
+      </div>
+    </header>
+
+    <div class="wrap body">
+      <div class="prose content" set:html={html} />
+      <aside class="side">
+        {item.type === 'event' && (
+          <section class="card">
+            <h2 class="h-3">Event details</h2>
+            <dl>
+              <div><dt>Starts</dt><dd>{when(item.starts_at)}</dd></div>
+              {item.ends_at && <div><dt>Ends</dt><dd>{when(item.ends_at)}</dd></div>}
+              {item.location && <div><dt>Venue</dt><dd>{item.location}</dd></div>}
+              {item.online_url && <div><dt>Online</dt><dd><a href={item.online_url} rel="noopener" target="_blank">Join link ↗</a></dd></div>}
+            </dl>
+            <a class="btn btn-ghost" href={`${L.path}/${item.slug}.ics`}>Add to calendar</a>
+          </section>
+        )}
+        {item.type === 'event' && item.registration && upcoming ? (
+          <section id="register" class="card reg">
+            <h2 class="h-3">Register</h2>
+            {regStatus === 'ok' && <p class="flash-ok" role="status">You’re registered. We’ll be in touch with details.</p>}
+            {regStatus === 'already' && <p class="flash-ok" role="status">You’re already registered for this event.</p>}
+            {regStatus === 'invalid' && <p class="flash-err" role="alert">Please add your name and a valid email.</p>}
+            {regStatus === 'limited' && <p class="flash-err" role="alert">Several registrations have come from this connection in the last hour. Try again later.</p>}
+            <form method="post" action={`${L.path}/${item.slug}#register`} data-guard>
+              <label>Full name<input name="name" required autocomplete="name" /></label>
+              <label>Email<input type="email" name="email" required autocomplete="email" /></label>
+              <label>Organisation<input name="organisation" autocomplete="organization" /></label>
+              <label>Role<input name="role" autocomplete="organization-title" /></label>
+              <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <button class="btn btn-orange" type="submit">Register <Arrow /></button>
+            </form>
+          </section>
+        ) : null}
+        {item.type === 'publication' && item.file && (
+          <section class="card dl">
+            <h2 class="h-3">Download</h2>
+            <a class="btn btn-orange" href={item.file} target="_blank" rel="noopener">Download PDF <Arrow dir="down" /></a>
+            <p class="small muted">Free to read and share with attribution to CEII.</p>
+          </section>
+        )}
+        <section class="card">
+          <h2 class="h-3">Share</h2>
+          <ul class="share" role="list">
+            <li><a href={`https://wa.me/?text=${encodeURIComponent(`${item.title} ${url}`)}`} target="_blank" rel="noopener">WhatsApp</a></li>
+            <li><a href={`https://x.com/intent/post?text=${encodeURIComponent(item.title)}&url=${encodeURIComponent(url)}&via=CentreforEnergy`} target="_blank" rel="noopener">X</a></li>
+            <li><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`} target="_blank" rel="noopener">LinkedIn</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+    {more.length > 0 && (
+      <section class="section on-mist">
+        <div class="wrap"><h2 class="h-1 more-h">More {L.many.toLowerCase()}</h2><div class="more">{more.map((m) => <ContentCard item={m} />)}</div></div>
+      </section>
+    )}
+  </article>
+</Base>
+<style>
+  .hero { position: relative; overflow: hidden; isolation: isolate; min-height: clamp(26rem, 60vh, 38rem); display: flex; align-items: flex-end; }
+  .bg { position: absolute; inset: -6% 0; width: 100%; height: 112%; object-fit: cover; z-index: -2; }
+  .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(1 42 32 / 0.3), rgb(1 42 32 / 0.92) 75%); }
+  .hin { display: grid; gap: 1rem; padding-block: 3.5rem; }
+  .hero h1 { color: #fff; font-size: clamp(2rem, 1.3rem + 3vw, 3.75rem); max-width: 22ch; }
+  .hero .lede { color: var(--on-field); }
+  .meta { color: var(--on-field-muted); font-size: var(--t-sm); }
+  .body { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: clamp(2rem, 5vw, 5rem); padding-block: 3.5rem 5rem; }
+  .content { font-size: 1.125rem; line-height: 1.75; }
+  .content :global(img) { border-radius: var(--radius-m); margin-block: 1.5rem; }
+  .content :global(blockquote) { border-left: 4px solid var(--orange); padding-left: 1.25rem; font-size: 1.3rem; font-weight: 550; color: var(--ink); }
+  .content :global(h2) { font-size: var(--t-xl); }
+  .side { display: grid; gap: 1rem; align-content: start; position: sticky; top: 7rem; align-self: start; }
+  .card { border: 1px solid var(--line); border-radius: var(--radius-m); padding: 1.25rem; display: grid; gap: 0.9rem; background: var(--paper); }
+  dl { display: grid; gap: 0.6rem; }
+  dt { font-size: var(--t-xs); font-weight: 700; color: var(--muted); }
+  dd { margin: 0; font-size: var(--t-sm); }
+  .reg form { display: grid; gap: 0.7rem; }
+  .reg label { display: grid; gap: 0.3rem; font-size: var(--t-sm); font-weight: 650; }
+  .reg input { padding: 0.6rem 0.75rem; border: 1px solid #8fa29a; border-radius: var(--radius-s); font-size: var(--t-md); }
+  .hp { position: absolute; left: -9999px; }
+  .flash-ok { background: #e3f1ea; border-left: 4px solid var(--green); padding: 0.6rem 0.8rem; font-size: var(--t-sm); }
+  .flash-err { background: #fbeae8; border-left: 4px solid #b42318; padding: 0.6rem 0.8rem; font-size: var(--t-sm); }
+  .share { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .share a { border: 1px solid var(--line); border-radius: 999px; padding: 0.35rem 0.85rem; text-decoration: none; font-weight: 600; font-size: var(--t-sm); }
+  .more-h { margin-bottom: 2rem; }
+  .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+  @media (max-width: 60rem) { .body, .more { grid-template-columns: 1fr; } .side { position: static; } }
+</style>

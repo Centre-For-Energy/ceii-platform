@@ -1,0 +1,161 @@
+---
+/**
+ * World choropleth (Natural Earth 1:110m, Equal Earth projection, built by
+ * scripts/build-world.mjs). Sequential single-hue green ramp in five
+ * quantile bins; economies without data are hatched. Every country with a
+ * profile links to it. Optional metric switcher re-colours client-side.
+ */
+import map from '@/data/world/map.json'
+import { COUNTRIES, countryHref } from '@/lib/countries'
+import { fmtNumber } from '@/lib/format'
+
+export interface Metric {
+  id: string
+  label: string
+  suffix: string
+  decimals: number
+  values: Record<string, { v: number; y: number }>
+}
+interface Props {
+  metrics: Metric[]
+  highlight?: string
+  /** Show the metric switcher and legend. */
+  controls?: boolean
+  dark?: boolean
+}
+const { metrics, highlight, controls = true, dark = false } = Astro.props
+const metric = metrics[0]!
+const bySlug = new Map(COUNTRIES.map((c) => [c.iso3, c]))
+const RAMP = ['#e3efe8', '#b5d6c3', '#7fb79a', '#3f8b68', '#0b5c46']
+
+/** Percentages use fixed 20-point steps; other measures use rounded quantiles. */
+function bins(m: Metric) {
+  if (m.suffix.trim() === '%') return [20, 40, 60, 80]
+  const vals = Object.values(m.values).map((x) => x.v).sort((a, b) => a - b)
+  if (!vals.length) return [0, 0, 0, 0]
+  const round = (v: number) => { if (v === 0) return 0; const p = 10 ** (Math.floor(Math.log10(Math.abs(v))) - 1); return Math.round(v / p) * p }
+  return [0.2, 0.4, 0.6, 0.8].map((q) => round(vals[Math.floor(q * (vals.length - 1))]!))
+}
+const cuts = bins(metric)
+const colour = (v: number | undefined) => (v == null ? null : RAMP[cuts.filter((c) => v > c).length]!)
+const fmt = (v: number, m: Metric) => (Math.abs(v) >= 1e6 ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v) : `${fmtNumber(v, m.decimals)}${m.suffix}`)
+const payload = JSON.stringify(metrics.map((m) => ({ ...m, cuts: bins(m) })))
+const id = `wm-${Math.random().toString(36).slice(2, 7)}`
+---
+<figure class:list={['wm', { dark }]} data-worldmap={payload} aria-labelledby={`${id}-cap`}>
+  <figcaption id={`${id}-cap`} class="sr-only">World map of {metric.label}, latest available year by country</figcaption>
+  {controls && metrics.length > 1 && (
+    <div class="wm-controls" role="group" aria-label="Map metric">
+      {metrics.map((m, i) => <button type="button" class="chip" data-metric={i} aria-pressed={i === 0 ? 'true' : 'false'}>{m.label}</button>)}
+    </div>
+  )}
+  <div class="wm-canvas">
+    <svg viewBox={map.viewBox.join(' ')} role="group" aria-label={`Map: ${metric.label} by country`}>
+      <defs>
+        <pattern id={`${id}-hatch`} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="4" height="4" fill={dark ? '#0a3428' : '#f1f4f2'} />
+          <line x1="0" y1="0" x2="0" y2="4" stroke={dark ? '#1d4a3d' : '#c9d4ce'} stroke-width="1.4" />
+        </pattern>
+      </defs>
+      {map.shapes.map((s) => {
+        const c = bySlug.get(s.iso3)
+        const val = metric.values[s.iso3]
+        const fill = colour(val?.v) ?? `url(#${id}-hatch)`
+        const shape = <path d={s.d} fill={fill} data-iso={s.iso3} data-name={c?.common ?? s.name} class:list={{ hl: s.iso3 === highlight }} />
+        // Out of the Tab order (the country list is the keyboard route); still readable by screen readers.
+        return c ? <a href={countryHref(c)} tabindex="-1" aria-label={`${c.common}${val ? `: ${fmt(val.v, metric)} (${val.y})` : ''}`}>{shape}</a> : shape
+      })}
+    </svg>
+    <div class="wm-tip" hidden></div>
+  </div>
+  {controls && (
+    <div class="wm-legend" aria-hidden="true">
+      <span class="wm-title">{metric.label}</span>
+      <ol>
+        {RAMP.map((r, i) => (
+          <li><i style={`background:${r}`}></i><span data-cut={i}>{i === 0 ? `≤ ${fmt(cuts[0]!, metric)}` : i === 4 ? `> ${fmt(cuts[3]!, metric)}` : `${fmt(cuts[i - 1]!, metric)}–${fmt(cuts[i]!, metric)}`}</span></li>
+        ))}
+        <li><i class="nd"></i><span>No data</span></li>
+      </ol>
+    </div>
+  )}
+</figure>
+
+<script>
+  type M = { id: string; label: string; suffix: string; decimals: number; values: Record<string, { v: number; y: number }>; cuts: number[] }
+  const RAMP = ['#e3efe8', '#b5d6c3', '#7fb79a', '#3f8b68', '#0b5c46']
+  document.querySelectorAll<HTMLElement>('[data-worldmap]').forEach((root) => {
+    const metrics = JSON.parse(root.dataset.worldmap!) as M[]
+    let m = metrics[0]!
+    const tip = root.querySelector<HTMLElement>('.wm-tip')!
+    const canvas = root.querySelector<HTMLElement>('.wm-canvas')!
+    const hatch = root.querySelector('pattern')!.id
+    const fmt = (v: number, mm: M) =>
+      Math.abs(v) >= 1e6 ? new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v)
+        : `${new Intl.NumberFormat('en', { minimumFractionDigits: mm.decimals, maximumFractionDigits: mm.decimals }).format(v)}${mm.suffix}`
+    const paint = () => {
+      root.querySelectorAll<SVGPathElement>('path[data-iso]').forEach((p) => {
+        const val = m.values[p.dataset.iso!]
+        p.setAttribute('fill', val ? RAMP[m.cuts.filter((c) => val.v > c).length]! : `url(#${hatch})`)
+      })
+      const title = root.querySelector('.wm-title')
+      if (title) title.textContent = m.label
+      root.querySelectorAll<HTMLElement>('[data-cut]').forEach((el) => {
+        const i = Number(el.dataset.cut), c = m.cuts
+        el.textContent = i === 0 ? `≤ ${fmt(c[0]!, m)}` : i === 4 ? `> ${fmt(c[3]!, m)}` : `${fmt(c[i - 1]!, m)}–${fmt(c[i]!, m)}`
+      })
+    }
+    root.querySelectorAll<HTMLButtonElement>('[data-metric]').forEach((b) =>
+      b.addEventListener('click', () => {
+        m = metrics[Number(b.dataset.metric)]!
+        root.querySelectorAll('[data-metric]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+        paint()
+      }),
+    )
+    const show = (p: SVGPathElement, x: number, y: number) => {
+      const val = m.values[p.dataset.iso!]
+      tip.replaceChildren()
+      const b = document.createElement('strong'); b.textContent = p.dataset.name ?? ''
+      const s = document.createElement('span'); s.textContent = val ? `${m.label}: ${fmt(val.v, m)} (${val.y})` : `${m.label}: no data`
+      tip.append(b, s)
+      tip.hidden = false
+      const r = canvas.getBoundingClientRect()
+      const w = tip.offsetWidth
+      tip.style.left = `${Math.min(Math.max(4, x - r.left - w / 2), r.width - w - 4)}px`
+      tip.style.top = `${Math.max(4, y - r.top - tip.offsetHeight - 14)}px`
+    }
+    root.querySelectorAll<SVGPathElement>('path[data-iso]').forEach((p) => {
+      p.addEventListener('pointermove', (e) => show(p, e.clientX, e.clientY))
+      p.addEventListener('pointerleave', () => (tip.hidden = true))
+      p.parentElement?.addEventListener('focus', () => { const bb = p.getBoundingClientRect(); show(p, bb.left + bb.width / 2, bb.top) })
+      p.parentElement?.addEventListener('blur', () => (tip.hidden = true))
+    })
+  })
+</script>
+
+<style>
+  .wm { margin: 0; display: grid; gap: 1rem; }
+  .wm-controls { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 0.4rem 0.85rem; min-height: 2.4rem; font-size: var(--t-sm); font-weight: 600; }
+  .chip[aria-pressed='true'] { background: var(--field); color: #fff; border-color: var(--field); }
+  .dark .chip { background: var(--field-2); color: var(--on-field); border-color: var(--field-line); }
+  .dark .chip[aria-pressed='true'] { background: var(--orange); color: var(--field); border-color: var(--orange); }
+  .wm-canvas { position: relative; }
+  svg { width: 100%; height: auto; display: block; }
+  path { stroke: var(--paper); stroke-width: 0.5; transition: opacity var(--fast), stroke var(--fast); vector-effect: non-scaling-stroke; }
+  .dark path { stroke: var(--field); }
+  a:hover path, a:focus-visible path { stroke: var(--orange); stroke-width: 1.6; }
+  a { outline: none; }
+  path.hl { stroke: var(--orange); stroke-width: 2; }
+  .wm-tip { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 0.1rem; background: var(--paper); color: var(--ink); border-radius: var(--radius-m); padding: 0.5rem 0.7rem; box-shadow: 0 10px 30px rgb(0 0 0 / 0.2); font-size: var(--t-xs); max-width: 16rem; }
+  .wm :global(.wm-tip strong) { font-size: var(--t-sm); }
+  .wm :global(.wm-tip span) { color: var(--muted); }
+  .wm-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; font-size: var(--t-xs); color: var(--muted); }
+  .dark .wm-legend { color: var(--on-field-muted); }
+  .wm-title { font-weight: 700; color: var(--ink); }
+  .dark .wm-title { color: #fff; }
+  .wm-legend ol { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; list-style: none; padding: 0; margin: 0; }
+  .wm-legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .wm-legend i { width: 1rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
+  .wm-legend i.nd { background: repeating-linear-gradient(45deg, #f1f4f2 0 2px, #c9d4ce 2px 3px); }
+</style>

@@ -1,0 +1,66 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { analytics, counts, listMessages } from '@/lib/cms/content'
+import { stats } from '@/lib/newsletter'
+import { getAllStatus } from '@/lib/data'
+import { countryByIso } from '@/lib/countries'
+
+const c = counts()
+const subs = await stats()
+const a = analytics(30)
+const recent = listMessages().slice(0, 5)
+const status = await getAllStatus()
+const max = Math.max(1, ...a.daily.map((d) => d.v))
+const iso2 = (k: string) => {
+  const flag = k.toUpperCase().replace(/./g, (ch) => String.fromCodePoint(127397 + ch.charCodeAt(0)))
+  return flag
+}
+const user = Astro.locals.user!
+---
+<Admin title="Dashboard" active="dash">
+  <div class="a-head"><h1>Welcome, {user.name.split(' ')[0]}</h1>
+    <div class="actions"><a class="btn" href="/admin/insights/new">New insight</a><a class="btn btn-ghost" href="/admin/events/new">New event</a><a class="btn btn-ghost" href="/admin/publications/new">New publication</a></div>
+  </div>
+  <div class="grid4">
+    <div class="card kpi"><b>{a.total.toLocaleString('en')}</b><span>Page views, last 30 days</span></div>
+    <div class="card kpi"><b>{subs.confirmed}</b><span>Newsletter subscribers ({subs.pending} pending)</span></div>
+    <div class="card kpi"><b>{c.unread}</b><span>Unread messages of {c.messages}</span></div>
+    <div class="card kpi"><b>{c.posts + c.events + c.publications}</b><span>Published items ({c.drafts} drafts)</span></div>
+  </div>
+
+  <div class="two">
+    <section class="card">
+      <h2 class="h-3">Traffic, last 30 days</h2>
+      {a.daily.length ? (
+        <div class="bars" role="img" aria-label="Daily page views">
+          {a.daily.map((d) => <span style={`--h:${(d.v / max) * 100}%`} title={`${d.day}: ${d.v} views`}></span>)}
+        </div>
+      ) : <p class="muted small">Traffic appears here as visitors arrive.</p>}
+      <div class="lists">
+        <div><h3>Top pages</h3><ol>{a.pages.map((p) => <li><a href={p.path} target="_blank">{p.path}</a><b>{p.v}</b></li>)}</ol></div>
+        <div><h3>Top countries</h3><ol>{a.countries.map((p) => <li><span>{iso2(p.country)} {countryByIso(p.country)?.common ?? p.country}</span><b>{p.v}</b></li>)}</ol></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="h-3">Latest messages</h2>
+      {recent.length ? <ul class="msgs">{recent.map((m) => <li><a href="/admin/messages"><b>{m.name}</b> <span class="muted">{m.topic}</span></a><p class="small muted">{m.body.slice(0, 120)}</p></li>)}</ul> : <p class="muted small">No messages yet.</p>}
+      <h2 class="h-3 mt">Data feeds</h2>
+      <ul class="feeds">{status.map((s) => <li><span>{s.meta.name}</span><span class:list={['pill', { pub: s.status === 'live' }]}>{s.status}</span></li>)}</ul>
+    </section>
+  </div>
+</Admin>
+<style>
+  .two { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; margin-top: 1rem; }
+  .bars { display: flex; align-items: end; gap: 3px; height: 9rem; margin: 1rem 0; }
+  .bars span { flex: 1; height: var(--h); min-height: 2px; background: var(--green); border-radius: 2px 2px 0 0; }
+  .bars span:last-child { background: var(--orange); }
+  .lists { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .lists h3 { font-size: var(--t-sm); margin-bottom: 0.5rem; }
+  .lists li { display: flex; justify-content: space-between; gap: 0.5rem; font-size: var(--t-sm); padding: 0.25rem 0; border-bottom: 1px solid var(--line-soft); }
+  .lists a { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .msgs li { padding: 0.6rem 0; border-bottom: 1px solid var(--line-soft); }
+  .msgs a { color: var(--ink); text-decoration: none; }
+  .feeds li { display: flex; justify-content: space-between; font-size: var(--t-sm); padding: 0.3rem 0; }
+  .mt { margin-top: 1.5rem; }
+  @media (max-width: 64rem) { .two, .lists { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,165 @@
+---
+import Base from '@/layouts/Base.astro'
+import WorldMap, { type Metric } from '@/components/WorldMap.astro'
+import MixBar from '@/components/MixBar.astro'
+import LineChart from '@/components/LineChart.astro'
+import Arrow from '@/components/Arrow.astro'
+import { getIndicators } from '@/lib/data'
+import { bySlug, REGIONS } from '@/lib/data/indicators'
+import { chartSeries, latest } from '@/lib/data/series'
+import { COUNTRIES, ECONOMIES, byRegion, countryHref } from '@/lib/countries'
+import { fmtCompact, fmtNumber } from '@/lib/format'
+import { SITE } from '@/lib/seo'
+
+const wb = await getIndicators()
+const metricFor = (slug: string, label?: string): Metric => {
+  const def = bySlug(slug)!
+  const ind = wb.data?.[def.code]
+  const values: Metric['values'] = {}
+  for (const iso of ECONOMIES) {
+    const l = ind?.series[iso]?.at(-1)
+    if (l) values[iso] = { v: l.value, y: l.year }
+  }
+  return { id: slug, label: label ?? def.short, suffix: def.suffix, decimals: def.decimals, values }
+}
+const metrics = [
+  metricFor('electricity-access', 'Electricity access'),
+  metricFor('renewable-electricity-share', 'Renewable electricity'),
+  metricFor('co2-per-capita', 'CO₂ per person'),
+  metricFor('power-consumption-per-capita', 'Power use per person'),
+  metricFor('clean-cooking', 'Clean cooking'),
+]
+const W = (code: string) => latest(wb.data?.[code], 'WLD')
+const headline = [
+  { v: W('EG.ELC.ACCS.ZS'), suffix: '%', d: 1, l: 'of the world’s people have electricity' },
+  { v: W('EG.CFT.ACCS.ZS'), suffix: '%', d: 0, l: 'cook with clean fuels and technologies' },
+  { v: W('EG.ELC.RNEW.ZS'), suffix: '%', d: 1, l: 'of global electricity is renewable' },
+  { v: W('EN.GHG.CO2.MT.CE.AR5'), suffix: ' Gt', d: 1, l: 'of CO₂ emitted, excluding land use', scale: 1 / 1000 },
+]
+const access = metrics[0]!.values
+const groups = byRegion()
+---
+<Base
+  title="Every country’s energy profile"
+  description="Energy profiles for 217 economies: electricity access, generation mix, renewables, emissions, power plants, solar resource and exchange rates, with world and regional comparisons."
+  image="/og/countries.jpg"
+  crumbs={[{ name: 'Countries', href: '/countries' }]}
+  schema={[{ '@type': 'CollectionPage', name: 'Country energy profiles', url: `${SITE}/countries`, mainEntity: { '@type': 'ItemList', numberOfItems: COUNTRIES.length, itemListElement: COUNTRIES.slice(0, 50).map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}${countryHref(c)}`, name: c.common })) } }]}
+>
+  <section class="hero on-field">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow" data-reveal>Global energy hub</p>
+        <h1 class="h-display" data-reveal>Every country’s energy, in one place.</h1>
+        <p class="lede" data-reveal>{COUNTRIES.length} economies, from access and generation mix to emissions, power plants and today’s sunshine. Choose a measure, then select any country.</p>
+      </div>
+      <div class="map" data-reveal="fade"><WorldMap metrics={metrics} dark /></div>
+    </div>
+  </section>
+
+  <section class="section-tight world">
+    <div class="wrap">
+      <dl class="stat-row" data-stagger>
+        {headline.filter((h) => h.v).map((h) => (
+          <div data-reveal>
+            <dt class="sr-only">{h.l}</dt>
+            <dd class="v num">{fmtNumber(h.v!.value * (h.scale ?? 1), h.d)}{h.suffix}</dd>
+            <dd class="l">{h.l} <span class="muted">({h.v!.year})</span></dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <section class="section on-mist">
+    <div class="wrap two">
+      <div data-reveal>
+        <p class="eyebrow">By region</p>
+        <h2 class="h-1">How the world makes electricity</h2>
+        <p class="muted">Generation mix for the world and each World Bank region.</p>
+        <div class="panel"><MixBar data={wb.data} economies={REGIONS.map((r) => r.iso3)} /></div>
+      </div>
+      <div data-reveal>
+        <p class="eyebrow">Access</p>
+        <h2 class="h-1">Who has power</h2>
+        <p class="muted">Access to electricity by region, % of population.</p>
+        <div class="panel"><LineChart title="Access to electricity by region, % of population" series={chartSeries(wb.data?.['EG.ELC.ACCS.ZS'], { from: 2000 })} suffix="%" decimals={1} height={360} /></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="dir-head" data-reveal>
+        <div>
+          <p class="eyebrow">Directory</p>
+          <h2 class="h-1">All {COUNTRIES.length} economies</h2>
+        </div>
+        <label class="search">
+          <span class="sr-only">Find a country</span>
+          <input type="search" placeholder="Find a country…" data-country-search autocomplete="off" />
+        </label>
+      </div>
+      {groups.map(([region, list]) => (
+        <section class="region" data-region>
+          <h3 class="h-3">{region} <span class="muted">{list.length}</span></h3>
+          <ul class="clist" role="list">
+            {list.map((c) => (
+              <li data-name={`${c.common} ${c.name} ${c.iso3} ${c.capital ?? ''}`.toLowerCase()}>
+                <a href={countryHref(c)}>
+                  <span class="flag" aria-hidden="true">{c.flag}</span>
+                  <span class="nm">{c.common}</span>
+                  <span class="acc num">{access[c.iso3] ? `${fmtNumber(access[c.iso3]!.v, 0)}%` : '–'}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p class="xsmall muted">Percentages show access to electricity, latest year. Sources: World Bank WDI (CC BY 4.0), WRI Global Power Plant Database (CC BY 4.0), Natural Earth.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>('[data-country-search]')
+  input?.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase()
+    document.querySelectorAll<HTMLElement>('[data-region]').forEach((sec) => {
+      let n = 0
+      sec.querySelectorAll<HTMLElement>('li[data-name]').forEach((li) => {
+        const show = !q || li.dataset.name!.includes(q)
+        li.hidden = !show
+        if (show) n++
+      })
+      sec.hidden = n === 0
+    })
+  })
+</script>
+
+<style>
+  .hero { padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) 3rem; background: radial-gradient(120% 80% at 50% 0%, #034232 0%, var(--field) 60%); }
+  .head { display: grid; gap: 1rem; max-width: 52rem; margin-bottom: 2.5rem; }
+  .head h1 { color: #fff; }
+  .head .lede { color: var(--on-field); }
+  .world { border-bottom: 1px solid var(--line); }
+  .world .v { color: var(--green); }
+  .world dd { margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 4vw, 4rem); }
+  .two > div { display: grid; gap: 0.75rem; align-content: start; }
+  .panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 1.5rem; margin-top: 1rem; }
+  @media (max-width: 60rem) { .two { grid-template-columns: 1fr; } }
+  .dir-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 2rem; }
+  .dir-head h2 { margin-top: 0.75rem; }
+  .search input { min-width: min(22rem, 80vw); padding: 0.8rem 1rem; border: 1px solid #8fa29a; border-radius: 999px; font-size: var(--t-md); background: var(--paper); }
+  .search input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgb(242 133 47 / 0.4); }
+  .region { margin-bottom: 2.5rem; }
+  .region h3 { border-bottom: 2px solid var(--ink); padding-bottom: 0.6rem; margin-bottom: 0.5rem; }
+  .region[hidden], .clist li[hidden] { display: none; }
+  .clist { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0 2rem; }
+  .clist a { display: grid; grid-template-columns: 1.6rem 1fr auto; gap: 0.6rem; align-items: center; padding: 0.6rem 0.25rem; border-bottom: 1px solid var(--line-soft); text-decoration: none; color: var(--ink); transition: background var(--fast), padding var(--base) var(--ease-out); }
+  .clist a:hover { background: var(--mist); padding-left: 0.6rem; }
+  .flag { font-size: 1.25rem; line-height: 1; }
+  .nm { font-weight: 600; font-size: var(--t-sm); }
+  .acc { font-size: var(--t-xs); color: var(--muted); }
+</style>
