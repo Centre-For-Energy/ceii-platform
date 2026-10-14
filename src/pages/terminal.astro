@@ -165,6 +165,26 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
     </dialog>
   </section>
 
+  <section class="section tp-guide" aria-labelledby="tg-h">
+    <div class="wrap prose">
+      <h2 id="tg-h">About the CEII Energy Terminal</h2>
+      <p>The CEII Energy Terminal is a free, single-screen view of the global energy market, built by the Centre for Energy Investment and Innovation in Abuja. It brings together oil, gas and refined-product prices, currencies, power prices and country energy data, and refreshes every minute while it is open.</p>
+      <h3>What it shows and where the figures come from</h3>
+      <ul>
+        <li><strong>Benchmarks:</strong> Brent and WTI crude, Henry Hub gas, gasoline, diesel, jet fuel, heating oil and propane, from the U.S. Energy Information Administration. Each has its own page with history under <a href="/prices">energy and commodity prices</a>.</li>
+        <li><strong>Commodities:</strong> monthly prices for European and Asian gas, coal, uranium and metals such as copper, aluminium and nickel, from the IMF via FRED.</li>
+        <li><strong>European power:</strong> hour-by-hour day-ahead prices across Europe, from ENTSO-E, with a page per country under <a href="/electricity-prices">electricity prices</a>.</li>
+        <li><strong>Currencies:</strong> a watchlist against the US dollar, including the naira. See <a href="/exchange-rates">exchange rates</a>.</li>
+        <li><strong>Countries:</strong> production, power mix, access and emissions for 217 economies, from the World Bank and other public sources. Every country has a <a href="/countries">full energy profile</a>, and the <a href="/rankings">rankings</a> compare them.</li>
+        <li><strong>US fundamentals:</strong> weekly crude and product inventories from the EIA, with the usual release calendar in Lagos time.</li>
+        <li><strong>News wire:</strong> the latest energy headlines from the <a href="/news">CEII Newsroom</a>.</li>
+      </ul>
+      <p>Every figure carries its source and date. The <a href="/sources">sources page</a> documents each feed and its licence, and the <a href="/data">data catalogue</a> lists the datasets behind the terminal. Retail pump prices by country are on <a href="/fuel-prices">fuel prices</a>.</p>
+      <h3>Using it</h3>
+      <p>Type a country name, a benchmark such as <code>BRENT</code>, or a command such as <code>POWER</code> into the command bar. Press <kbd>?</kbd> in the terminal for the full list.</p>
+    </div>
+  </section>
+
   <script type="application/json" id="tp-data" set:html={json} />
 </Base>
 
@@ -173,6 +193,8 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
 </script>
 
 <style>
+  .tp-guide .prose { max-width: 46rem; }
+  .tp-guide h3 { margin-top: 1.75rem; }
   .tp {
     --bg: #010f0b; --pane: #021a13; --line: #0d3428; --txt: #d9e7e0; --dim: #7f9e93; --up: #3ecf8e; --down: #ff7a59;
     --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;

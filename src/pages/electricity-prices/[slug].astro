@@ -60,7 +60,7 @@ const desc = todayAvg != null
   description={desc}
   crumbs={[{ name: 'Electricity prices', href: '/electricity-prices' }, { name: zone.name, href: `/electricity-prices/${country.slug}` }]}
   maxAge={600}
-  schema={[{ '@type': 'Dataset', name: `Day-ahead electricity prices, ${zone.name}`, description: desc, url: `${SITE}/electricity-prices/${country.slug}`, isAccessibleForFree: true, creator: { '@type': 'Organization', name: 'ENTSO-E', url: 'https://transparency.entsoe.eu' }, publisher: { '@id': `${SITE}/#organization` }, spatialCoverage: { '@type': 'Country', name: zone.name }, variableMeasured: 'EUR per MWh', ...(last ? { temporalCoverage: `${days[0]!.date}/${last.date}` } : {}) }]}
+  schema={[{ '@type': 'Dataset', name: `Day-ahead electricity prices, ${zone.name}`, description: desc, url: `${SITE}/electricity-prices/${country.slug}`, isAccessibleForFree: true, creator: { '@type': 'Organization', name: 'ENTSO-E', url: 'https://transparency.entsoe.eu' }, license: 'https://transparency.entsoe.eu/content/static_content/Static%20content/terms%20and%20conditions/terms%20and%20conditions.html', publisher: { '@id': `${SITE}/#organization` }, spatialCoverage: { '@type': 'Place', name: zone.name }, variableMeasured: 'EUR per MWh', ...(last ? { temporalCoverage: `${days[0]!.date}/${last.date}` } : {}) }]}
 >
   <PageHead title={`Electricity prices in ${zone.name}`} lede={`Hourly wholesale prices from the European day-ahead auction${zone.note ? ` (${zone.note})` : ''}, in euros per megawatt-hour. Tomorrow’s prices are published around 13:00 CET.`} crumbs={[{ href: '/electricity-prices', label: 'Electricity prices' }]} />
 

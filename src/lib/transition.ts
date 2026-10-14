@@ -25,6 +25,9 @@ export interface Plan {
   related: { href: string; label: string }[]
 }
 
+/** When these summaries were last checked against their primary sources. Update on every content review. */
+export const PLANS_REVIEWED = '2026-10-13'
+
 export const PLANS: Plan[] = [
   {
     slug: 'paris-agreement',

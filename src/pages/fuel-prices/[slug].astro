@@ -58,7 +58,7 @@ const desc = isUS
   description={desc}
   crumbs={[{ name: 'Fuel prices', href: '/fuel-prices' }, { name, href: `/fuel-prices/${slug}` }]}
   maxAge={3600}
-  schema={[{ '@type': 'Dataset', name: `Retail fuel prices, ${name}`, description: desc, url: `${SITE}/fuel-prices/${slug}`, isAccessibleForFree: true, publisher: { '@id': `${SITE}/#organization` }, spatialCoverage: { '@type': 'Country', name }, variableMeasured: isUS ? 'US$ per gallon' : 'EUR per litre' }]}
+  schema={[{ '@type': 'Dataset', name: `Retail fuel prices, ${name}`, description: desc, url: `${SITE}/fuel-prices/${slug}`, isAccessibleForFree: true, publisher: { '@id': `${SITE}/#organization` }, spatialCoverage: { '@type': 'Place', name }, variableMeasured: isUS ? 'US$ per gallon' : 'EUR per litre' }]}
 >
   <PageHead title={`Fuel prices in ${name}`} lede={isUS ? 'Average pump prices for regular petrol (gasoline) and diesel across the United States, by state.' : `Average pump prices for petrol and diesel in ${name}, converted into ${local === 'EUR' ? 'US dollars' : `${currencyName(local)}, US dollars`} and naira, and compared with the rest of Europe.`} crumbs={[{ href: '/fuel-prices', label: 'Fuel prices' }]} />
 

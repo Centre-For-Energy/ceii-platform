@@ -78,7 +78,7 @@ const rankSlug: Record<string, string> = { oil: 'largest-oil-producers', oilcons
     { '@type': 'Country', '@id': `${url}#country`, name: c.common, alternateName: c.name !== c.common ? c.name : undefined, identifier: c.iso3, containedInPlace: { '@type': 'Place', name: c.region } },
     {
       '@type': 'Dataset', name: `${c.common} energy profile`, url, description: `Energy and economy indicators for ${c.common} with regional and world comparisons.`,
-      spatialCoverage: { '@id': `${url}#country` }, isAccessibleForFree: true, license: 'https://creativecommons.org/licenses/by/4.0/',
+      spatialCoverage: { '@type': 'Place', name: c.common }, isAccessibleForFree: true, license: 'https://creativecommons.org/licenses/by/4.0/',
       creator: { '@type': 'Organization', name: 'The World Bank' }, publisher: { '@id': ids.org },
       variableMeasured: INDICATORS.map((i) => i.title),
     },

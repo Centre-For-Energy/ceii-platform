@@ -65,6 +65,7 @@ const desc = st
     creator: def.source === 'eia'
       ? { '@type': 'Organization', name: 'U.S. Energy Information Administration', url: 'https://www.eia.gov' }
       : { '@type': 'Organization', name: 'International Monetary Fund', url: 'https://www.imf.org' },
+    ...(def.source === 'eia' ? { license: 'https://www.eia.gov/about/copyrights_reuse.php' } : {}),
     publisher: { '@id': `${SITE}/#organization` },
     temporalCoverage: pts.length ? `${pts[0]!.date}/${pts.at(-1)!.date}` : undefined,
     variableMeasured: def.unit,

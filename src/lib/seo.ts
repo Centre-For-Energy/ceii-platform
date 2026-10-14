@@ -29,7 +29,7 @@ export function organization() {
     foundingDate: String(ORG.founded),
     slogan: ORG.mission,
     description:
-      'Global energy hub headquartered in Abuja: advisory and investment facilitation on energy investment, energy transition, policy and human capital, with open energy data for 217 economies.',
+      'CEII is a research-driven energy organisation in Abuja, working with governments, investors and industry for sustainable energy growth, responsible investment and secure supply. At CEII, we are focused on accelerating energy sustainability, innovation, and investment to champion global development.',
     address: {
       '@type': 'PostalAddress',
       streetAddress: ORG.offices[0]!.street,

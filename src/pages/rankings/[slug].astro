@@ -54,6 +54,7 @@ const title = `${def.title}${year ? ` (${year})` : ''}`
       keywords: [def.short, 'by country', 'ranking', 'energy statistics'],
       isAccessibleForFree: true,
       creator: 'eia' in def.from ? { '@type': 'Organization', name: 'U.S. Energy Information Administration', url: 'https://www.eia.gov' } : { '@type': 'Organization', name: 'Ember', url: 'https://ember-energy.org' },
+      license: 'eia' in def.from ? 'https://www.eia.gov/about/copyrights_reuse.php' : 'https://creativecommons.org/licenses/by/4.0/',
       publisher: { '@id': `${SITE}/#organization` },
       spatialCoverage: { '@type': 'Place', name: 'World' },
       variableMeasured: def.unit,

@@ -2,7 +2,7 @@
 import Base from '@/layouts/Base.astro'
 import Photo from '@/components/Photo.astro'
 import Arrow from '@/components/Arrow.astro'
-import { PLANS, bySlug } from '@/lib/transition'
+import { PLANS, PLANS_REVIEWED, bySlug } from '@/lib/transition'
 import { SITE, ids } from '@/lib/seo'
 import credits from '@/data/image-credits.json'
 
@@ -22,7 +22,7 @@ const img = plan.image as keyof typeof credits
   crumbs={[{ name: 'Transition', href: '/transition' }, { name: plan.name, href: `/transition/${plan.slug}` }]}
   schema={[{
     '@type': 'Article', '@id': `${url}#article`, headline: plan.name, description: plan.summary, url,
-    image: `${SITE}/images/${plan.image}-1600.jpg`, inLanguage: 'en-NG', author: { '@id': ids.org }, publisher: { '@id': ids.org },
+    image: `${SITE}/images/${plan.image}-1600.jpg`, inLanguage: 'en-NG', author: { '@id': ids.org }, publisher: { '@id': ids.org }, datePublished: PLANS_REVIEWED, dateModified: PLANS_REVIEWED,
     about: { '@type': 'Thing', name: plan.name }, citation: plan.sources.filter((s) => s.href.startsWith('http')).map((s) => s.href),
   }]}
 >
@@ -66,6 +66,7 @@ const img = plan.image as keyof typeof credits
         <section data-reveal>
           <h2 class="h-3">Primary sources</h2>
           <ul role="list">{plan.sources.map((s) => <li><a class="sweep" href={s.href} rel={s.href.startsWith('http') ? 'noopener' : undefined} target={s.href.startsWith('http') ? '_blank' : undefined}>{s.label}</a></li>)}</ul>
+          <p class="small muted">Last reviewed against these sources on <time datetime={PLANS_REVIEWED}>{new Date(PLANS_REVIEWED).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>.</p>
         </section>
         <section data-reveal>
           <h2 class="h-3">Related data</h2>
