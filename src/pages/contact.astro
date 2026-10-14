@@ -43,7 +43,9 @@ const topics = ['General enquiry', 'Membership', 'Advisory services', 'Research 
       </section>
       <section>
         <h2 class="h-3">Social</h2>
-        <p><a href={ORG.x} rel="noopener" target="_blank">𝕏 {ORG.xHandle}</a></p>
+        <p><a href={ORG.linkedin} rel="noopener" target="_blank">LinkedIn</a></p>
+        <p><a href={ORG.instagram} rel="noopener" target="_blank">Instagram</a></p>
+        {ORG.xActive && <p><a href={ORG.x} rel="noopener" target="_blank">𝕏 {ORG.xHandle}</a></p>}
       </section>
       <p class="xsmall muted">The Centre never asks for payment or passwords by email. If you receive such a request in CEII’s name from an address outside centreforenergy.org, do not respond.</p>
     </aside>

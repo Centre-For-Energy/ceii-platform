@@ -45,7 +45,7 @@ export function organization() {
     knowsAbout: ['Energy investment', 'Energy transition', 'Global energy markets', 'Power sector', 'Nigerian energy sector', 'Oil and gas', 'Renewable energy', 'Decarbonisation', 'Sovereign investment funds', 'Energy policy'],
     founder: { '@id': ids.chairman },
     employee: LEADERSHIP.map((p) => ({ '@id': `${SITE}/about#${p.id}` })),
-    sameAs: [ORG.wikidata, ORG.maps, ORG.x, ORG.linkedin, ORG.instagram, ORG.github],
+    sameAs: [ORG.wikidata, ORG.maps, ...(ORG.xActive ? [ORG.x] : []), ORG.linkedin, ORG.instagram, ORG.github],
     // Independent coverage of the organisation (see /about/media).
     subjectOf: PRESS.map((p) => ({ '@type': 'NewsArticle', headline: p.headline, url: p.url, datePublished: p.date, publisher: { '@type': 'Organization', name: p.outlet } })),
     contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer service', email: ORG.email, telephone: ORG.phone, areaServed: ['NG', 'Worldwide'], availableLanguage: ['English'] }],

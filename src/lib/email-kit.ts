@@ -100,7 +100,7 @@ export const keep = (html: string) => `<div class="gb-s"><div class="gb-d">${htm
 const SOCIAL = [
   { href: SITE, icon: 'web', label: 'Website' },
   { href: ORG.linkedin, icon: 'linkedin', label: 'LinkedIn' },
-  { href: ORG.x, icon: 'x', label: 'X' },
+  ...(ORG.xActive ? [{ href: ORG.x, icon: 'x', label: 'X' }] : []),
   { href: ORG.instagram, icon: 'instagram', label: 'Instagram' },
 ]
 

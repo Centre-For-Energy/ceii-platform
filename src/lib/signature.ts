@@ -7,6 +7,8 @@
  *                and a fuller legal notice
  * Used by /admin/signatures (preview, copy to Gmail) on server and client.
  */
+import { ORG as INFO } from './site'
+
 export type Variant = 'standard' | 'executive'
 export interface Person { name: string; title: string; email: string; phone?: string; mobile?: string; variant: Variant }
 
@@ -19,7 +21,7 @@ const FONT = "Arial, 'Helvetica Neue', Helvetica, sans-serif"
 const SOCIAL = [
   { href: SITE, icon: 'web', label: 'Website' },
   { href: 'https://www.linkedin.com/company/centreforenergy.org', icon: 'linkedin', label: 'LinkedIn' },
-  { href: 'https://x.com/CentreforEnergy', icon: 'x', label: 'X' },
+  ...(INFO.xActive ? [{ href: INFO.x, icon: 'x', label: 'X' }] : []),
   { href: 'https://www.instagram.com/centreforenergy/', icon: 'instagram', label: 'Instagram' },
 ]
 

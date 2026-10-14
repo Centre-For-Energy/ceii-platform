@@ -104,7 +104,7 @@ const ld = graph([
     {published && <meta property="article:published_time" content={published} />}
     {modified && <meta property="article:modified_time" content={modified} />}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@CentreforEnergy" />
+    {ORG.xActive && <meta name="twitter:site" content={`@${ORG.xHandle}`} />}
     <meta name="twitter:title" content={isHome ? ORG.name : title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
