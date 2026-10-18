@@ -29,8 +29,8 @@ export const ORG = {
     { city: 'Abuja', label: 'Headquarters', lines: ['05 Bobo Street', 'Maitama', 'Abuja 900271, Nigeria'], street: '05 Bobo Street, Maitama', locality: 'Abuja', region: 'Federal Capital Territory', postal: '900271' },
     { city: 'Lagos', label: 'Lagos office', lines: ['05 Aso Street', 'Ikoyi', 'Lagos, Nigeria'], street: '05 Aso Street, Ikoyi', locality: 'Lagos', region: 'Lagos', postal: '' },
   ],
-  /** Off while the X account is out of CEII's control (hijacked 14 Oct 2026); every X link on the site and in emails follows this. */
-  xActive: false,
+  /** Every X link on the site and in emails follows this; turn off if the account is ever out of CEII's control. */
+  xActive: true,
   xHandle: 'CentreforEnergy',
   x: 'https://x.com/CentreforEnergy',
   github: 'https://github.com/Centre-For-Energy',

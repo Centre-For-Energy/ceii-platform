@@ -23,6 +23,11 @@ const EXACT: Record<string, string> = {
   '/program': '/programmes',
   '/governance': '/about/governance',
   '/faq': '/about#faq',
+  '/contact-us': '/contact',
+  '/centre-logo': '/about',
+  '/index.php': '/',
+  '/feed': '/news/rss.xml',
+  '/comments/feed': '/news/rss.xml',
   '/sitemap.rss': '/news/rss.xml',
   '/fr': '/',
   '/directory': '/events',
@@ -30,6 +35,11 @@ const EXACT: Record<string, string> = {
   '/event-location': '/events',
 }
 const PREFIX: [RegExp, string][] = [
+  // WordPress feeds, per-post feeds, paginated archives, sitemaps and uploads.
+  [/\/feed$/, '/news/rss.xml'],
+  [/^\/page\/\d+$/, '/news'],
+  [/^\/(wp-sitemap|sitemap_index|(post|page|category|post_tag|author|attachment|lsvr_[a-z_]+)-sitemap\d*)\.xml$/, '/sitemap.xml'],
+  [/^\/wp-content\/uploads\//, '/'],
   [/^\/(people|author)\//, '/about#leadership'],
   [/^\/(category|fr\/category|news\/page)(\/|$)/, '/news'],
   [/^\/(events|event-location|galleries|directory)\/./, '/events'],

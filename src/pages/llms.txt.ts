@@ -1,0 +1,39 @@
+import type { APIRoute } from 'astro'
+import { ORG, OVERVIEW } from '@/lib/site'
+import { SITE } from '@/lib/seo'
+
+/** A plain-text guide to the site for AI assistants and answer engines (llmstxt.org). */
+export const GET: APIRoute = () => {
+  const l = (title: string, path: string, note: string) => `- [${title}](${SITE}${path}): ${note}`
+  const body = [
+    `# ${ORG.name} (${ORG.short})`,
+    '',
+    `> ${OVERVIEW}`,
+    '',
+    `Headquarters: ${ORG.offices[0]!.lines.join(', ')}. Contact: ${ORG.email}, ${ORG.phoneDisplay}. Founded ${ORG.founded}.`,
+    '',
+    '## The Centre',
+    l('About CEII', '/about', 'mission, leadership and objectives, with answers to common questions'),
+    l('Governance', '/about/governance', 'how the Centre is governed'),
+    l('Programmes', '/programmes', 'advisory practice and initiatives'),
+    l('CEII in the media', '/about/media', 'independent press coverage'),
+    '',
+    '## Energy data (sourced, updated continuously)',
+    l('Energy Terminal', '/terminal', 'live benchmarks, currencies, European power and 217 country profiles'),
+    l('Energy and commodity prices', '/prices', 'Brent, WTI, gas, refined products and metals, with history and CSV'),
+    l('Electricity prices', '/electricity-prices', 'European day-ahead wholesale prices by country (ENTSO-E)'),
+    l('Fuel prices', '/fuel-prices', 'retail petrol and diesel prices by country'),
+    l('Exchange rates', '/exchange-rates', 'reference rates including the naira'),
+    l('Country profiles', '/countries', 'energy and economy indicators for 217 economies'),
+    l('Rankings', '/rankings', 'countries ranked by production, consumption and mix'),
+    l('Data catalogue', '/data', 'every dataset with its source and licence'),
+    l('Sources and methodology', '/sources', 'publishers, licences and update frequency of each feed'),
+    '',
+    '## News',
+    l('Newsroom', '/news', 'CEII Desk reporting on energy, each article listing its sources'),
+    l('Newsroom standards', '/news/standards', 'how CEII Desk articles are produced and corrected'),
+    l('The Energy Brief', '/newsletter', 'the Centre’s newsletter, every Wednesday and Sunday'),
+    '',
+  ].join('\n')
+  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } })
+}

@@ -16,10 +16,12 @@ const NOT_STAFF = new Set(['info', 'newsletter', 'no-reply', 'noreply', 'dg'])
 
 /**
  * Names and titles where known; everyone else is greeted by their mailbox name.
- * `founder` changes the welcome from "Welcome to the Centre" to "Your mailbox is ready".
+ * `founder` changes the welcome from "Welcome to the Centre" to "Your mailbox is ready";
+ * role mailboxes (shared by a team, not one person) use it too.
  */
 const PEOPLE: Record<string, { name: string; first: string; title: string; founder?: boolean }> = {
   chairman: { name: 'Grema Sulaiman', first: 'Chairman', title: 'Chairman', founder: true },
+  socials: { name: 'CEII Social Media', first: 'Social media team', title: 'Social media', founder: true },
 }
 
 export interface StaffMember { mailbox: string; email: string; first: string; name: string | null; title: string | null; founder: boolean; activated: boolean; activatedAt: string | null }

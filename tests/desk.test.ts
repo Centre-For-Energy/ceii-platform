@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { robotsPattern } from '../src/lib/desk/extract'
-import { cluster, verbatimOverlap } from '../src/lib/desk'
+import { alreadyCovered, cluster, verbatimOverlap } from '../src/lib/desk'
 import type { NewsItem } from '../src/lib/data/sources'
 
 const item = (title: string, source: string, hoursAgo = 1): NewsItem => ({
@@ -55,5 +55,14 @@ describe('Desk headline capitals', () => {
   })
   it('leaves ordinary words alone', () => {
     expect(properCase('Prices may fall, analysts tell us')).toBe('Prices may fall, analysts tell us')
+  })
+})
+
+describe('duplicate guard', () => {
+  it('recognises a story the Desk already covered under another outlet’s headline', () => {
+    const covered = ['Shell agrees to sell Nigerian domestic gas division to Vaaris Energy', 'Gas pipeline blast injures 20 and destroys 50 houses in Rivers State']
+    expect(alreadyCovered('Shell agrees to sell domestic gas business to Vaaris Energy', covered)).toBe(true)
+    expect(alreadyCovered('Gas pipeline blast injures 20 and destroys homes in Rivers', covered)).toBe(true)
+    expect(alreadyCovered('Dangote refinery starts jet fuel exports to Europe', covered)).toBe(false)
   })
 })

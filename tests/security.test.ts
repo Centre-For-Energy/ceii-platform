@@ -68,9 +68,15 @@ describe('legacy WordPress addresses', () => {
     expect(legacyRedirect('/2024/06/21/us-offers-850-million-in-grants-to-clean-up-oil-sector-methane-emissions/')).toBe('/news')
     expect(legacyRedirect('/chevron-nnpc-make-niger-delta-oil-find/')).toBe('/news')
     expect(legacyRedirect('/AboutEnergy/ONG/ShaleGas/Overview.asp')).toBe('/data')
+    expect(legacyRedirect('/feed/')).toBe('/news/rss.xml')
+    expect(legacyRedirect('/some-old-post/feed/')).toBe('/news/rss.xml')
+    expect(legacyRedirect('/page/2/')).toBe('/news')
+    expect(legacyRedirect('/author-sitemap.xml')).toBe('/sitemap.xml')
+    expect(legacyRedirect('/lsvr_gallery_tag-sitemap.xml')).toBe('/sitemap.xml')
+    expect(legacyRedirect('/contact-us/')).toBe('/contact')
   })
   it('leaves current pages alone', () => {
-    for (const p of ['/', '/about', '/news', '/events', '/data', '/countries/nigeria', '/prices/brent-crude-oil']) expect(legacyRedirect(p)).toBeNull()
+    for (const p of ['/', '/about', '/news', '/events', '/data', '/countries/nigeria', '/prices/brent-crude-oil', '/sitemap.xml', '/news-sitemap.xml', '/sitemaps/countries.xml', '/news/rss.xml', '/llms.txt']) expect(legacyRedirect(p)).toBeNull()
   })
 })
 

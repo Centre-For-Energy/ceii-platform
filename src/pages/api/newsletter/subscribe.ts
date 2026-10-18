@@ -7,6 +7,9 @@ import { clientIp } from '@/lib/geoip'
 import { isEmail, limited } from '@/lib/ratelimit'
 import { spamScore } from '@/lib/formguard'
 
+/** Someone opening the form address directly lands on the newsletter page. */
+export const GET: APIRoute = ({ redirect }) => redirect('/newsletter', 302)
+
 export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
   const json = request.headers.get('accept')?.includes('application/json')
   const reply = (status: string, code = 200) =>

@@ -27,6 +27,7 @@ import path from 'node:path'
 import { env } from '@/lib/env'
 import { getCrude, getFx, getIndicators, getNews } from '@/lib/data'
 import type { NewsItem } from '@/lib/data/sources'
+import { newsSlug } from '@/lib/data/newsroom'
 import { COUNTRIES, countryByIso } from '@/lib/countries'
 import { extractArticle } from './extract'
 
@@ -79,6 +80,19 @@ export function deskLinkSet(): Set<string> {
   const rows = getDb().prepare(`SELECT l.link FROM desk_links l JOIN desk d ON d.id = l.desk_id WHERE d.status = 'published' AND d.published_at > ?`).all(new Date(Date.now() - 120 * 86_400_000).toISOString()) as { link: string }[]
   return new Set(rows.map((r) => r.link))
 }
+/**
+ * The news item a Desk article was written from, rebuilt from the article's own
+ * record. Used when that item has left both the live feed and the archive (for
+ * example after the publisher edited its headline): the article keeps its address.
+ */
+export function deskStoryForSlug(slug: string): NewsItem | null {
+  for (const d of listDesk(5000)) {
+    const first = d.sources[0]
+    if (d.status !== 'published' || !first || newsSlug({ title: first.title, link: first.url }) !== slug) continue
+    return { title: first.title, link: first.url, source: first.name, sourceId: '', kind: 'press', publishedAt: d.published_at, topics: (d.topic ? [d.topic] : []) as NewsItem['topics'], excerpt: d.standfirst, via: 'rss', countries: d.countries }
+  }
+  return null
+}
 export function listDesk(limit = 100) {
   return (getDb().prepare('SELECT * FROM desk ORDER BY published_at DESC LIMIT ?').all(limit) as Record<string, unknown>[]).map((r) => row(r)!)
 }
@@ -105,6 +119,21 @@ export function cluster(items: NewsItem[]) {
   }
   return groups
 }
+/**
+ * True when a story's headline matches one the Desk covered recently (its own
+ * headline or a source headline), so a second outlet reporting the same event
+ * hours later does not produce a second article.
+ */
+export function alreadyCovered(title: string, covered: string[]) {
+  const t = tokens(title)
+  return t.size >= 3 && covered.some((c) => similar(tokens(c), t) >= 0.6)
+}
+const COVERED_MS = 24 * 3600_000
+function recentHeadlines() {
+  const rows = getDb().prepare('SELECT title, sources FROM desk WHERE created_at > ?').all(new Date(Date.now() - COVERED_MS).toISOString()) as { title: string; sources: string | null }[]
+  return rows.flatMap((r) => [r.title, ...((JSON.parse(r.sources ?? '[]') as { title?: string }[]).map((s) => s.title ?? '').filter(Boolean))])
+}
+
 /** Stories most worth a full article first: official, Nigeria and Africa, widely covered, newest. */
 const priority = (g: { lead: NewsItem; items: NewsItem[] }) =>
   (g.items.some((i) => i.kind === 'official') ? 3 : 0) + (g.items.some((i) => i.countries?.includes('NGA')) ? 3 : 0) +
@@ -266,8 +295,13 @@ async function deskRun(limit: number) {
   const db = getDb()
   const seen = new Set((db.prepare(`SELECT link FROM desk_links WHERE state IN ('done','skipped') OR attempts >= 2`).all() as { link: string }[]).map((r) => r.link))
   const fresh = (news.data?.items ?? []).filter((i) => Date.now() - Date.parse(i.publishedAt) < WINDOW_MS)
-  const groups = cluster(fresh).filter((g) => !g.items.some((i) => seen.has(i.link))).sort((a, b) => priority(b) - priority(a)).slice(0, Math.min(limit, room))
   const log: string[] = []
+  const covered = recentHeadlines()
+  const groups = cluster(fresh).filter((g) => !g.items.some((i) => seen.has(i.link))).filter((g) => {
+    if (!g.items.some((i) => alreadyCovered(i.title, covered))) return true
+    mark(g.items.map((i) => i.link), 'skipped'); log.push(`skipped (already covered): ${g.lead.title}`)
+    return false
+  }).sort((a, b) => priority(b) - priority(a)).slice(0, Math.min(limit, room))
   let written = 0
 
   for (const g of groups) {
@@ -309,6 +343,7 @@ async function deskRun(limit: number) {
         JSON.stringify((draft.countries ?? []).filter((c) => /^[A-Z]{3}$/.test(c))), JSON.stringify(sources),
         JSON.stringify((draft.key_points ?? []).slice(0, 4)), MODEL(), draft.body_markdown.split(/\s+/).length, now(), now())
       mark(links, 'done', Number(res.lastInsertRowid))
+      covered.push(draft.headline, ...g.items.map((i) => i.title))
       written++
       log.push(`written (${g.items.length} source${g.items.length > 1 ? 's' : ''}): ${draft.headline}`)
     } catch (e) {

@@ -7,12 +7,12 @@ import { CONTEXT, storyImage, TOPIC_LABEL, findStory, newsSlug, primaryTopic } f
 import { fmtDate, fmtDateTime, fmtNumber } from '@/lib/format'
 import { SITE, ids } from '@/lib/seo'
 import { countryByIso, countryHref } from '@/lib/countries'
-import { deskForLink } from '@/lib/desk'
+import { deskForLink, deskStoryForSlug } from '@/lib/desk'
 import { renderMarkdown } from '@/lib/cms/content'
 
 const news = await getNews()
 const live = news.data?.items ?? []
-const story = await findStory(live, Astro.params.slug ?? '')
+const story = (await findStory(live, Astro.params.slug ?? '')) ?? deskStoryForSlug(Astro.params.slug ?? '')
 if (!story) return Astro.rewrite('/404')
 
 const desk = deskForLink(story.link)
