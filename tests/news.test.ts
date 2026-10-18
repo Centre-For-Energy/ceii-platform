@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diverse, parseFeed, type Feed, type NewsItem } from '../src/lib/data/sources'
+import { diverse, isEnergy, parseFeed, topicsOf, type Feed, type NewsItem } from '../src/lib/data/sources'
 
 const feed = (filter = false): Feed => ({ id: 'x', name: 'Example', url: 'https://example.com/feed', home: 'https://example.com', kind: 'press', filter })
 const rss = (items: string) => `<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>${items}</channel></rss>`
@@ -56,5 +56,29 @@ describe('feed text decoding', () => {
   it('drops a tag cut off by truncation and decodes numeric entities', () => {
     expect(decode('Prices rose &#8211; sharply <img src="http://x')).toBe('Prices rose – sharply')
     expect(decode('It&#x2019;s <b>up</b>')).toBe('It’s up')
+  })
+})
+
+describe('energy relevance', () => {
+  it('does not mistake palm oil or tear gas for energy news', () => {
+    expect(isEnergy('NDLEA intercepts Saudi-bound drug consignment hidden in palm oil')).toBe(false)
+    expect(isEnergy('Police fire tear gas at protesters')).toBe(false)
+    expect(topicsOf('Drugs hidden in palm oil kegs')).not.toContain('oil')
+  })
+  it('still recognises real energy stories', () => {
+    expect(isEnergy('Dangote refinery cuts petrol price')).toBe(true)
+    expect(isEnergy('Cooking gas prices rise in Lagos')).toBe(true)
+    expect(topicsOf('Crude oil exports rise')).toContain('oil')
+  })
+})
+
+describe('feed boilerplate', () => {
+  it('ignores a description repeated on every item', () => {
+    const boiler = 'BusinessDay is a Lagos newspaper with a bureau in Ghana.'
+    const item = (t: string) => `<item><title>${t}</title><link>https://example.com/${encodeURIComponent(t)}</link><pubDate>Mon, 12 Oct 2026 10:00:00 GMT</pubDate><description>${boiler}</description></item>`
+    const xml = `<rss><channel>${['Edo power deal signed', 'Solar firm expands storage', 'Refinery output rises'].map(item).join('')}</channel></rss>`
+    const out = parseFeed(xml, { id: 'bd', name: 'BD', url: 'https://example.com', home: 'https://example.com', kind: 'press' })
+    expect(out.every((i) => i.excerpt === null)).toBe(true)
+    expect(out.every((i) => !i.countries?.includes('GHA') && i.countries?.includes('NGA'))).toBe(true)
   })
 })

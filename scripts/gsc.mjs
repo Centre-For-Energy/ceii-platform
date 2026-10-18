@@ -45,7 +45,13 @@ const abs = (u) => (u.startsWith('http') ? u : `${SITE}${u.startsWith('/') ? '' 
 async function inspect(url) {
   const j = await api('POST', 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', { inspectionUrl: abs(url), siteUrl: PROPERTY })
   const r = j.inspectionResult?.indexStatusResult ?? {}
-  return { url: abs(url).replace(SITE, '') || '/', verdict: r.verdict, coverage: r.coverageState, crawled: r.lastCrawlTime ?? '', canonical: r.googleCanonical && r.googleCanonical !== abs(url) ? r.googleCanonical : '' }
+  const rich = j.inspectionResult?.richResultsResult
+  const issues = (rich?.detectedItems ?? []).flatMap((d) => (d.items ?? []).flatMap((it) => (it.issues ?? []).map((i) => `${d.richResultType}: ${i.severity} ${i.issueMessage}`)))
+  return {
+    url: abs(url).replace(SITE, '') || '/', verdict: r.verdict, coverage: r.coverageState, crawled: r.lastCrawlTime ?? '',
+    canonical: r.googleCanonical && r.googleCanonical !== abs(url) ? r.googleCanonical : '',
+    ...(rich ? { rich: `${rich.verdict} ${(rich.detectedItems ?? []).map((d) => d.richResultType).join(', ')}`, issues } : {}),
+  }
 }
 
 const [cmd = 'sites', ...args] = process.argv.slice(2)

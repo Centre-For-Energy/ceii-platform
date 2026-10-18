@@ -51,7 +51,9 @@ const MODEL = () => env('DESK_MODEL') ?? DEFAULTS[PROVIDER()].model
 const API = () => env('DESK_API_URL') ?? DEFAULTS[PROVIDER()].url()
 export const deskConfigured = () => Boolean(KEY()) && (PROVIDER() !== 'cloudflare' || Boolean(env('CF_ACCOUNT_ID'))) && Boolean(API())
 export const deskWriter = () => ({ provider: PROVIDER(), model: MODEL() })
-const DAILY_LIMIT = () => Number(env('DESK_DAILY_LIMIT') ?? 150)
+/** Quality over volume: a few well-sourced articles a day, not a flood of rewrites. */
+const DAILY_LIMIT = () => Number(env('DESK_DAILY_LIMIT') ?? 30)
+const MIN_WORDS = 300
 const PER_RUN = () => Number(env('DESK_PER_RUN') ?? 6)
 const WINDOW_MS = 36 * 3600_000
 
@@ -134,10 +136,30 @@ function recentHeadlines() {
   return rows.flatMap((r) => [r.title, ...((JSON.parse(r.sources ?? '[]') as { title?: string }[]).map((s) => s.title ?? '').filter(Boolean))])
 }
 
+// World Bank regions put North Africa with the Middle East, so those five are listed.
+const NORTH_AFRICA = new Set(['DZA', 'EGY', 'LBY', 'MAR', 'TUN'])
+const african = (i: NewsItem) => /nigeria|africa/i.test(i.title) || (i.countries ?? []).some((c) => NORTH_AFRICA.has(c) || countryByIso(c)?.region === 'Sub-Saharan Africa')
+/**
+ * Worth a CEII article: reported by two or more outlets, from an official
+ * source, or clearly about a particular country (readers come from every
+ * country, and each sees the news about their own). A single outlet's story
+ * tied to no country, such as a product launch, stays a headline.
+ */
+export const eligible = (g: { items: NewsItem[] }) => g.items.length >= 2 || g.items.some((i) => i.kind === 'official' || african(i) || Boolean(i.countries?.length))
+/** At most this many articles a day about any one country, so the daily quota covers the world. */
+const PER_COUNTRY = () => Number(env('DESK_PER_COUNTRY') ?? 4)
+/** Articles already published today per country (first country of each). */
+function countriesToday() {
+  const rows = getDb().prepare('SELECT countries FROM desk WHERE created_at >= ?').all(`${now().slice(0, 10)}T00:00:00`) as { countries: string | null }[]
+  const m = new Map<string, number>()
+  for (const r of rows) { const iso = (JSON.parse(r.countries ?? '[]') as string[])[0]; if (iso) m.set(iso, (m.get(iso) ?? 0) + 1) }
+  return m
+}
+
 /** Stories most worth a full article first: official, Nigeria and Africa, widely covered, newest. */
 const priority = (g: { lead: NewsItem; items: NewsItem[] }) =>
   (g.items.some((i) => i.kind === 'official') ? 3 : 0) + (g.items.some((i) => i.countries?.includes('NGA')) ? 3 : 0) +
-  (g.items.some((i) => i.countries?.length) ? 1 : 0) + Math.min(3, g.items.length - 1) * 2 + Date.parse(g.lead.publishedAt) / 1e13
+  (g.items.some(african) ? 1 : 0) + (g.items.some((i) => i.countries?.length) ? 1 : 0) + Math.min(3, g.items.length - 1) * 3 + Date.parse(g.lead.publishedAt) / 1e13
 
 /* ── Plagiarism guard ── */
 
@@ -181,10 +203,11 @@ Rules you must follow without exception:
 3. ATTRIBUTION: Attribute key claims in the text ("according to Reuters", "Punch reported"). The source list is added automatically after your article.
 4. CONTEXT: Where it is relevant, use the CEII DATA to explain why the story matters, stating the year and source of each figure. Do not force data in when it does not fit.
 5. STYLE: British English. Clear, neutral, authoritative, no hype, no opinion presented as fact, no exclamation marks, no clichés ("game-changer", "landmark", "in today's fast-paced world"). Short paragraphs. Sentence-case headline under 90 characters, no clickbait; proper nouns, acronyms and month names keep their capitals (OPEC, NNPC, September, Nigeria).
-6. LENGTH: Scale to the material. Thin source material means a shorter article (250 words). Rich material allows up to 700 words. Never pad.
+6. LENGTH: At least 300 words and up to 800 when the material is rich. Never pad: reach the length with analysis, not repetition.
+7. ANALYSIS: Every article must include a section headed exactly "## Why it matters" that explains the significance for Nigeria, Africa or energy investors, using the CEII DATA where it is relevant. This is the Centre's own contribution; it must not simply restate the news.
 
 Respond with only a JSON object, no other text:
-{"headline": string, "standfirst": string (one sentence, under 40 words), "key_points": [3 to 4 short strings], "body_markdown": string (paragraphs; you may use up to three "## " subheadings such as "What happened", "Why it matters", "What comes next"; no title, no source list), "topic": one of "power","oil","gas","renewables","policy","markets", "countries": [ISO 3166-1 alpha-3 codes of countries the story is about]}`
+{"headline": string, "standfirst": string (one sentence, under 40 words), "key_points": [3 to 4 short strings], "body_markdown": string (paragraphs with up to three "## " subheadings; one must be "## Why it matters"; others may be "## What happened" or "## What comes next"; no title, no source list), "topic": one of "power","oil","gas","renewables","policy","markets", "countries": [ISO 3166-1 alpha-3 codes of countries the story is about]}`
 
 async function contextData(countries: string[]) {
   const [crude, fx, wb] = await Promise.all([getCrude(), getFx(), getIndicators()])
@@ -250,7 +273,8 @@ async function callModel(user: string): Promise<{ draft: Draft; usage: { input_t
 function validate(d: Draft, sourceTexts: string[]) {
   if (!d?.headline || !d.standfirst || !d.body_markdown) return 'missing fields'
   const words = d.body_markdown.split(/\s+/).length
-  if (words < 120) return `too short (${words} words)`
+  if (words < MIN_WORDS) return `too short (${words} words; at least ${MIN_WORDS})`
+  if (!/^##\s+why it matters/im.test(d.body_markdown)) return 'no "Why it matters" section'
   if (words > 1100) return `too long (${words} words)`
   const overlap = verbatimOverlap(`${d.standfirst} ${d.body_markdown}`, sourceTexts)
   if (overlap > 3) return `copies ${overlap} long passages from the source`
@@ -297,11 +321,20 @@ async function deskRun(limit: number) {
   const fresh = (news.data?.items ?? []).filter((i) => Date.now() - Date.parse(i.publishedAt) < WINDOW_MS)
   const log: string[] = []
   const covered = recentHeadlines()
-  const groups = cluster(fresh).filter((g) => !g.items.some((i) => seen.has(i.link))).filter((g) => {
+  const perCountry = countriesToday()
+  const groups = cluster(fresh).filter((g) => !g.items.some((i) => seen.has(i.link))).filter(eligible).filter((g) => {
     if (!g.items.some((i) => alreadyCovered(i.title, covered))) return true
     mark(g.items.map((i) => i.link), 'skipped'); log.push(`skipped (already covered): ${g.lead.title}`)
     return false
-  }).sort((a, b) => priority(b) - priority(a)).slice(0, Math.min(limit, room))
+  }).sort((a, b) => priority(b) - priority(a)).filter((g) => {
+    // Spread the day's articles across countries: skip a story when its country already has its share today.
+    const iso = g.items.flatMap((i) => i.countries ?? [])[0]
+    if (!iso) return true
+    const n = perCountry.get(iso) ?? 0
+    if (n >= PER_COUNTRY()) return false
+    perCountry.set(iso, n + 1)
+    return true
+  }).slice(0, Math.min(limit, room))
   let written = 0
 
   for (const g of groups) {

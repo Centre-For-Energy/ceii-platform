@@ -1,0 +1,100 @@
+---
+/**
+ * "For you": energy news and figures for the visitor's own country. The page
+ * HTML is the same for everyone (so search engines index one version); this
+ * panel fills itself in the browser from /api/geo and /api/v1/local/{iso3}.
+ * `?geo=TUN` previews another country.
+ */
+---
+<section class="section-tight fy-sec" data-foryou hidden data-nosnippet aria-labelledby="fy-h">
+  <div class="wrap fy">
+    <div class="fy-head">
+      <p class="eyebrow" data-fy-scope>Where you are</p>
+      <h2 id="fy-h" class="h-2"><span class="flag" data-fy-flag aria-hidden="true"></span> <span data-fy-title>Energy where you are</span></h2>
+      <a class="sweep small" data-fy-profile href="/countries">Full energy profile</a>
+    </div>
+    <ol class="fy-news" data-fy-news role="list"></ol>
+    <ul class="fy-facts" data-fy-facts role="list"></ul>
+  </div>
+</section>
+
+<script>
+  type Local = {
+    iso3: string; name: string; flag: string; href: string; region: string; scope: 'country' | 'region' | 'world'
+    news: { title: string; href: string; source: string; at: string; desk: boolean }[]
+    currency: { code: string; perUsd: number; href: string } | null
+    fuel: { petrolEurPerLitre?: number; href: string } | null
+    power: { eurPerMwh: number; href: string } | null
+    access: { value: number; year: number } | null
+    renewables: { value: number; year: number } | null
+  }
+  const box = document.querySelector<HTMLElement>('[data-foryou]')
+  const el = <T extends keyof HTMLElementTagNameMap>(tag: T, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
+  const nf = (v: number, d = 0) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: d, minimumFractionDigits: d }).format(v)
+  const ago = (iso: string) => { const h = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 3_600_000)); return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago` }
+
+  async function run() {
+    if (!box) return
+    const w = window as unknown as { ceiiGeo?: Promise<{ iso3?: string | null }> }
+    const forced = new URLSearchParams(location.search).get('geo')?.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3)
+    const iso = forced || (await (w.ceiiGeo ??= fetch('/api/geo').then((r) => r.json()).catch(() => ({ iso3: null })))).iso3
+    if (!iso) return
+    const r = await fetch(`/api/v1/local/${iso}.json`)
+    if (!r.ok) return
+    const d = (await r.json()) as Local
+
+    box.querySelector('[data-fy-flag]')!.textContent = d.flag
+    box.querySelector('[data-fy-title]')!.textContent = `For you in ${d.name}`
+    box.querySelector('[data-fy-scope]')!.textContent = d.scope === 'country' ? 'News and figures for your country' : d.scope === 'region' ? `Latest from ${d.region}` : 'Latest energy news'
+    box.querySelector<HTMLAnchorElement>('[data-fy-profile]')!.href = d.href
+    box.querySelector('[data-fy-profile]')!.textContent = `${d.name}’s energy profile`
+
+    const list = box.querySelector('[data-fy-news]')!
+    for (const n of d.news) {
+      const li = el('li'), a = el('a', 'fy-story', n.title)
+      a.href = n.href
+      li.append(a, el('span', 'fy-meta small', `${n.desk ? 'CEII Desk · ' : ''}${n.source} · ${ago(n.at)}`))
+      list.append(li)
+    }
+
+    const facts: { v: string; l: string; href: string }[] = []
+    if (d.currency) facts.push({ v: `${nf(d.currency.perUsd, d.currency.perUsd >= 100 ? 0 : 2)} ${d.currency.code}`, l: 'per US dollar today', href: d.currency.href })
+    if (d.fuel?.petrolEurPerLitre != null) facts.push({ v: `€${nf(d.fuel.petrolEurPerLitre, 2)}`, l: 'petrol, per litre', href: d.fuel.href })
+    else if (d.fuel) facts.push({ v: 'By state', l: 'petrol and diesel prices', href: d.fuel.href })
+    if (d.power) facts.push({ v: `€${nf(d.power.eurPerMwh)}`, l: 'wholesale power today, per MWh', href: d.power.href })
+    if (d.access) facts.push({ v: `${nf(d.access.value, d.access.value >= 99.5 ? 0 : 1)}%`, l: `have electricity (${d.access.year})`, href: d.href })
+    if (d.renewables) facts.push({ v: `${nf(d.renewables.value)}%`, l: `of electricity is renewable (${d.renewables.year})`, href: d.href })
+    const ul = box.querySelector('[data-fy-facts]')!
+    for (const f of facts.slice(0, 4)) {
+      const li = el('li'), a = el('a', 'fy-fact')
+      a.href = f.href
+      a.append(el('span', 'fy-v num', f.v), el('span', 'fy-l small', f.l))
+      li.append(a); ul.append(li)
+    }
+    if (!d.news.length && !facts.length) return
+    box.hidden = false
+  }
+  run().catch(() => {})
+</script>
+
+<style is:global>
+  /* Global, but every rule starts at .fy-sec: the list items are created by the script, so scoped styles would miss them. */
+  .fy-sec { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .fy-sec .fy { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.25rem clamp(2rem, 5vw, 4rem); padding-block: 2.5rem; }
+  .fy-sec .fy-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1.25rem; }
+  .fy-sec .fy-head .eyebrow { flex-basis: 100%; margin: 0; }
+  .fy-sec .fy-head h2 { margin: 0; }
+  .fy-sec .flag { font-size: 0.9em; }
+  .fy-sec .fy-news { display: grid; margin: 0; padding: 0; list-style: none; }
+  .fy-sec .fy-news li { padding: 0.9rem 0; border-top: 1px solid var(--line-soft, var(--line)); display: grid; gap: 0.25rem; }
+  .fy-sec .fy-news li:first-child { border-top: 0; padding-top: 0; }
+  .fy-sec .fy-story { font-weight: 650; line-height: 1.35; color: var(--ink, inherit); text-decoration: none; }
+  .fy-sec .fy-story:hover { text-decoration: underline; }
+  .fy-sec .fy-meta { color: var(--muted); }
+  .fy-sec .fy-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; align-content: start; }
+  .fy-sec .fy-fact { display: grid; align-content: start; gap: 0.3rem; padding: 1rem 1.1rem; border-radius: 12px; background: var(--mist); color: var(--ink, inherit); text-decoration: none; height: 100%; box-sizing: border-box; }
+  .fy-sec .fy-fact:hover, .fy-sec .fy-fact:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .fy-sec .fy-v { font-size: 1.6rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; color: var(--green, inherit); }
+  .fy-sec .fy-l { color: var(--muted); line-height: 1.35; }
+  @media (max-width: 52rem) { .fy-sec .fy { grid-template-columns: minmax(0, 1fr); } }
+</style>

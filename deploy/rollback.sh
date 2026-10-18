@@ -15,6 +15,8 @@ target="${1:-$("${SSH[@]}" "cd ~/$APP_ROOT/releases && ls -1t | grep -vx '$curre
 
 echo "Current: $current"
 echo "Target:  $target"
+# Static files first (served by the web server from ~/$APP_ROOT/public), then the app.
+"${SSH[@]}" "cd ~/$APP_ROOT && test -d releases/$target && rsync -a --delete --exclude '_astro/' --exclude '.htaccess' releases/$target/dist/client/ public/ && rsync -a releases/$target/dist/client/_astro/ public/_astro/"
 "${SSH[@]}" "cd ~/$APP_ROOT && test -d releases/$target && ln -sfn releases/$target current.next && mv -Tf current.next current && touch tmp/restart.txt"
 sleep 3
 curl -fsS --max-time 10 "$SITE_URL/api/health" && echo && echo "Rolled back to $target."

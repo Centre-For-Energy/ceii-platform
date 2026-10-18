@@ -35,8 +35,11 @@ export const regionAggregate = (c: Country) => c.regionId
 const NAME_RE = COUNTRIES
   .filter((c) => c.common.length > 3)
   .map((c) => ({ iso3: c.iso3, re: new RegExp(`\\b${c.common.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i') }))
+/** Place names that contain a country's name but are elsewhere: the Niger Delta and Niger State are in Nigeria. */
+const NOT_THE_COUNTRY = /\bNiger (Delta|State|Deltans?)\b|\bNew Mexico\b|\bGuinea (worm|pig)s?\b/gi
 export function countriesIn(text: string): string[] {
-  return NAME_RE.filter((n) => n.re.test(text)).map((n) => n.iso3).slice(0, 4)
+  const t = text.replace(NOT_THE_COUNTRY, (m) => (/^niger/i.test(m) ? 'Nigeria' : ' '))
+  return NAME_RE.filter((n) => n.re.test(t)).map((n) => n.iso3).slice(0, 4)
 }
 
 export const GPPD_FUEL_COLOR: Record<string, string> = {

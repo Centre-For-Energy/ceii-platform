@@ -5,6 +5,7 @@ import LineChart from '@/components/LineChart.astro'
 import capture from '@/data/terminal-capture.json'
 import { terminalPro } from '@/lib/terminal-pro'
 import NewsCard from '@/components/NewsCard.astro'
+import ForYou from '@/components/ForYou.astro'
 import { distinctImages } from '@/lib/data/newsroom'
 import Portrait from '@/components/Portrait.astro'
 import Photo from '@/components/Photo.astro'
@@ -120,6 +121,8 @@ const storyImgs = distinctImages(stories)
       </div>
     </div>
   </section>
+
+  <ForYou />
 
   <!-- Newsroom -->
   {stories.length > 0 && (

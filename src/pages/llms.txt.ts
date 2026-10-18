@@ -1,4 +1,7 @@
 import type { APIRoute } from 'astro'
+
+// Built as a file, so the web server can serve it even while the app restarts.
+export const prerender = true
 import { ORG, OVERVIEW } from '@/lib/site'
 import { SITE } from '@/lib/seo'
 

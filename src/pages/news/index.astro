@@ -21,9 +21,10 @@ const deskCount = items.filter((i) => desk.has(i.link)).length
 // No photo repeats within the lead block or within a row of three cards.
 const leadImgs = distinctImages([lead, ...side])
 const restImgs = rest.flatMap((_, i) => (i % 3 === 0 ? distinctImages(rest.slice(i, i + 3)) : []))
+import ForYou from '@/components/ForYou.astro'
 ---
 <Base
-  title="Newsroom"
+  title="CEII Newsroom"
   description="The CEII Newsroom: global energy news — power, oil, gas, renewables and policy — reported by the CEII Desk with the Centre’s context and data."
   image="/og/news.jpg"
   crumbs={[{ name: 'Newsroom', href: '/news' }]}
@@ -54,6 +55,8 @@ const restImgs = rest.flatMap((_, i) => (i % 3 === 0 ? distinctImages(rest.slice
   ) : (
     <section class="wrap empty"><p class="muted">The newsroom is refreshing. Stories return automatically within a few minutes.</p></section>
   )}
+
+  <ForYou />
 
   {rest.length > 0 && (
     <section class="wrap all" aria-labelledby="all-h">

@@ -1,5 +1,8 @@
 import type { APIRoute } from 'astro'
 
+// Built as a file, so the web server can serve it even while the app restarts.
+export const prerender = true
+
 /** Crawl rules: everything public is open; operator endpoints and the admin area are not. */
 export const GET: APIRoute = ({ site }) => {
   const s = (p: string) => new URL(p, site).href

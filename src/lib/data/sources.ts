@@ -191,6 +191,13 @@ export const FEEDS: Feed[] = [
   { id: 'electrek', name: 'Electrek', url: 'https://electrek.co/feed/', home: 'https://electrek.co', kind: 'press', scope: 'global', filter: true },
   { id: 'hydrogenfuel', name: 'Hydrogen Fuel News', url: 'https://www.hydrogenfuelnews.com/feed/', home: 'https://www.hydrogenfuelnews.com', kind: 'press', scope: 'global' },
   { id: 'lngprime', name: 'LNG Prime', url: 'https://lngprime.com/feed/', home: 'https://lngprime.com', kind: 'press', scope: 'global' },
+  // Regional coverage, so readers in every region find news about their own country.
+  { id: 'etenergy', name: 'ET EnergyWorld (India)', url: 'https://energy.economictimes.indiatimes.com/rss/topstories', home: 'https://energy.economictimes.indiatimes.com', kind: 'press', scope: 'global' },
+  { id: 'mercom', name: 'Mercom India', url: 'https://www.mercomindia.com/feed', home: 'https://www.mercomindia.com', kind: 'press', scope: 'global' },
+  { id: 'thenational', name: 'The National (UAE)', url: 'https://www.thenationalnews.com/arc/outboundfeeds/rss/category/business/energy/?outputType=xml', home: 'https://www.thenationalnews.com', kind: 'press', scope: 'global' },
+  { id: 'dialogueearth', name: 'Dialogue Earth', url: 'https://dialogue.earth/en/feed/', home: 'https://dialogue.earth', kind: 'press', scope: 'global', filter: true },
+  { id: 'hellenicshipping', name: 'Hellenic Shipping News', url: 'https://www.hellenicshippingnews.com/category/oil-energy/feed/', home: 'https://www.hellenicshippingnews.com', kind: 'press', scope: 'global' },
+  { id: 'energymonitor', name: 'Energy Monitor', url: 'https://www.energymonitor.ai/feed/', home: 'https://www.energymonitor.ai', kind: 'press', scope: 'global' },
   { id: 'naturalgasworld', name: 'Natural Gas World', url: 'https://www.naturalgasworld.com/rss', home: 'https://www.naturalgasworld.com', kind: 'press', scope: 'global' },
   { id: 'windpower', name: 'Windpower Monthly', url: 'https://www.windpowermonthly.com/rss/news', home: 'https://www.windpowermonthly.com', kind: 'press', scope: 'global' },
   // Official, global (US federal works are public domain)
@@ -221,6 +228,12 @@ export const FEEDS: Feed[] = [
  */
 const ENERGY_TERMS =
   /\b(energy|electricity|grid|tariffs?|discos?|gencos?|nerc|niso|tcn|crude|petrol|pms|diesel|lpg|cng|gas|refiner(y|ies)|nnpc|nuprc|nmdpra|opec|barrels?|upstream|downstream|pipelines?|solar|renewables?|hydro|megawatts?|oil|fuel|subsidy|lng|power (plant|station|supply|sector|grid|generation)|blackout|mini-?grids?|coal|nuclear|hydrogen|batter(y|ies)|storage|wind|emissions?|carbon|climate|geothermal|uranium|heat pumps?)\b/i
+
+/** Phrases that look like energy terms but are not ("drugs hidden in palm oil", "cooking gas" stays). */
+const NOT_ENERGY = /\b(palm|olive|vegetable|cooking|groundnut|coconut|essential|castor|soybean|sunflower|engine|baby|hair|fish) oils?\b|\bgas(lighting|lit)\b|\btear gas\b/gi
+const energyText = (t: string) => t.replace(NOT_ENERGY, ' ')
+export const isEnergy = (title: string) => ENERGY_TERMS.test(energyText(title))
+export const topicsOf = (text: string) => TOPIC_RULES.filter(([, re]) => re.test(energyText(text))).map(([t]) => t)
 
 export type Topic = 'power' | 'oil' | 'gas' | 'renewables' | 'policy' | 'markets'
 const TOPIC_RULES: [Topic, RegExp][] = [
@@ -306,6 +319,9 @@ export function parseFeed(xml: string, feed: Feed): NewsItem[] {
   const doc = parser.parse(xml)
   const raw = doc?.rss?.channel?.item
   const items = Array.isArray(raw) ? raw : raw ? [raw] : []
+  // Some feeds repeat one description (often about the publisher itself) on every item; it says nothing about the story.
+  const descCount = new Map<string, number>()
+  for (const it of items) { const d = String(it?.description ?? '').trim(); if (d) descCount.set(d, (descCount.get(d) ?? 0) + 1) }
   return items
     .map((it: Record<string, unknown>): NewsItem | null => {
       const title = decode(String(it.title ?? ''))
@@ -313,9 +329,10 @@ export function parseFeed(xml: string, feed: Feed): NewsItem[] {
       // Feeds with a wrong time zone can date a story in the future: never later than now.
       const date = new Date(Math.min(Date.parse(String(it.pubDate ?? '')), Date.now()))
       if (!title || !/^https?:\/\//.test(link) || Number.isNaN(date.getTime())) return null
-      if (feed.filter && !ENERGY_TERMS.test(title)) return null
-      const excerpt = shortExcerpt(decode(String(it.description ?? '')), title)
-      const topics = TOPIC_RULES.filter(([, re]) => re.test(`${title} ${excerpt ?? ''}`)).map(([t]) => t)
+      if (feed.filter && !isEnergy(title)) return null
+      const desc = String(it.description ?? '').trim()
+      const excerpt = items.length >= 3 && (descCount.get(desc) ?? 0) >= 3 ? null : shortExcerpt(decode(desc), title)
+      const topics = topicsOf(`${title} ${excerpt ?? ''}`)
       const countries = countriesIn(`${title} ${excerpt ?? ''}`)
       if ((feed.scope ?? 'nigeria') === 'nigeria' && !countries.includes('NGA')) countries.unshift('NGA')
       return { title, link, source: feed.name, sourceId: feed.id, kind: feed.kind, publishedAt: date.toISOString(), topics, excerpt, via: 'rss', countries }
@@ -348,14 +365,17 @@ async function loadRapidNews(): Promise<NewsItem[]> {
   // The search runs on its own metered schedule (see extra.ts); the wire reuses its last result.
   const snap = await read(rapidNews)
   const out: NewsItem[] = []
+  // A snippet repeated across several results is the publisher's own boilerplate, not the story.
+  const snipCount = new Map<string, number>()
+  for (const r of snap.data ?? []) if (r.snippet) snipCount.set(r.snippet, (snipCount.get(r.snippet) ?? 0) + 1)
   for (const r of snap.data ?? []) {
     const title = decode(r.title)
     const date = new Date(Math.min(Date.parse(r.publishedAt), Date.now()))
-    if (!title || !/^https?:\/\//.test(r.link) || Number.isNaN(date.getTime()) || !ENERGY_TERMS.test(title)) continue
-    const excerpt = r.snippet ? shortExcerpt(decode(r.snippet), title) : null
+    if (!title || !/^https?:\/\//.test(r.link) || Number.isNaN(date.getTime()) || !isEnergy(title)) continue
+    const excerpt = r.snippet && (snipCount.get(r.snippet) ?? 0) < 3 ? shortExcerpt(decode(r.snippet), title) : null
     out.push({
       title, link: r.link, source: r.source || new URL(r.link).hostname, sourceId: `rapid-${r.source.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-      kind: 'press', publishedAt: date.toISOString(), topics: TOPIC_RULES.filter(([, re]) => re.test(`${title} ${excerpt ?? ''}`)).map(([t]) => t),
+      kind: 'press', publishedAt: date.toISOString(), topics: topicsOf(`${title} ${excerpt ?? ''}`),
       excerpt, via: 'rapidapi', countries: countriesIn(`${title} ${excerpt ?? ''}`),
     })
   }

@@ -27,3 +27,12 @@ describe('World Bank aggregates', () => {
     expect(out.NGA).toHaveLength(2) // countries keep their own latest figure
   })
 })
+
+import { countriesIn as tagCountries } from '../src/lib/countries'
+describe('country tagging', () => {
+  it('does not read Niger Delta or Niger State as the country Niger', () => {
+    expect(tagCountries('Militants attack pipeline in the Niger Delta')).not.toContain('NER')
+    expect(tagCountries('Niger State signs solar deal')).not.toContain('NER')
+    expect(tagCountries('Niger Republic signs oil export deal')).toContain('NER')
+  })
+})

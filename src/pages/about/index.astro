@@ -21,7 +21,7 @@ const FAQ = [
 const faqSchema = { '@type': 'FAQPage', '@id': `https://${ORG.domain}/about#faq`, mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }
 ---
 <Base
-  title="About the Centre"
+  title="About CEII"
   description="The Centre for Energy Investment and Innovation (CEII) is an Abuja-based advisory and investment facilitation organisation, founded in 2022, accelerating investment and innovation in the global energy industry."
   image="/og/about.jpg"
   crumbs={[{ name: 'The Centre', href: '/about' }]}
