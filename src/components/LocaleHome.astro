@@ -1,0 +1,187 @@
+---
+/**
+ * The translated landing page (/fr, /de, /ar): the Centre, its work, its
+ * initiatives, leadership, open data and contact, in one language. Text comes
+ * from src/lib/i18n.ts; figures are the live ones the English site shows.
+ */
+import Base from '@/layouts/Base.astro'
+// Arabic script for /ar (Public Sans has no Arabic glyphs); unicode-range means other pages never download it.
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css'
+import '@fontsource/ibm-plex-sans-arabic/arabic-600.css'
+import '@fontsource/ibm-plex-sans-arabic/arabic-700.css'
+import { getCrude, getFx } from '@/lib/data'
+import { COPY, INTL_LOCALE, LANG_HOME, type Tongue } from '@/lib/i18n'
+import { INITIATIVES, LEADERSHIP, ORG, PRACTICE } from '@/lib/site'
+import { fundUrl } from '@/lib/fund'
+import { SITE } from '@/lib/seo'
+import { COUNTRIES } from '@/lib/countries'
+interface Props { lang: Tongue }
+const { lang } = Astro.props
+const t = COPY[lang]
+const [fx, crude] = await Promise.all([getFx(), getCrude()])
+const brent = crude.data?.series.find((s) => s.id === 'RBRTE')?.points.at(-1)
+const nf = (v: number, d = 2) => new Intl.NumberFormat(INTL_LOCALE[lang], { minimumFractionDigits: d, maximumFractionDigits: d }).format(v)
+const df = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[lang], { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+const chair = LEADERSHIP[0]
+const arrow = lang === 'ar' ? '←' : '→'
+const alternates = { en: '/', fr: LANG_HOME.fr, de: LANG_HOME.de, ar: LANG_HOME.ar }
+---
+<Base title={t.title} description={t.description} lang={lang} chrome="locale" alternates={alternates} image="/og/home.jpg" maxAge={300}
+  schema={[{ '@type': 'AboutPage', '@id': `${SITE}${LANG_HOME[lang]}#about`, inLanguage: lang, name: t.about.h, about: { '@id': `${SITE}/#organization` }, description: t.description }]}>
+  <section class="lh-hero on-field">
+    <picture aria-hidden="true"><img src="/images/solar-karibib-1600.webp" srcset="/images/solar-karibib-960.webp 960w, /images/solar-karibib-1600.webp 1600w, /images/solar-karibib-2560.webp 2560w" sizes="100vw" alt="" fetchpriority="high" width="2560" height="1600" /></picture>
+    <div class="wrap lh-hero-in">
+      <p class="eyebrow">{t.hero.eyebrow}</p>
+      <h1 class="lh-h1">{t.hero.h1}</h1>
+      <p class="lede">{t.hero.lede}</p>
+      <div class="lh-ctas">
+        <a class="btn btn-orange" href="/terminal" hreflang="en">{t.hero.ctaData} <span aria-hidden="true">{arrow}</span></a>
+        <a class="btn btn-ghost" href="#contact">{t.hero.ctaContact}</a>
+      </div>
+    </div>
+    <div class="wrap">
+      <dl class="lh-live" aria-label={t.live.title}>
+        {brent && <div><dt>{t.live.brent}</dt><dd><b class="num" dir="ltr">${nf(brent.value)}</b> <span>{t.live.perBarrel}, {df(brent.date)}</span></dd></div>}
+        {fx.data && <div><dt>{t.live.naira}</dt><dd><b class="num" dir="ltr">₦{nf(fx.data.rates.USD)}</b> <span>{t.live.perDollar}</span></dd></div>}
+        <div><dt>CEII</dt><dd><b class="num">{COUNTRIES.length}</b> <span>{t.live.economiesLabel}</span></dd></div>
+      </dl>
+      <p class="lh-src">{t.live.source}</p>
+    </div>
+  </section>
+
+  <section id="about" class="section lh-about">
+    <div class="wrap lh-2">
+      <h2 class="h-1">{t.about.h}</h2>
+      <div class="lh-prose">
+        <p class="lede">{t.about.body}</p>
+        <p>{t.about.commitment}</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="work" class="section on-mist">
+    <div class="wrap">
+      <div class="lh-head"><h2 class="h-1">{t.work.h}</h2><p class="lede">{t.work.lede}</p></div>
+      <ul class="lh-work" role="list">
+        {PRACTICE.map((p) => <li><h3 class="h-3">{t.work.items[p.id].title}</h3><p>{t.work.items[p.id].text}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section id="initiatives" class="section">
+    <div class="wrap">
+      <div class="lh-head"><h2 class="h-1">{t.initiatives.h}</h2><p class="lede">{t.initiatives.lede}</p></div>
+      <ul class="lh-init" role="list">
+        {INITIATIVES.map((i) => <li><p class="lh-place">{t.initiatives.items[i.id].place}</p><h3 class="h-3">{t.initiatives.items[i.id].title}</h3><p>{t.initiatives.items[i.id].text}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section on-field lh-lead" aria-labelledby="lead-h">
+    <div class="wrap lh-lead-in">
+      <picture class="lh-portrait">
+        <source type="image/webp" srcset={`${chair.photo}-pp-320.webp 320w, ${chair.photo}-pp-640.webp 640w`} sizes="(min-width: 52rem) 22rem, 70vw" />
+        <img src={`${chair.photo}-pp-640.jpg`} alt={chair.name} width="640" height="800" loading="lazy" decoding="async" />
+      </picture>
+      <div class="lh-lead-copy">
+        <h2 id="lead-h" class="eyebrow">{t.leadership.h}</h2>
+        <p class="h-1 lh-name">{chair.name}</p>
+        <p class="lh-role">{t.leadership.role}</p>
+        <p>{t.leadership.bio}</p>
+        <blockquote><p>{t.leadership.quote}</p></blockquote>
+      </div>
+    </div>
+  </section>
+
+  <section id="data" class="section">
+    <div class="wrap lh-2">
+      <div><h2 class="h-1">{t.data.h}</h2><p class="lede">{t.data.body}</p><p class="lh-note">{t.data.note}</p></div>
+      <ul class="lh-links" role="list">
+        {[['/terminal', t.data.terminal], ['/countries', t.data.countries], ['/data/api', t.data.api], ['/news', t.data.news]].map(([href, label]) => (
+          <li><a href={href} hreflang="en"><span>{label}</span><span aria-hidden="true">{arrow}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="finance" class="section-tight lh-fin">
+    <div class="wrap lh-fin-in">
+      <div><h2 class="h-2">{t.finance.h}</h2><p>{t.finance.body}</p></div>
+      <a class="btn btn-orange" href={fundUrl('/')} hreflang="en">{t.finance.cta} <span aria-hidden="true">{arrow}</span></a>
+    </div>
+  </section>
+
+  <section id="contact" class="section on-mist">
+    <div class="wrap lh-contact">
+      <div><h2 class="h-1">{t.contact.h}</h2><p class="lede">{t.contact.note}</p>
+        <a class="btn btn-orange" href={`mailto:${ORG.email}`}>{t.contact.cta}</a></div>
+      <dl class="lh-dl">
+        {ORG.offices.map((o, i) => <div><dt>{i === 0 ? t.contact.hq : t.contact.lagos}</dt><dd dir="ltr">{o.lines.map((l) => <span>{l}</span>)}</dd></div>)}
+        <div><dt>{t.contact.email}</dt><dd><a href={`mailto:${ORG.email}`} dir="ltr">{ORG.email}</a></dd></div>
+        <div><dt>{t.contact.phone}</dt><dd><a href={`tel:${ORG.phone}`} dir="ltr">{ORG.phoneDisplay}</a></dd></div>
+      </dl>
+    </div>
+  </section>
+</Base>
+
+<style>
+  :global(html[lang='ar']) { --font: 'Public Sans Variable', 'IBM Plex Sans Arabic', system-ui, sans-serif; }
+  :global(html[lang='ar'] h1), :global(html[lang='ar'] h2), :global(html[lang='ar'] h3), :global(html[lang='ar'] .h-1) { letter-spacing: 0; }
+  .lh-hero { position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(4rem, 8vw, 7rem) 2rem; }
+  .lh-hero picture, .lh-hero picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+  .lh-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgb(1 42 32 / 0.78), rgb(1 42 32 / 0.94) 70%); }
+  .lh-hero-in { display: grid; gap: 1.5rem; justify-items: start; max-width: 62rem; margin-inline: 0; }
+  .lh-h1 { color: #fff; font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4.25rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.04; max-width: 20ch; }
+  :global([dir='rtl']) .lh-h1 { letter-spacing: 0; line-height: 1.3; }
+  .lh-hero .lede { color: var(--on-field); max-width: 58ch; }
+  .lh-ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .lh-live { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: clamp(3rem, 6vw, 5rem) 0 0; padding-top: 1.5rem; border-top: 1px solid rgb(255 255 255 / 0.18); }
+  .lh-live dt { color: var(--orange); font-size: var(--t-sm); font-weight: 700; }
+  .lh-live dd { margin: 0.25rem 0 0; color: var(--on-field-muted); font-size: var(--t-sm); }
+  .lh-live b { display: block; color: #fff; font-size: var(--t-2xl); font-weight: 750; letter-spacing: -0.02em; }
+  .lh-src { margin-top: 1rem; font-size: var(--t-xs); color: var(--on-field-muted); }
+  .lh-2 { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .lh-prose { display: grid; gap: 1.25rem; }
+  .lh-head { display: grid; gap: 0.75rem; margin-bottom: 2.5rem; max-width: 46rem; }
+  .lh-work { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--line); }
+  .lh-work li { padding: 1.75rem 1.5rem 1.75rem 0; border-bottom: 1px solid var(--line); display: grid; gap: 0.5rem; align-content: start; }
+  :global([dir='rtl']) .lh-work li { padding: 1.75rem 0 1.75rem 1.5rem; }
+  .lh-work p, .lh-init p:not(.lh-place) { color: var(--muted); }
+  .lh-init { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin: 0; }
+  .lh-init li { border: 1px solid var(--line); border-radius: 14px; padding: 1.75rem; display: grid; gap: 0.6rem; align-content: start; border-inline-start: 4px solid var(--green); }
+  .lh-place { font-size: var(--t-sm); font-weight: 700; color: var(--orange-ink); }
+  .lh-lead-in { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 5rem); align-items: center; }
+  .lh-portrait { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 14px; background: var(--field-2); }
+  .lh-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+  .lh-lead-copy { display: grid; gap: 1rem; max-width: 60ch; }
+  .lh-name { color: #fff; }
+  .lh-role { color: var(--orange); font-weight: 700; margin-top: -0.5rem; }
+  .lh-lead blockquote { border-inline-start: 3px solid var(--orange); padding-inline-start: 1.25rem; color: #fff; font-size: var(--t-lg); line-height: 1.5; }
+  .lh-note { margin-top: 1rem; color: var(--muted); font-size: var(--t-sm); }
+  .lh-links { margin: 0; border-top: 1px solid var(--line); }
+  .lh-links a { display: flex; justify-content: space-between; align-items: center; padding: 1.25rem 0; border-bottom: 1px solid var(--line); font-size: var(--t-lg); font-weight: 650; text-decoration: none; color: var(--ink); }
+  .lh-links a:hover { color: var(--green); }
+  .lh-links a span:last-child { color: var(--orange-ink); transition: transform var(--fast) var(--ease-out); }
+  .lh-links a:hover span:last-child { transform: translateX(4px); }
+  :global([dir='rtl']) .lh-links a:hover span:last-child { transform: translateX(-4px); }
+  .lh-fin { background: var(--orange); }
+  .lh-fin-in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
+  .lh-fin-in > div { max-width: 60ch; display: grid; gap: 0.5rem; }
+  .lh-fin h2 { color: var(--field); }
+  .lh-fin p { color: var(--field); }
+  .lh-fin .btn-orange { --b-bg: var(--field); --b-fg: #fff; }
+  .lh-contact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem 4rem; align-items: start; }
+  .lh-contact > div:first-child { display: grid; gap: 1.25rem; justify-items: start; }
+  .lh-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 2rem; margin: 0; }
+  .lh-dl dt { font-weight: 700; font-size: var(--t-sm); color: var(--green); margin-bottom: 0.35rem; }
+  .lh-dl dd { margin: 0; display: grid; }
+  :global([dir='rtl']) .lh-dl dd[dir='ltr'] { text-align: right; }
+  @media (max-width: 60rem) {
+    .lh-2, .lh-lead-in, .lh-contact { grid-template-columns: minmax(0, 1fr); }
+    .lh-work { grid-template-columns: 1fr 1fr; }
+    .lh-portrait { max-width: 18rem; }
+  }
+  @media (max-width: 40rem) {
+    .lh-work, .lh-init, .lh-live, .lh-dl { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

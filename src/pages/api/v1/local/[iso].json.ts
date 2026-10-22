@@ -1,8 +1,13 @@
 import type { APIRoute } from 'astro'
-import { getEntsoe, getFx, getIndicators, getNews, getRetailFuel } from '@/lib/data'
+import { getEntsoe, getEvents, getFinance, getFx, getIndicators, getNews, getRetailFuel } from '@/lib/data'
+import { financeFor } from '@/lib/data/finance'
+import { isUpcoming } from '@/lib/data/events'
+import { when } from '@/lib/events'
+import { worldZone } from '@/lib/markets'
+import { FUND_ORIGIN } from '@/lib/site'
 import { ZONES } from '@/lib/data/entsoe'
 import { newsSlug, readArchive } from '@/lib/data/newsroom'
-import { COUNTRIES, countryByIso, countryHref } from '@/lib/countries'
+import { COUNTRIES, countriesIn, countryByIso, countryHref } from '@/lib/countries'
 import { FX_PAIRS, fuelCountry, isAfrican } from '@/lib/markets'
 import { isEnergy } from '@/lib/data/sources'
 import { deskLinkSet } from '@/lib/desk'
@@ -17,14 +22,15 @@ export const GET: APIRoute = async ({ params }) => {
   const c = countryByIso((params.iso ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))
   if (!c) return new Response(JSON.stringify({ error: 'Unknown country' }), { status: 404, headers: { 'Content-Type': 'application/json' } })
 
-  const [news, fx, fuel, ent, wb] = await Promise.all([getNews(), getFx(), getRetailFuel(), getEntsoe(), getIndicators()])
+  const [news, fx, fuel, ent, wb, fin, evs] = await Promise.all([getNews(), getFx(), getRetailFuel(), getEntsoe(), getIndicators(), getFinance(), getEvents()])
   let desk = new Set<string>()
   try { desk = deskLinkSet() } catch { /* database not ready */ }
   // The live wire plus the archive's last two weeks: far more stories per country than the front page holds.
   const live = news.data?.items ?? []
   const seen = new Set(live.map((i) => i.link))
   const recent = (await readArchive().catch(() => [])).filter((i) => !seen.has(i.link) && Date.now() - Date.parse(i.publishedAt) < 14 * 86_400_000)
-  const items = [...live, ...recent].filter((i) => isEnergy(i.title))
+  // Country tags are recomputed from the headline: archived stories may carry tags from older, looser matching (Niger Delta read as Niger).
+  const items = [...live, ...recent.map((i) => ({ ...i, countries: countriesIn(i.title) }))].filter((i) => isEnergy(i.title))
   // African readers fall back to the continent (the World Bank files North Africa under the Middle East).
   const africa = isAfrican(c.iso3)
   const neighbours = new Set(COUNTRIES.filter((x) => (africa ? isAfrican(x.iso3) : x.regionId === c.regionId)).map((x) => x.iso3))
@@ -55,6 +61,12 @@ export const GET: APIRoute = async ({ params }) => {
   const access = wb.data?.['EG.ELC.ACCS.ZS']?.series[c.iso3]?.at(-1) ?? null
   const renew = wb.data?.['EG.ELC.RNEW.ZS']?.series[c.iso3]?.at(-1) ?? null
 
+  const dev = financeFor(fin.data, c.iso3)
+  const today = new Date().toISOString().slice(0, 10)
+  const upcoming = (evs.data?.events ?? []).filter((e) => isUpcoming(e, today))
+  const wz = worldZone(c.iso3)
+  const here = upcoming.filter((e) => e.countries.includes(c.iso3))
+  const near = here.length ? here : upcoming.filter((e) => e.countries[0] && worldZone(e.countries[0]) === wz)
   const body = {
     iso3: c.iso3, name: c.common, flag: c.flag, href: countryHref(c), region: regionName, scope,
     news: stories.map((s) => ({ title: s.title, href: `/news/${newsSlug(s)}`, source: s.source, at: s.publishedAt, desk: desk.has(s.link) })),
@@ -63,6 +75,8 @@ export const GET: APIRoute = async ({ params }) => {
     power: hours.length ? { eurPerMwh: hours.reduce((a, b) => a + b, 0) / hours.length, href: `/electricity-prices/${c.slug}` } : null,
     access: access ? { value: access.value, year: access.year } : null,
     renewables: renew ? { value: renew.value, year: renew.year } : null,
+    finance: dev.projects.length ? { usd: dev.total, projects: dev.projects.length, href: `${FUND_ORIGIN}/projects?q=${encodeURIComponent(c.common)}` } : null,
+    events: near.slice(0, 2).map((e) => ({ title: e.title, when: when(e), place: e.place, href: e.url, here: e.countries.includes(c.iso3) })),
   }
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } })
 }

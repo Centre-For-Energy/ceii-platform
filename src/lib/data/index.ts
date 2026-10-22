@@ -2,6 +2,8 @@ import { read, type Snapshot, type SourceStatus } from './engine'
 import { ALL_SOURCES, crude, eiaIntl, eiaWeekly, fuel, fx, fxHistory, news, solar, worldbank } from './sources'
 import { ember, equities, fred, retailFuel } from './extra'
 import { entsoe } from './entsoe'
+import { events } from './events'
+import { finance } from './finance'
 
 export type { Snapshot, SourceStatus }
 export { ALL_SOURCES }
@@ -20,6 +22,8 @@ export const getFred = () => read(fred)
 export const getEquities = () => read(equities)
 export const getRetailFuel = () => read(retailFuel)
 export const getEntsoe = () => read(entsoe)
+export const getEvents = () => read(events)
+export const getFinance = () => read(finance)
 
 /** Status of every source without blocking on cold ones for long. */
 export async function getAllStatus() {

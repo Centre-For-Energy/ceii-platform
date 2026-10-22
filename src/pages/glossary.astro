@@ -1,0 +1,58 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import { TERMS } from '@/lib/glossary'
+import { FUND_ORIGIN } from '@/lib/site'
+import { SITE } from '@/lib/seo'
+
+const terms = [...TERMS].sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }))
+const letters = [...new Set(terms.map((t) => t.term[0]!.toUpperCase()))]
+const href = (h: string) => (h.startsWith('FUND/') ? `${FUND_ORIGIN}/${h.slice(5)}` : h)
+---
+<Base title="Energy glossary" description={`Plain-English definitions of ${terms.length} energy terms — from barrels and Brent to blended finance, mini-grids and power purchase agreements — linked to live data.`}
+  crumbs={[{ name: 'Glossary', href: '/glossary' }]} maxAge={86400}
+  schema={[{ '@type': 'DefinedTermSet', '@id': `${SITE}/glossary#terms`, name: 'CEII energy glossary', hasDefinedTerm: terms.map((t) => ({ '@type': 'DefinedTerm', '@id': `${SITE}/glossary#${t.id}`, name: t.term, ...(t.also ? { alternateName: t.also } : {}), description: t.def, inDefinedTermSet: `${SITE}/glossary#terms` })) }]}>
+  <PageHead title="Energy glossary" lede="The terms used across the Centre’s data, newsroom and finance pages, in plain English, with a link to where each one shows up in live data." crumbs={[{ href: '/glossary', label: 'Glossary' }]} />
+  <section class="section-tight">
+    <div class="wrap gl">
+      <nav class="az" aria-label="Jump to letter"><ul role="list">{letters.map((l) => <li><a href={`#letter-${l}`}>{l}</a></li>)}</ul></nav>
+      <div class="gl-list">
+        {letters.map((l) => (
+          <section aria-labelledby={`letter-${l}`} class="gl-l">
+            <h2 id={`letter-${l}`} class="gl-letter">{l}</h2>
+            <dl>
+              {terms.filter((t) => t.term[0]!.toUpperCase() === l).map((t) => (
+                <div id={t.id} class="gl-t">
+                  <dt><span class="h-3">{t.term}</span>{t.also && <span class="also"> {t.also}</span>}</dt>
+                  <dd><p>{t.def}</p>{t.see && <a class="sweep small" href={href(t.see.href)}>{t.see.label}</a>}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .gl { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 2rem; }
+  .az { position: sticky; top: 6.5rem; align-self: start; }
+  .az ul { display: grid; gap: 0.15rem; margin: 0; }
+  .az a { display: block; text-align: center; padding: 0.2rem; font-weight: 700; color: var(--green); text-decoration: none; border-radius: 6px; }
+  .az a:hover { background: var(--mist); }
+  .gl-l { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 1.5rem; padding-block: 1.5rem; border-top: 1px solid var(--line); }
+  .gl-letter { font-size: var(--t-2xl); color: var(--orange-ink); line-height: 1; }
+  .gl-l dl { display: grid; gap: 1.75rem; margin: 0; }
+  .gl-t { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 0.5rem 2rem; scroll-margin-top: 7rem; }
+  .gl-t:target { background: var(--mist); outline: 8px solid var(--mist); border-radius: 4px; }
+  .gl-t dt .h-3 { font-weight: 700; }
+  .also { display: block; color: var(--muted); font-size: var(--t-sm); margin-top: 0.2rem; }
+  .gl-t dd { margin: 0; display: grid; gap: 0.4rem; justify-items: start; max-width: 64ch; }
+  @media (max-width: 52rem) {
+    .gl { grid-template-columns: minmax(0, 1fr); }
+    .az { position: static; }
+    .az ul { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+    .az a { min-width: 2rem; }
+    .gl-l, .gl-t { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

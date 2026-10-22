@@ -7,25 +7,31 @@
  * which the server reads before counting a visit. Accept and Reject carry
  * equal weight, as European regulators require.
  */
+import type { Lang } from '@/lib/i18n'
+interface Props { lang?: Lang }
+const { lang = 'en' } = Astro.props
+const T = {
+  en: { h: 'Your privacy choices', optin: 'The Centre uses no advertising or third-party cookies. With your agreement, it counts page visits anonymously, without cookies or IP addresses, and remembers your display settings.', optout: 'The Centre uses no advertising or third-party cookies. It counts page visits anonymously, without cookies or IP addresses, and you can opt out at any time.', law: 'Your choice is handled under {law}.', accept: 'Accept', reject: 'Reject', choose: 'Choose', ok: 'OK', choices: 'Privacy choices' },
+  fr: { h: 'Vos choix de confidentialité', optin: 'Le Centre n’utilise ni publicité ni cookies tiers. Avec votre accord, il compte les visites de manière anonyme, sans cookies ni adresses IP, et mémorise vos réglages d’affichage.', optout: 'Le Centre n’utilise ni publicité ni cookies tiers. Il compte les visites de manière anonyme, sans cookies ni adresses IP, et vous pouvez refuser à tout moment.', law: 'Votre choix est traité conformément à : {law}.', accept: 'Accepter', reject: 'Refuser', choose: 'Personnaliser', ok: 'OK', choices: 'Choix de confidentialité' },
+  de: { h: 'Ihre Datenschutzeinstellungen', optin: 'Das Zentrum verwendet keine Werbung und keine Cookies von Drittanbietern. Mit Ihrer Zustimmung zählt es Seitenaufrufe anonym, ohne Cookies oder IP-Adressen, und merkt sich Ihre Anzeigeeinstellungen.', optout: 'Das Zentrum verwendet keine Werbung und keine Cookies von Drittanbietern. Es zählt Seitenaufrufe anonym, ohne Cookies oder IP-Adressen; Sie können jederzeit widersprechen.', law: 'Ihre Entscheidung wird nach folgendem Recht behandelt: {law}.', accept: 'Akzeptieren', reject: 'Ablehnen', choose: 'Auswählen', ok: 'OK', choices: 'Datenschutzeinstellungen' },
+  ar: { h: 'خيارات الخصوصية', optin: 'لا يستخدم المركز أي إعلانات أو ملفات تعريف ارتباط من جهات خارجية. وبموافقتك، يحصي زيارات الصفحات دون الكشف عن الهوية، ومن دون ملفات تعريف ارتباط أو عناوين IP، ويتذكر إعدادات العرض الخاصة بك.', optout: 'لا يستخدم المركز أي إعلانات أو ملفات تعريف ارتباط من جهات خارجية. ويحصي زيارات الصفحات دون الكشف عن الهوية، ويمكنك إلغاء الاشتراك في أي وقت.', law: 'تتم معالجة اختيارك وفق: {law}.', accept: 'موافقة', reject: 'رفض', choose: 'تخصيص', ok: 'حسنًا', choices: 'خيارات الخصوصية' },
+}[lang]
 ---
-<section class="consent" data-nosnippet data-consent hidden aria-labelledby="consent-h" aria-live="polite">
+<section class="consent" data-nosnippet data-consent hidden aria-labelledby="consent-h" aria-live="polite" data-optout-text={T.optout} data-law={T.law}>
   <div class="c-in">
     <div class="c-copy">
-      <h2 id="consent-h">Your privacy choices</h2>
-      <p data-c-text>
-        The Centre uses no advertising or third-party cookies. With your agreement, it counts page visits anonymously, without
-        cookies or IP addresses, and remembers your display settings.
-      </p>
+      <h2 id="consent-h">{T.h}</h2>
+      <p data-c-text>{T.optin}</p>
       <p class="law" data-c-law></p>
     </div>
     <div class="c-actions" data-c-optin>
-      <button type="button" class="btn btn-orange" data-c-accept>Accept</button>
-      <button type="button" class="btn btn-light" data-c-reject>Reject</button>
-      <button type="button" class="linkbtn" data-c-choose>Choose</button>
+      <button type="button" class="btn btn-orange" data-c-accept>{T.accept}</button>
+      <button type="button" class="btn btn-light" data-c-reject>{T.reject}</button>
+      <button type="button" class="linkbtn" data-c-choose>{T.choose}</button>
     </div>
     <div class="c-actions" data-c-optout hidden>
-      <button type="button" class="btn btn-orange" data-c-ok>OK</button>
-      <button type="button" class="linkbtn" data-c-choose>Privacy choices</button>
+      <button type="button" class="btn btn-orange" data-c-ok>{T.ok}</button>
+      <button type="button" class="linkbtn" data-c-choose>{T.choices}</button>
     </div>
   </div>
 </section>
@@ -99,11 +105,11 @@
         return
       }
       const lawEl = bar.querySelector('[data-c-law]')!
-      lawEl.textContent = p.law ? `Your choice is handled under ${p.law}.` : ''
+      lawEl.textContent = p.law ? (bar.dataset.law ?? '').replace('{law}', p.law) : ''
       if (p.model === 'opt-out') {
         bar.querySelector<HTMLElement>('[data-c-optin]')!.hidden = true
         bar.querySelector<HTMLElement>('[data-c-optout]')!.hidden = false
-        bar.querySelector('[data-c-text]')!.textContent = 'The Centre uses no advertising or third-party cookies. It counts page visits anonymously, without cookies or IP addresses, and you can opt out at any time.'
+        bar.querySelector('[data-c-text]')!.textContent = bar.dataset.optoutText ?? ''
       }
       show()
     })

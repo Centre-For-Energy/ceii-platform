@@ -2,6 +2,8 @@
 import '@fontsource-variable/public-sans/wght.css'
 import '@/styles/global.css'
 import Header from '@/components/Header.astro'
+import MiniHeader from '@/components/MiniHeader.astro'
+import MiniFooter from '@/components/MiniFooter.astro'
 import Pulse from '@/components/Pulse.astro'
 import Footer from '@/components/Footer.astro'
 import GeoWelcome from '@/components/GeoWelcome.astro'
@@ -28,16 +30,31 @@ interface Props {
   maxAge?: number
   /** Canonical path when the same content is reachable at several URLs. */
   canonicalPath?: string
+  /** Page language (translated pages); English pages are en-NG. */
+  lang?: 'en' | 'fr' | 'de' | 'ar'
+  /** Language versions of this page, path per language, for hreflang. */
+  alternates?: Partial<Record<'en' | 'fr' | 'de' | 'ar', string>>
+  /** Public origin when the page is served on another host (the finance site). */
+  origin?: string
+  /** Header and footer: the main site's, the finance site's, or a translated page's. */
+  chrome?: 'site' | 'fund' | 'locale'
 }
 const {
   title, description, image = '/og/home.jpg', imageAlt, preload, type = 'website', crumbs = [], schema = [],
-  published, modified, noindex = false, maxAge = 120, canonicalPath,
+  published, modified, noindex = false, maxAge = 120, canonicalPath, lang = 'en', alternates, origin = SITE, chrome = 'site',
 } = Astro.props
+const LOCALE = { en: 'en-NG', fr: 'fr', de: 'de', ar: 'ar' } as const
+/** hreflang uses bare language codes: the English site serves readers everywhere, not only Nigeria. */
+const OG_LOCALE = { en: 'en_NG', fr: 'fr_FR', de: 'de_DE', ar: 'ar_AR' } as const
+const htmlLang = LOCALE[lang]
+const dir = lang === 'ar' ? 'rtl' : 'ltr'
 
-const isHome = Astro.url.pathname === '/'
+const isHome = Astro.url.pathname === '/' && chrome === 'site'
 // Plain titles, as the Centre asked: the page's own name, and the Centre's full name on the homepage. No suffixes.
 const fullTitle = isHome ? ORG.name : title
-const canonical = new URL(canonicalPath ?? (Astro.url.pathname.replace(/\/$/, '') || '/'), SITE).href
+const canonical = new URL(canonicalPath ?? (Astro.url.pathname.replace(/\/$/, '') || '/'), origin).href
+const hreflang = alternates ? Object.entries(alternates).map(([l, p]) => ({ l, href: new URL(p!, origin).href })) : [{ l: lang, href: canonical }]
+const xDefault = alternates?.en ? new URL(alternates.en, origin).href : canonical
 // Bump when the sharing cards are regenerated (scripts/og.py): /og files are cached for a year.
 const OG_VERSION = '2026-10-13'
 const ogImage = new URL(image.startsWith('/og/') ? `${image}?v=${OG_VERSION}` : image, SITE).href
@@ -54,7 +71,7 @@ const ld = graph([
     url: canonical,
     name: fullTitle,
     description,
-    inLanguage: 'en-NG',
+    inLanguage: htmlLang,
     isPartOf: { '@id': ids.site },
     about: { '@id': ids.org },
     primaryImageOfPage: { '@type': 'ImageObject', url: ogImage },
@@ -66,7 +83,7 @@ const ld = graph([
 ])
 ---
 <!doctype html>
-<html lang="en-NG" id="top">
+<html lang={htmlLang} dir={dir} id="top">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -75,8 +92,8 @@ const ld = graph([
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
-    <link rel="alternate" hreflang="en-NG" href={canonical} />
-    <link rel="alternate" hreflang="x-default" href={canonical} />
+    {hreflang.map((h) => <link rel="alternate" hreflang={h.l} href={h.href} />)}
+    <link rel="alternate" hreflang="x-default" href={xDefault} />
     <meta name="theme-color" content="#012a20" />
     <meta name="color-scheme" content="light" />
     <meta name="author" content={ORG.name} />
@@ -92,7 +109,7 @@ const ld = graph([
     <link rel="alternate" type="application/rss+xml" title={`${ORG.short} Newsroom`} href="/news/rss.xml" />
     {preload && <link rel="preload" as="image" type="image/webp" imagesrcset={preload.webp} imagesizes={preload.sizes} fetchpriority="high" />}
     <meta property="og:type" content={type === 'article' ? 'article' : type === 'profile' ? 'profile' : 'website'} />
-    <meta property="og:locale" content="en_NG" />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
     <meta property="og:site_name" content={ORG.name} />
     <meta property="og:title" content={isHome ? ORG.name : title} />
     <meta property="og:description" content={description} />
@@ -112,15 +129,14 @@ const ld = graph([
     <slot name="head" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to main content</a>
-    <Header />
-    <Pulse />
+    <a class="skip" href="#main">{lang === 'fr' ? 'Aller au contenu' : lang === 'de' ? 'Zum Inhalt springen' : lang === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to main content'}</a>
+    {chrome === 'site' ? <><Header /><Pulse /></> : <MiniHeader kind={chrome} lang={lang} alternates={alternates} />}
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <Footer />
-    <Consent />
-    <GeoWelcome />
+    {chrome === 'site' ? <Footer /> : <MiniFooter kind={chrome} lang={lang} />}
+    <Consent lang={lang} />
+    {chrome === 'site' && <GeoWelcome />}
     <script>
       import '@/scripts/motion'
       import '@/scripts/formguard'

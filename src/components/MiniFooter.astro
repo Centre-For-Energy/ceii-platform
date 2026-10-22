@@ -1,0 +1,58 @@
+---
+/** Footer for the finance site and the translated pages: offices, contact, languages and legal links. */
+import { ORG } from '@/lib/site'
+import { FUND, FUND_NAV, fundUrl, mainUrl } from '@/lib/fund'
+import { COPY, LANG_HOME, LANG_NAME, LANGS, type Lang } from '@/lib/i18n'
+import Social from './Social.astro'
+interface Props { kind: 'fund' | 'locale'; lang: Lang }
+const { kind, lang } = Astro.props
+const c = lang === 'en' ? null : COPY[lang]
+const year = new Date().getFullYear()
+const t = {
+  rights: c?.footer.rights ?? 'All rights reserved.', privacy: c?.footer.privacy ?? 'Privacy notice', terms: c?.footer.terms ?? 'Terms of use',
+  languages: c?.footer.languages ?? 'Languages', hq: c?.contact.hq ?? 'Headquarters', lagos: c?.contact.lagos ?? 'Lagos office',
+}
+---
+<footer class="mf on-field" data-nosnippet>
+  <div class="wrap mf-top">
+    <div class="mf-ident">
+      <img src="/brand/ceii-seal-192.webp" width="56" height="56" alt="" loading="lazy" />
+      <p><b>{kind === 'fund' ? FUND.name : ORG.name}</b><span>{kind === 'fund' ? `Part of the ${ORG.name}` : c?.descriptor}</span></p>
+    </div>
+    {kind === 'fund' ? (
+      <nav aria-label="Development Finance"><ul role="list" class="mf-links">{FUND_NAV.map((n) => <li><a class="sweep" href={fundUrl(n.href)}>{n.label}</a></li>)}<li><a class="sweep" href={mainUrl('/')}>centreforenergy.org</a></li></ul></nav>
+    ) : (
+      <nav aria-label={t.languages}><ul role="list" class="mf-links">{LANGS.map((l) => <li><a class="sweep" href={LANG_HOME[l]} lang={l} hreflang={l}>{LANG_NAME[l]}</a></li>)}</ul></nav>
+    )}
+  </div>
+  <div class="wrap mf-mid">
+    {ORG.offices.map((o, i) => (
+      <section><h2>{i === 0 ? t.hq : t.lagos}</h2><address>{o.lines.map((l) => <span>{l}</span>)}</address></section>
+    ))}
+    <section><h2>{c?.nav.contact ?? 'Contact'}</h2><p><a href={`mailto:${ORG.email}`}>{ORG.email}</a></p><p><a href={`tel:${ORG.phone}`} dir="ltr">{ORG.phoneDisplay}</a></p></section>
+    <section><Social /></section>
+  </div>
+  <div class="wrap mf-legal">
+    <p>© {year} {ORG.name}. {t.rights}</p>
+    <ul role="list"><li><a href={mainUrl('/legal/privacy')}>{t.privacy}</a></li><li><a href={mainUrl('/legal/terms')}>{t.terms}</a></li></ul>
+  </div>
+</footer>
+
+<style>
+  .mf { padding-block: 3.5rem 1.5rem; display: grid; gap: 2.5rem; }
+  .mf-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
+  .mf-ident { display: flex; align-items: center; gap: 1rem; }
+  .mf-ident p { display: grid; line-height: 1.3; }
+  .mf-ident b { color: #fff; font-size: var(--t-lg); }
+  .mf-ident span { color: var(--on-field-muted); font-size: var(--t-sm); }
+  .mf-links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0; }
+  .mf a { color: var(--on-field); }
+  .mf-mid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; padding-block: 2rem; border-block: 1px solid var(--field-line); }
+  .mf-mid h2 { font-size: var(--t-sm); color: #fff; margin-bottom: 0.5rem; }
+  .mf-mid address { font-style: normal; display: grid; color: var(--on-field-muted); font-size: var(--t-sm); }
+  .mf-mid p { font-size: var(--t-sm); }
+  .mf-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; font-size: var(--t-xs); color: var(--on-field-muted); }
+  .mf-legal ul { display: flex; gap: 1.25rem; margin: 0; }
+  @media (max-width: 52rem) { .mf-mid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 30rem) { .mf-mid { grid-template-columns: minmax(0, 1fr); } }
+</style>

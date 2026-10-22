@@ -4,7 +4,9 @@
  * behind each page, never "today" by default: search engines ignore sitemaps
  * whose dates are always new.
  */
-import { NAV, FOOTER_EXTRA } from './site'
+import { NAV, FOOTER_EXTRA, FUND_ORIGIN } from './site'
+import { FUND_NAV } from './fund'
+import { getEvents, getFinance } from './data'
 import { INDICATORS } from './data/indicators'
 import { PLANS } from './transition'
 import { COUNTRIES } from './countries'
@@ -16,7 +18,7 @@ import { getCrude, getEmber, getEntsoe, getFred, getFx, getIndicators, getIntl, 
 import { ZONES } from './data/entsoe'
 
 export interface Entry { path: string; lastmod?: string; images?: string[] }
-export const SECTIONS = ['pages', 'countries', 'markets', 'data', 'news'] as const
+export const SECTIONS = ['pages', 'countries', 'markets', 'data', 'news', 'finance'] as const
 export type Section = (typeof SECTIONS)[number]
 
 const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : undefined)
@@ -26,7 +28,8 @@ export async function sitemapSection(name: Section): Promise<Entry[]> {
   const out = new Map<string, Entry>()
   const add = (path: string, lastmod?: string, images?: string[]) => {
     const clean = path.split('#')[0]!.split('?')[0]!
-    if (!clean.startsWith('/') || clean.endsWith('.xml') || REDIRECTED.has(clean) || out.has(clean)) return
+    // The finance site lives on its own subdomain (same Search Console domain property): its URLs are absolute.
+    if (!(clean.startsWith('/') || clean.startsWith(`${FUND_ORIGIN}/`)) || clean.endsWith('.xml') || REDIRECTED.has(clean) || out.has(clean)) return
     out.set(clean, { path: clean, lastmod, images })
   }
   if (name === 'pages') {
@@ -34,13 +37,20 @@ export async function sitemapSection(name: Section): Promise<Entry[]> {
     add('/', day(crude.fetchedAt))
     add('/terminal', day(crude.fetchedAt))
     add('/news')
-    for (const g of NAV) { add(g.href); for (const l of g.links) add(l.href) }
+    for (const g of NAV) for (const l of [g, ...g.links]) if (l.href.startsWith('/')) add(l.href)
     for (const l of FOOTER_EXTRA.help) add(l.href)
     for (const t of ['post', 'event', 'publication'] as const) {
       add(TYPE_LABEL[t].path)
       try { for (const i of listPublished(t, 1000)) add(`${TYPE_LABEL[t].path}/${i.slug}`, day(i.updated_at ?? i.published_at)) } catch { /* database not ready */ }
     }
     for (const p of PLANS) add(`/transition/${p.slug}`)
+    for (const l of ['/fr', '/de', '/ar']) add(l, day(crude.fetchedAt))
+    const ev = await getEvents()
+    add('/events', day(ev.fetchedAt))
+  }
+  if (name === 'finance') {
+    const fin = await getFinance()
+    for (const n of FUND_NAV) add(`${FUND_ORIGIN}${n.href}`, n.href === '/projects' || n.href === '/' ? day(fin.fetchedAt) : undefined)
   }
   if (name === 'countries') {
     const [wb, intl, ember] = await Promise.all([getIndicators(), getIntl(), getEmber()])

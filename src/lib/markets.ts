@@ -218,6 +218,15 @@ export const rankBySlug = (slug: string) => RANKINGS.find((r) => r.slug === slug
 const NORTH_AFRICA = new Set(['DZA', 'EGY', 'LBY', 'MAR', 'TUN'])
 export const isAfrican = (iso3: string) => countryByIso(iso3)?.regionId === 'SSF' || NORTH_AFRICA.has(iso3)
 
+/** Five plain-language world zones for filters (the World Bank files North Africa with the Middle East). */
+export const WORLD_ZONES = { africa: 'Africa', europe: 'Europe and Central Asia', 'middle-east': 'Middle East', asia: 'Asia and the Pacific', americas: 'Americas' } as const
+export type WorldZone = keyof typeof WORLD_ZONES
+export function worldZone(iso3: string): WorldZone | null {
+  if (isAfrican(iso3)) return 'africa'
+  const r = countryByIso(iso3)?.regionId
+  return r === 'ECS' ? 'europe' : r === 'MEA' ? 'middle-east' : r === 'EAS' || r === 'SAS' ? 'asia' : r === 'LCN' || r === 'NAC' ? 'americas' : null
+}
+
 export interface RankRow { iso3: string; name: string; flag: string; href: string; value: number; year: number; rank: number; share: number | null }
 
 /** Every country with a value for the ranking, ordered best first. */

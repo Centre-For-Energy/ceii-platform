@@ -29,7 +29,6 @@ const EXACT: Record<string, string> = {
   '/feed': '/news/rss.xml',
   '/comments/feed': '/news/rss.xml',
   '/sitemap.rss': '/news/rss.xml',
-  '/fr': '/',
   '/directory': '/events',
   '/galleries': '/events',
   '/event-location': '/events',
@@ -42,7 +41,8 @@ const PREFIX: [RegExp, string][] = [
   [/^\/wp-content\/uploads\//, '/'],
   [/^\/(people|author)\//, '/about#leadership'],
   [/^\/(category|fr\/category|news\/page)(\/|$)/, '/news'],
-  [/^\/(events|event-location|galleries|directory)\/./, '/events'],
+  // Old WordPress event pages (/events/<slug>) are handled by the event route itself: unknown slugs go to /events.
+  [/^\/(event-location|galleries|directory)\/./, '/events'],
   [/^\/(documents|notices)(\/|$)/, '/data'],
   [/^\/aboutenergy\//, '/data'],
   // Old WordPress posts lived at /yyyy/mm/dd/slug/ or /slug/ and were wire stories: the newsroom replaces them.

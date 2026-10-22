@@ -21,6 +21,12 @@ import { COUNTRIES, ECONOMIES, countryHref } from '@/lib/countries'
 import { bySlug as indicatorBySlug } from '@/lib/data/indicators'
 import ContentCard from '@/components/ContentCard.astro'
 import { listPublished, upcomingEvents } from '@/lib/cms/content'
+import { getEvents, getFinance } from '@/lib/data'
+import { isUpcoming } from '@/lib/data/events'
+import { summarise, usd } from '@/lib/data/finance'
+import { isAfrican } from '@/lib/markets'
+import { when as eventWhen, flagOf } from '@/lib/events'
+import { FUND_ORIGIN } from '@/lib/site'
 
 const [fx, crude, solar, wb, news] = await Promise.all([getFx(), getCrude(), getSolar(), getIndicators(), getNews()])
 const chair = LEADERSHIP[0]
@@ -58,6 +64,11 @@ const extra = [
 const heroSet = '/images/solar-karibib-960.webp 960w, /images/solar-karibib-1600.webp 1600w, /images/solar-karibib-2560.webp 2560w'
 // Terminal showcase: a dated capture of the real terminal, with today's computed brief beside it.
 const tp = await terminalPro()
+// Coming up and finance: the events calendar and the development finance tracker, in brief.
+const [evSnap, finSnap] = await Promise.all([getEvents(), getFinance()])
+const todayIso = new Date().toISOString().slice(0, 10)
+const nextOut = (evSnap.data?.events ?? []).filter((e) => isUpcoming(e, todayIso) && e.precision === 'day').slice(0, 4)
+const finSum = summarise(finSnap.data, isAfrican)
 const capturedAt = `${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' }).format(new Date(capture.capturedAt))} Lagos time`
 // Versioned by capture time: the images are cached for a year, and a recapture reuses the file names.
 const v = Date.parse(capture.capturedAt).toString(36)
@@ -78,6 +89,7 @@ const storyImgs = distinctImages(stories)
   image="/og/home.jpg"
   preload={{ webp: heroSet, sizes: '100vw' }}
   maxAge={60}
+  alternates={{ en: '/', fr: '/fr', de: '/de', ar: '/ar' }}
 >
   <HeroSlider readings={readings} slides={[
     { image: 'solar-karibib', eyebrow: 'The Centre', title: 'Energy investment and innovation, led from Nigeria.', text: 'CEII is a research-driven energy organisation in Abuja, working with governments, investors and industry for sustainable energy growth, responsible investment and secure supply. At CEII, we are focused on accelerating energy sustainability, innovation, and investment to champion global development.', cta: { href: '/about', label: 'About the Centre' }, alt: { href: '/programmes', label: 'Our programmes' } },
@@ -163,6 +175,26 @@ const storyImgs = distinctImages(stories)
       </div>
     </section>
   )}
+
+ <!-- Coming up and development finance -->
+  <section class="section-tight cv up-sec" aria-label="Energy events and development finance">
+    <div class="wrap up">
+      <div data-reveal>
+        <div class="up-h"><h2 class="h-2">Coming up in energy</h2><a class="sweep small" href="/events">Events calendar</a></div>
+        <ol class="up-ev" role="list">
+          {nextOut.map((e) => <li><span class="up-d small">{eventWhen(e)}</span><a href={e.url} rel="noopener">{e.title}</a><span class="small up-p">{e.online ? 'Online' : <>{flagOf(e)} {e.place}</>}</span></li>)}
+        </ol>
+      </div>
+      {finSum.count > 0 && (
+        <a class="up-fin on-field" href={`${FUND_ORIGIN}/`} data-reveal>
+          <span class="eyebrow">CEII Development Finance</span>
+          <span class="up-big num">{usd(finSum.total, true)}</span>
+          <span>in active World Bank energy projects across {finSum.countries} countries, {Math.round(finSum.africaShare * 100)}% of it in Africa. Track every project, and see who finances energy.</span>
+          <span class="up-go">Open the finance tracker <Arrow /></span>
+        </a>
+      )}
+    </div>
+  </section>
 
   <!-- Terminal -->
   <section id="terminal" class="section term-sec on-field cv" aria-labelledby="term-title">
@@ -428,4 +460,19 @@ const storyImgs = distinctImages(stories)
   .member h2 { color: #fff; }
   .member .lede { color: var(--on-field); }
   @media (max-width: 56rem) { .member-grid { grid-template-columns: 1fr; } }
+  .up { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem clamp(2rem, 5vw, 4rem); align-items: stretch; }
+  .up-h { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: 1rem; }
+  .up-ev { display: grid; margin: 0; border-top: 1px solid var(--line); }
+  .up-ev li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.15rem 1.25rem; padding: 0.85rem 0; border-bottom: 1px solid var(--line-soft); }
+  .up-ev a { font-weight: 650; color: var(--ink); text-decoration: none; line-height: 1.35; }
+  .up-ev a:hover { text-decoration: underline; color: var(--green); }
+  .up-d { color: var(--orange-ink); font-weight: 650; grid-row: span 2; }
+  .up-p { color: var(--muted); }
+  .up-fin { display: grid; gap: 0.75rem; align-content: start; padding: 2rem; border-radius: 16px; text-decoration: none; background: radial-gradient(120% 120% at 100% 0%, #0b5c46, var(--field) 60%); }
+  .up-fin span { color: var(--on-field); }
+  .up-big { font-size: clamp(2.75rem, 2rem + 3vw, 4.25rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--orange) !important; }
+  .up-go { display: inline-flex; gap: 0.5rem; align-items: center; font-weight: 700; color: #fff !important; margin-top: 0.5rem; }
+  .up-fin:hover .up-go { text-decoration: underline; }
+  @media (max-width: 60rem) { .up { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 36rem) { .up-ev li { grid-template-columns: minmax(0, 1fr); } .up-d { grid-row: auto; } }
 </style>

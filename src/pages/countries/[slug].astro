@@ -5,7 +5,12 @@ import MixBar from '@/components/MixBar.astro'
 import LineChart from '@/components/LineChart.astro'
 import NewsCard from '@/components/NewsCard.astro'
 import Arrow from '@/components/Arrow.astro'
-import { getEmber, getFx, getIndicators, getIntl, getNews, getRetailFuel } from '@/lib/data'
+import { getEmber, getEvents, getFinance, getFx, getIndicators, getIntl, getNews, getRetailFuel } from '@/lib/data'
+import { financeFor, usd } from '@/lib/data/finance'
+import { isUpcoming } from '@/lib/data/events'
+import { when as eventWhen, zoneOf } from '@/lib/events'
+import { WORLD_ZONES, worldZone } from '@/lib/markets'
+import { FUND_ORIGIN } from '@/lib/site'
 import { countryEnergy } from '@/lib/data/intl'
 import { FX_PAIRS, RANKINGS, fuelCountry, rankRows } from '@/lib/markets'
 import { ZONES } from '@/lib/data/entsoe'
@@ -20,7 +25,7 @@ import { SITE, ids } from '@/lib/seo'
 const c = countryBySlug(Astro.params.slug ?? '')
 if (!c) return Astro.rewrite('/404')
 
-const [wb, fx, news, intl, ember, fuel] = await Promise.all([getIndicators(), getFx(), getNews(), getIntl(), getEmber(), getRetailFuel()])
+const [wb, fx, news, intl, ember, fuel, fin, evs] = await Promise.all([getIndicators(), getFx(), getNews(), getIntl(), getEmber(), getRetailFuel(), getFinance(), getEvents()])
 const solar = c.lat != null && c.lon != null && c.capital ? await read(solarAt(c.iso3, c.capital, c.lat, c.lon)) : null
 const data = wb.data
 const L = (code: string, iso = c.iso3) => latest(data?.[code], iso)
@@ -55,6 +60,15 @@ const fuelRow = (fuel.data?.europe ?? []).map((r) => fuelCountry(r.country)).fin
 const fuelPage = c.iso3 === 'USA' ? '/fuel-prices/united-states' : fuelRow ? `/fuel-prices/${fuelRow.slug}` : null
 const powerPage = ZONES.some((z) => z.iso3 === c.iso3) ? `/electricity-prices/${c.slug}` : null
 // Search excerpt: what the country is, then what CEII records about it, from the figures on this page.
+// Development finance and events: live, from the World Bank projects API and the events calendar.
+const dev = financeFor(fin.data, c.iso3)
+const devTop = [...dev.projects].sort((a, b) => b.usd - a.usd).slice(0, 5)
+const today = new Date().toISOString().slice(0, 10)
+const upcoming = (evs.data?.events ?? []).filter((e) => isUpcoming(e, today))
+const zone = worldZone(c.iso3)
+const evHere = upcoming.filter((e) => e.countries.includes(c.iso3))
+const evNear = evHere.length ? evHere : zone ? upcoming.filter((e) => e.countries.length && zoneOf(e) === zone) : []
+const evList = evNear.slice(0, 4)
 const pct = (v: number) => fmtNumber(v, Number.isInteger(Math.round(v * 10) / 10) ? 0 : 1)
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`
 const facts: string[] = []
@@ -251,6 +265,32 @@ const rankSlug: Record<string, string> = { oil: 'largest-oil-producers', oilcons
     </div>
   </section>
 
+  <section class="section fin-ev" aria-label={`Development finance and events, ${c.common}`}>
+    <div class="wrap two">
+      <div data-reveal>
+        <p class="eyebrow">Development finance</p>
+        <h2 class="h-2">World Bank energy projects in {c.common}</h2>
+        {dev.projects.length ? (
+          <>
+            <p class="lede"><b class="num">{usd(dev.total)}</b> committed to {dev.projects.length} active energy project{dev.projects.length === 1 ? '' : 's'}.</p>
+            <ul class="dev" role="list">{devTop.map((p) => <li><a href={p.url} rel="noopener">{p.name}</a><span class="num">{usd(p.usd, true)}</span></li>)}</ul>
+            <a class="sweep small" href={`${FUND_ORIGIN}/projects?q=${encodeURIComponent(c.common)}`}>Every project in the finance tracker</a>
+          </>
+        ) : (
+          <p class="lede">No World Bank project with energy as its main sector is active in {c.common} right now. See <a href={`${FUND_ORIGIN}/lenders`}>who finances energy</a>.</p>
+        )}
+      </div>
+      <div data-reveal>
+        <p class="eyebrow">Energy events</p>
+        <h2 class="h-2">{evHere.length ? `Coming up in ${c.common}` : zone ? `Coming up in ${WORLD_ZONES[zone]}` : 'Coming up'}</h2>
+        {evList.length ? (
+          <ul class="evl" role="list">{evList.map((e) => <li><a href={e.url} rel="noopener">{e.title}</a><span class="small muted">{eventWhen(e)}{e.place ? `, ${e.place}` : ''}</span></li>)}</ul>
+        ) : <p class="lede">No listed energy events here yet.</p>}
+        <a class="sweep small" href="/events">The full energy events calendar</a>
+      </div>
+    </div>
+  </section>
+
   <section class="section">
     <div class="wrap">
       <div class="row-head" data-reveal>
@@ -368,4 +408,12 @@ const rankSlug: Record<string, string> = { oil: 'largest-oil-producers', oilcons
   .fuel-bars .track i { display: block; height: 100%; background: var(--green); transform-origin: left; animation: bar-grow 900ms var(--ease-out) both; animation-delay: calc(var(--i) * 50ms); }
   .rank-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 1.5rem; border-top: 1px solid var(--line); }
   .rank-links li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
+  .fin-ev h2 { margin: 0.5rem 0 1rem; }
+  .fin-ev .lede b { color: var(--green); }
+  .dev, .evl { display: grid; margin: 1.25rem 0 1rem; border-top: 1px solid var(--line); }
+  .dev li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line-soft); font-size: var(--t-sm); }
+  .dev a, .evl a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .dev a:hover, .evl a:hover { text-decoration: underline; color: var(--green); }
+  .dev .num { font-weight: 700; color: var(--green); white-space: nowrap; }
+  .evl li { display: grid; gap: 0.2rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line-soft); }
 </style>

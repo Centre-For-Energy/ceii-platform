@@ -1,0 +1,213 @@
+---
+import Base from '@/layouts/Base.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import { getFinance } from '@/lib/data'
+import { newestApproval, summarise, usd } from '@/lib/data/finance'
+import { isAfrican } from '@/lib/markets'
+import { countryByIso } from '@/lib/countries'
+import { FUND, LENDERS, fundUrl, mainUrl } from '@/lib/fund'
+import { INITIATIVES, ORG, PRACTICE } from '@/lib/site'
+import { fmtDate } from '@/lib/format'
+
+const snap = await getFinance()
+const s = summarise(snap.data, isAfrican)
+const AFRICA = /^(Africa|Eastern and Southern Africa|Western and Central Africa)$/
+const maxRegion = s.regions[0]?.usd ?? 1
+const top = s.countries_.slice(0, 10)
+const latest = s.latest.slice(0, 6)
+const practice = PRACTICE.filter((p) => ['sovereign-funds', 'investment-advisory', 'transition-strategy'].includes(p.id))
+const netfund = INITIATIVES.find((i) => i.id === 'netfund')!
+const newest = newestApproval(snap.data)
+const pct = (v: number) => `${Math.round(v * 100)}%`
+---
+<Base title={FUND.name} description={`The Centre’s development finance practice: fund design, investment frameworks and NETFUND, with open tracking of ${usd(s.total)} in active World Bank energy finance across ${s.countries} countries.`}
+  chrome="fund" origin={FUND.origin} canonicalPath="/" maxAge={600} image="/og/home.jpg"
+  schema={[{ '@type': 'WebSite', '@id': `${FUND.origin}/#website`, name: FUND.name, url: `${FUND.origin}/`, publisher: { '@id': `https://${ORG.domain}/#organization` }, isPartOf: { '@id': `https://${ORG.domain}/#website` } }]}>
+  <section class="fh on-field">
+    <div class="wrap fh-in">
+      <div class="fh-copy">
+        <p class="eyebrow">{FUND.name}</p>
+        <h1 class="fh-h1">Capital for energy, where it is needed most.</h1>
+        <p class="lede">The Centre designs funds and investment frameworks that bring capital into energy in Nigeria and across Africa, and tracks in the open the development finance already at work.</p>
+        <div class="fh-ctas">
+          <a class="btn btn-orange" href={fundUrl('/projects')}>Explore the project tracker</a>
+          <a class="btn btn-ghost" href="#work-with-us">Work with us</a>
+        </div>
+      </div>
+      <figure class="fh-fig" aria-labelledby="fh-cap">
+        <p class="fh-big num">{usd(s.total)}</p>
+        <figcaption id="fh-cap">committed by the World Bank to <b>{s.count}</b> active energy projects in <b>{s.countries}</b> countries</figcaption>
+        <div class="fh-split" role="img" aria-label={`Africa: ${usd(s.africa)}, ${pct(s.africaShare)} of the total`}>
+          <span class="a" style={`width:${(s.africaShare * 100).toFixed(1)}%`}></span><span class="o"></span>
+        </div>
+        <p class="fh-split-l"><span><i class="dot a"></i>Africa {usd(s.africa, true)} ({pct(s.africaShare)})</span><span><i class="dot o"></i>Rest of the world</span></p>
+        {newest && <p class="fh-asof">World Bank projects feed, approvals to {fmtDate(newest)}</p>}
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="do-h">
+    <div class="wrap">
+      <div class="f-head"><h2 id="do-h" class="h-1">What the Centre does</h2>
+        <p class="lede">CEII is not a lender and does not make grants. It works with governments and investors on the structures that let finance flow: the fund, the framework and the strategy behind each deal.</p></div>
+      <ul class="f-do" role="list">
+        {practice.map((p) => <li><h3 class="h-3">{p.title}</h3><p>{p.text}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section-tight f-net" aria-labelledby="net-h">
+    <div class="wrap f-net-in">
+      <div>
+        <p class="eyebrow">Proposed fund</p>
+        <h2 id="net-h" class="h-1">{netfund.title} ({netfund.abbr})</h2>
+        <p class="lede">{netfund.text} A blended-finance blueprint that positions domestic gas as a transition fuel while scaling up decentralised renewable networks.</p>
+      </div>
+      <a class="btn btn-orange" href={fundUrl('/netfund')}>About NETFUND</a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="where-h">
+    <div class="wrap">
+      <div class="f-head"><h2 id="where-h" class="h-1">Where the money is at work</h2>
+        <p class="lede">Active World Bank commitments to energy, by region and by country. Africa’s two regions together hold {pct(s.africaShare)} of the total.</p></div>
+      <div class="f-charts">
+        <figure>
+          <figcaption class="h-3">By region</figcaption>
+          <ol class="bars" role="list">
+            {s.regions.filter((r) => r.name !== 'Other').map((r) => (
+              <li class:list={{ af: AFRICA.test(r.name) }}>
+                <span class="bl">{r.name}</span>
+                <span class="bt"><span class="bf" style={`width:${((r.usd / maxRegion) * 100).toFixed(1)}%`}></span></span>
+                <span class="bv num">{usd(r.usd, true)}</span>
+              </li>
+            ))}
+          </ol>
+        </figure>
+        <figure>
+          <figcaption class="h-3">Ten largest country portfolios</figcaption>
+          <ol class="bars" role="list">
+            {top.map((c) => { const k = countryByIso(c.iso3)!; return (
+              <li class:list={{ af: isAfrican(c.iso3) }}>
+                <span class="bl"><span aria-hidden="true">{k.flag}</span> <a href={mainUrl(`/countries/${k.slug}`)}>{k.common}</a></span>
+                <span class="bt"><span class="bf" style={`width:${((c.usd / top[0]!.usd) * 100).toFixed(1)}%`}></span></span>
+                <span class="bv num">{usd(c.usd, true)}</span>
+              </li>
+            ) })}
+          </ol>
+        </figure>
+      </div>
+      <p class="f-legend small"><span><i class="dot a"></i>African regions and countries</span><span><i class="dot o2"></i>Elsewhere</span></p>
+      <SourceNote snap={snap} showCaveat />
+    </div>
+  </section>
+
+  <section class="section on-mist" aria-labelledby="new-h">
+    <div class="wrap">
+      <div class="f-head row"><h2 id="new-h" class="h-1">Most recent approvals</h2><a class="sweep" href={fundUrl('/projects')}>All {s.count} projects</a></div>
+      <ul class="f-latest" role="list">
+        {latest.map((p) => (
+          <li>
+            <p class="small f-meta">{p.iso3 ? countryByIso(p.iso3)!.flag : ''} {p.where}{p.approved && <> · approved {fmtDate(p.approved)}</>}</p>
+            <h3 class="h-3"><a href={p.url} rel="noopener">{p.name}</a></h3>
+            {p.objective && <p class="small f-obj">{p.objective}</p>}
+            <p class="f-amt num">{usd(p.usd)}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="who-h">
+    <div class="wrap">
+      <div class="f-head row"><h2 id="who-h" class="h-1">Who finances energy</h2><a class="sweep" href={fundUrl('/lenders')}>All {LENDERS.length} institutions</a></div>
+      <ul class="f-lenders" role="list">
+        {LENDERS.filter((l) => ['afdb', 'world-bank', 'opec-fund', 'afc', 'gcf', 'isdb'].includes(l.id)).map((l) => (
+          <li><a href={l.url} rel="noopener"><b>{l.abbr ?? l.name}</b><span>{l.abbr ? l.name : l.base}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="work-with-us" class="section on-field" aria-labelledby="wwu-h">
+    <div class="wrap f-wwu">
+      <div>
+        <h2 id="wwu-h" class="h-1">Work with us</h2>
+        <p class="lede">For governments designing a fund or an investment framework, investors looking at energy in Africa, and developers preparing a project for finance.</p>
+        <a class="btn btn-orange" href={`mailto:${ORG.email}?subject=${encodeURIComponent('Development finance enquiry')}`}>Email the Centre</a>
+      </div>
+      <aside class="f-warn" aria-labelledby="warn-h">
+        <h3 id="warn-h">Beware of fraud</h3>
+        <p>CEII does not lend money, award grants or charge fees to “process” funding applications. Genuine email from the Centre comes only from <b>@{ORG.domain}</b>. If anyone asks you to pay to receive finance in the Centre’s name, do not pay, and report it to {ORG.email}.</p>
+      </aside>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .fh { padding-block: clamp(3.5rem, 7vw, 6.5rem); background: radial-gradient(120% 120% at 85% 0%, #0b5c46 0%, var(--field) 55%); }
+  .fh-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: end; }
+  .fh-copy { display: grid; gap: 1.5rem; justify-items: start; }
+  .fh-h1 { color: #fff; font-size: clamp(2.5rem, 1.5rem + 4vw, 5rem); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98; max-width: 14ch; }
+  .fh .lede { color: var(--on-field); }
+  .fh-ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .fh-fig { margin: 0; padding: 1.75rem; border: 1px solid var(--field-line); border-radius: 18px; background: rgb(255 255 255 / 0.03); display: grid; gap: 0.75rem; }
+  .fh-big { font-size: clamp(3rem, 2rem + 4vw, 5.5rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--orange); }
+  .fh-fig figcaption { color: var(--on-field); font-size: var(--t-md); }
+  .fh-fig b { color: #fff; }
+  .fh-split { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 0.75rem; }
+  .fh-split .a { background: var(--orange); border-radius: 6px 0 0 6px; }
+  .fh-split .o { flex: 1; background: #3f6f60; border-radius: 0 6px 6px 0; }
+  .fh-split-l { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: var(--t-sm); color: var(--on-field-muted); }
+  .fh-asof { font-size: var(--t-xs); color: var(--on-field-muted); }
+  .dot { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 3px; margin-inline-end: 0.4rem; vertical-align: -0.05em; }
+  .dot.a { background: var(--orange); }
+  .dot.o { background: #3f6f60; }
+  .dot.o2 { background: #8fb3a5; }
+  .f-head { display: grid; gap: 0.75rem; max-width: 52rem; margin-bottom: 2.5rem; }
+  .f-head.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; max-width: none; }
+  .f-do { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 2px solid var(--field); }
+  .f-do li { padding: 1.5rem 1.5rem 0 0; display: grid; gap: 0.5rem; align-content: start; }
+  .f-do p { color: var(--muted); }
+  .f-net { background: var(--mist); border-block: 1px solid var(--line); }
+  .f-net-in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem 3rem; }
+  .f-net-in > div { display: grid; gap: 0.75rem; max-width: 56rem; }
+  .f-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .f-charts figure { margin: 0; display: grid; gap: 1.25rem; align-content: start; }
+  .bars { display: grid; gap: 0.6rem; margin: 0; }
+  .bars li { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) 4.5rem; gap: 0.75rem; align-items: center; font-size: var(--t-sm); }
+  .bl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bl a { color: var(--ink); }
+  .bt { height: 14px; }
+  .bf { display: block; height: 100%; min-width: 2px; background: #8fb3a5; border-radius: 0 4px 4px 0; }
+  .af .bf { background: var(--orange); }
+  .bv { text-align: end; font-weight: 650; }
+  .f-legend { display: flex; gap: 1.5rem; margin: 1.5rem 0 1rem; color: var(--muted); }
+  .f-latest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin: 0; }
+  .f-latest li { background: var(--paper); border-radius: 14px; padding: 1.5rem; display: grid; gap: 0.6rem; grid-template-rows: auto auto 1fr auto; border: 1px solid var(--line-soft); }
+  .f-latest h3 a { color: var(--ink); text-decoration: none; }
+  .f-latest h3 a:hover { text-decoration: underline; color: var(--green); }
+  .f-meta, .f-obj { color: var(--muted); margin: 0; }
+  .f-obj { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .f-amt { font-size: var(--t-xl); font-weight: 750; color: var(--green); letter-spacing: -0.02em; }
+  .f-lenders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--line); }
+  .f-lenders a { display: grid; gap: 0.25rem; padding: 1.25rem 1rem 1.25rem 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+  .f-lenders b { font-size: var(--t-lg); }
+  .f-lenders span { color: var(--muted); font-size: var(--t-sm); }
+  .f-lenders a:hover b { color: var(--green); }
+  .f-wwu { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .f-wwu > div { display: grid; gap: 1.25rem; justify-items: start; }
+  .f-wwu h2 { color: #fff; }
+  .f-warn { border: 1px solid var(--orange); border-radius: 14px; padding: 1.5rem; display: grid; gap: 0.6rem; }
+  .f-warn h3 { color: var(--orange); font-size: var(--t-lg); }
+  .f-warn p { color: var(--on-field); font-size: var(--t-sm); }
+  .f-warn b { color: #fff; }
+  @media (max-width: 60rem) {
+    .fh-in, .f-charts, .f-wwu { grid-template-columns: minmax(0, 1fr); }
+    .f-do, .f-latest, .f-lenders { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 40rem) {
+    .f-do, .f-latest, .f-lenders { grid-template-columns: minmax(0, 1fr); }
+    .bars li { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) 3.75rem; }
+  }
+</style>

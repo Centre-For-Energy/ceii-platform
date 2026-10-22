@@ -5,7 +5,8 @@ import { clientIp } from '@/lib/geoip'
 import { isEmail, limited } from '@/lib/ratelimit'
 import { spamScore } from '@/lib/formguard'
 const item = getPublished('event', Astro.params.slug ?? '')
-if (!item) return Astro.rewrite('/404')
+// Unknown slugs include the old WordPress event pages: send them to the calendar.
+if (!item) return Astro.redirect('/events', 301)
 let regStatus: string | null = null
 if (Astro.request.method === 'POST' && item.registration) {
   const f = await Astro.request.formData()

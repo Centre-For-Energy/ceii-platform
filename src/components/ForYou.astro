@@ -14,7 +14,14 @@
       <a class="sweep small" data-fy-profile href="/countries">Full energy profile</a>
     </div>
     <ol class="fy-news" data-fy-news role="list"></ol>
-    <ul class="fy-facts" data-fy-facts role="list"></ul>
+    <div class="fy-side">
+      <ul class="fy-facts" data-fy-facts role="list"></ul>
+      <div class="fy-ev" data-fy-ev-wrap hidden>
+        <h3 class="small">Energy events near you</h3>
+        <ul data-fy-events role="list"></ul>
+        <a class="sweep small" href="/events">All events</a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -27,6 +34,8 @@
     power: { eurPerMwh: number; href: string } | null
     access: { value: number; year: number } | null
     renewables: { value: number; year: number } | null
+    finance: { usd: number; projects: number; href: string } | null
+    events: { title: string; when: string; place: string | null; href: string; here: boolean }[]
   }
   const box = document.querySelector<HTMLElement>('[data-foryou]')
   const el = <T extends keyof HTMLElementTagNameMap>(tag: T, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e }
@@ -62,6 +71,7 @@
     if (d.fuel?.petrolEurPerLitre != null) facts.push({ v: `€${nf(d.fuel.petrolEurPerLitre, 2)}`, l: 'petrol, per litre', href: d.fuel.href })
     else if (d.fuel) facts.push({ v: 'By state', l: 'petrol and diesel prices', href: d.fuel.href })
     if (d.power) facts.push({ v: `€${nf(d.power.eurPerMwh)}`, l: 'wholesale power today, per MWh', href: d.power.href })
+    if (d.finance) facts.push({ v: d.finance.usd >= 1e9 ? `$${nf(d.finance.usd / 1e9, 1)}bn` : `$${nf(d.finance.usd / 1e6)}m`, l: `World Bank energy finance, ${d.finance.projects} active project${d.finance.projects === 1 ? '' : 's'}`, href: d.finance.href })
     if (d.access) facts.push({ v: `${nf(d.access.value, d.access.value >= 99.5 ? 0 : 1)}%`, l: `have electricity (${d.access.year})`, href: d.href })
     if (d.renewables) facts.push({ v: `${nf(d.renewables.value)}%`, l: `of electricity is renewable (${d.renewables.year})`, href: d.href })
     const ul = box.querySelector('[data-fy-facts]')!
@@ -71,6 +81,14 @@
       a.append(el('span', 'fy-v num', f.v), el('span', 'fy-l small', f.l))
       li.append(a); ul.append(li)
     }
+    const evBox = box.querySelector('[data-fy-events]')!
+    for (const e of d.events) {
+      const li = el('li'), a = el('a', 'fy-ev-t', e.title)
+      a.href = e.href
+      li.append(el('span', 'fy-ev-w small', `${e.when}${e.place ? ` · ${e.place}` : ''}`), a)
+      evBox.append(li)
+    }
+    box.querySelector<HTMLElement>('[data-fy-ev-wrap]')!.hidden = !d.events.length
     if (!d.news.length && !facts.length) return
     box.hidden = false
   }
@@ -96,5 +114,13 @@
   .fy-sec .fy-fact:hover, .fy-sec .fy-fact:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
   .fy-sec .fy-v { font-size: 1.6rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; color: var(--green, inherit); }
   .fy-sec .fy-l { color: var(--muted); line-height: 1.35; }
+  .fy-sec .fy-side { display: grid; gap: 1.25rem; align-content: start; }
+  .fy-sec .fy-ev { display: grid; gap: 0.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .fy-sec .fy-ev h3 { font-weight: 700; color: var(--green); margin: 0; }
+  .fy-sec .fy-ev ul { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+  .fy-sec .fy-ev li { display: grid; gap: 0.1rem; }
+  .fy-sec .fy-ev-w { color: var(--muted); }
+  .fy-sec .fy-ev-t { font-weight: 650; color: var(--ink); text-decoration: none; line-height: 1.35; }
+  .fy-sec .fy-ev-t:hover { text-decoration: underline; }
   @media (max-width: 52rem) { .fy-sec .fy { grid-template-columns: minmax(0, 1fr); } }
 </style>

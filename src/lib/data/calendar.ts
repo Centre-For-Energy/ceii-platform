@@ -20,7 +20,8 @@ const WEEKLY = [
   { dow: 4, hh: 10, mm: 30, tz: 'America/New_York', title: 'US Natural Gas Storage Report', who: 'US EIA', href: 'https://ir.eia.gov/ngs/ngs.html' },
   { dow: 5, hh: 13, mm: 0, tz: 'America/New_York', title: 'North America rig count', who: 'Baker Hughes', href: 'https://rigcount.bakerhughes.com/' },
   { dow: 1, hh: 17, mm: 0, tz: 'America/New_York', title: 'US retail gasoline and diesel prices', who: 'US EIA', href: 'https://www.eia.gov/petroleum/gasdiesel/' },
-  { dow: 1, hh: 7, mm: 0, tz: 'Africa/Lagos', title: 'CEII Weekly Energy Brief', who: 'CEII', href: '/newsletter' },
+  { dow: 3, hh: 7, mm: 0, tz: 'Africa/Lagos', title: 'The CEII Energy Brief', who: 'CEII', href: '/newsletter' },
+  { dow: 0, hh: 7, mm: 0, tz: 'Africa/Lagos', title: 'The CEII Energy Brief', who: 'CEII', href: '/newsletter' },
 ]
 
 export function upcomingReleases(days = 10, now = new Date()): Release[] {

@@ -1,0 +1,101 @@
+---
+/**
+ * Header for pages outside the main site's navigation: the finance site
+ * (fund.centreforenergy.org) and the translated pages (/fr, /de, /ar).
+ * Every link is absolute where it crosses hosts.
+ */
+import { ORG } from '@/lib/site'
+import { FUND, FUND_NAV, fundUrl, mainUrl } from '@/lib/fund'
+import { COPY, LANG_HOME, LANG_NAME, LANGS, type Lang } from '@/lib/i18n'
+interface Props { kind: 'fund' | 'locale'; lang: Lang; alternates?: Partial<Record<Lang, string>> }
+const { kind, lang, alternates } = Astro.props
+const c = lang === 'en' ? null : COPY[lang]
+const path = Astro.url.pathname.replace(/^\/finance/, '') || '/'
+const links = kind === 'fund'
+  ? FUND_NAV.map((n) => ({ href: fundUrl(n.href), label: n.label, current: n.href === '/' ? path === '/' : path.startsWith(n.href) }))
+  : c ? [
+    { href: '#about', label: c.nav.about, current: false }, { href: '#work', label: c.nav.work, current: false },
+    { href: '#initiatives', label: c.nav.initiatives, current: false }, { href: '#data', label: c.nav.data, current: false },
+    { href: '#finance', label: c.nav.finance, current: false },
+  ] : []
+const home = kind === 'fund' ? fundUrl('/') : LANG_HOME[lang]
+---
+<header class:list={['mh', kind]} data-header>
+  <div class="wrap mh-bar">
+    <a class="mh-brand" href={home} aria-label={kind === 'fund' ? `${FUND.name} — home` : `${ORG.name} — ${c?.descriptor ?? ''}`}>
+      <img src="/brand/ceii-seal-192.webp" alt="" width="40" height="40" />
+      <span class="mh-word">
+        {kind === 'fund'
+          ? <><b>CEII</b><span>Development Finance</span></>
+          : <><b>{ORG.name}</b><span>{c?.descriptor}</span></>}
+      </span>
+    </a>
+    <nav class="mh-nav" aria-label={kind === 'fund' ? 'Development Finance' : c?.nav.about}>
+      <ul role="list">{links.map((l) => <li><a href={l.href} aria-current={l.current ? 'page' : undefined}>{l.label}</a></li>)}</ul>
+    </nav>
+    <div class="mh-actions">
+      {kind === 'fund' ? (
+        <a class="mh-out" href={mainUrl('/')}>centreforenergy.org</a>
+      ) : (
+        <details class="mh-lang">
+          <summary aria-label={c?.footer.languages}><span aria-hidden="true">{lang.toUpperCase()}</span><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg></summary>
+          <ul role="list">
+            {LANGS.map((l) => <li><a href={alternates?.[l] ?? LANG_HOME[l]} hreflang={l} lang={l} aria-current={l === lang ? 'true' : undefined}>{LANG_NAME[l]}</a></li>)}
+          </ul>
+        </details>
+      )}
+      <a class="btn btn-orange mh-cta" href={kind === 'fund' ? `${fundUrl('/')}#work-with-us` : '#contact'}>{kind === 'fund' ? 'Work with us' : c?.nav.contact}</a>
+    </div>
+  </div>
+  {kind === 'fund' && (
+    <nav class="wrap mh-sub" aria-label="Development Finance sections">
+      <ul role="list">{links.map((l) => <li><a href={l.href} aria-current={l.current ? 'page' : undefined}>{l.label}</a></li>)}</ul>
+    </nav>
+  )}
+</header>
+
+<style>
+  .mh { position: sticky; top: 0; z-index: 40; background: rgb(255 255 255 / 0.94); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
+  .mh.fund { background: rgb(1 42 32 / 0.96); color: var(--on-field); border-bottom-color: var(--field-line); }
+  .mh-bar { display: flex; align-items: center; gap: 1.5rem; min-height: 4.25rem; }
+  .mh-brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; min-width: 0; }
+  .mh-brand img { width: 40px; height: 40px; flex: none; }
+  .mh-word { display: grid; line-height: 1.15; font-size: var(--t-sm); }
+  .mh-word b { font-weight: 750; }
+  .mh-word span { color: var(--muted); font-size: var(--t-xs); }
+  .fund .mh-word { font-size: var(--t-md); }
+  .fund .mh-word b { letter-spacing: 0.02em; }
+  .fund .mh-word span { color: var(--orange); font-size: var(--t-sm); font-weight: 650; }
+  .mh-nav { margin-inline-start: auto; }
+  .mh-nav ul { display: flex; gap: 0.25rem; margin: 0; }
+  .mh-nav a, .mh-sub a { display: block; padding: 0.5rem 0.8rem; border-radius: 999px; font-size: var(--t-sm); font-weight: 600; color: inherit; text-decoration: none; }
+  .mh-nav a:hover { background: var(--mist); }
+  .fund .mh-nav a:hover { background: var(--field-2); color: #fff; }
+  .mh-nav a[aria-current='page'] { color: var(--orange); }
+  .mh-actions { display: flex; align-items: center; gap: 0.75rem; }
+  .mh-out { font-size: var(--t-sm); color: var(--on-field-muted); text-decoration: none; }
+  .mh-out:hover { color: #fff; text-decoration: underline; }
+  .mh-cta { padding-block: 0.55rem; white-space: nowrap; }
+  .mh-lang { position: relative; }
+  .mh-lang summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.35rem; font-weight: 700; font-size: var(--t-sm); padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; }
+  .mh-lang summary::-webkit-details-marker { display: none; }
+  .mh-lang ul { position: absolute; inset-inline-end: 0; top: calc(100% + 0.4rem); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 0.35rem; margin: 0; min-width: 10rem; box-shadow: 0 12px 32px rgb(1 42 32 / 0.12); }
+  .mh-lang a { display: block; padding: 0.5rem 0.75rem; border-radius: 6px; text-decoration: none; color: var(--ink); }
+  .mh-lang a:hover { background: var(--mist); }
+  .mh-lang a[aria-current] { font-weight: 700; color: var(--green); }
+  .mh-sub { display: none; }
+  @media (max-width: 64rem) {
+    .mh-nav { display: none; }
+    .mh-actions { margin-inline-start: auto; }
+    .mh-sub { display: block; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--field-line); }
+    .mh-sub ul { display: flex; gap: 0.25rem; margin: 0; padding-block: 0.35rem; }
+    .mh-sub a { white-space: nowrap; color: var(--on-field); }
+    .mh-sub a[aria-current='page'] { color: var(--orange); }
+  }
+  @media (max-width: 40rem) {
+    .mh-word span, .mh-out { display: none; }
+    .locale .mh-word b { font-size: var(--t-xs); max-width: 14ch; }
+    .fund .mh-word span { display: block; }
+    .mh-cta { padding-inline: 0.85rem; font-size: var(--t-sm); }
+  }
+</style>

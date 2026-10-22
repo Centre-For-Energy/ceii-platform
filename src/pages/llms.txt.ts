@@ -36,6 +36,17 @@ export const GET: APIRoute = () => {
     l('Newsroom', '/news', 'CEII Desk reporting on energy, each article listing its sources'),
     l('Newsroom standards', '/news/standards', 'how CEII Desk articles are produced and corrected'),
     l('The Energy Brief', '/newsletter', 'the Centre’s newsletter, every Wednesday and Sunday'),
+    l('Energy events calendar', '/events', 'upcoming energy conferences, trainings and webinars worldwide (IEA, energypedia and the Centre), with an iCalendar feed'),
+    '',
+    '## Development finance (fund.centreforenergy.org)',
+    `- [CEII Development Finance](https://fund.${ORG.domain}/): the Centre’s fund-design practice and NETFUND; CEII is not a lender`,
+    `- [Energy finance tracker](https://fund.${ORG.domain}/projects): every active World Bank energy project, by country`,
+    `- [Who finances energy](https://fund.${ORG.domain}/lenders): development banks, climate funds and Nigerian institutions that finance energy`,
+    '',
+    '## Other languages',
+    l('Français', '/fr', 'the Centre in French'),
+    l('Deutsch', '/de', 'the Centre in German'),
+    l('العربية', '/ar', 'the Centre in Arabic'),
     '',
   ].join('\n')
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } })

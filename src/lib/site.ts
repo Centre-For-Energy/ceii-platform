@@ -11,6 +11,7 @@
  */
 import { INDICATORS, THEMES } from './data/indicators'
 import { PLANS } from './transition'
+import { env } from './env'
 
 export const ORG = {
   name: 'Centre for Energy Investment and Innovation',
@@ -41,6 +42,9 @@ export const ORG = {
   maps: 'https://www.google.com/maps?cid=15129410543444802702',
   geo: { lat: 9.080102, lng: 7.4988156 },
 }
+
+/** The finance site (fund.centreforenergy.org); in development, a path on the local server. */
+export const FUND_ORIGIN = env('FUND_ORIGIN') ?? `https://fund.${ORG.domain}`
 
 export const OVERVIEW =
   'Founded in 2022 and headquartered in Abuja, CEII is a global energy hub: a multi-disciplinary advisory and investment facilitation organisation for the exchange of knowledge, technological innovation and opportunity across the energy sector, with emphasis on energy security, energy transition and sustainable development worldwide.'
@@ -161,6 +165,16 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    id: 'finance', label: 'Finance', href: `${FUND_ORIGIN}/`, primary: true,
+    summary: 'CEII Development Finance: fund design, NETFUND and open tracking of energy finance.',
+    links: [
+      { href: `${FUND_ORIGIN}/`, label: 'CEII Development Finance' },
+      { href: `${FUND_ORIGIN}/projects`, label: 'Energy finance tracker' },
+      { href: `${FUND_ORIGIN}/lenders`, label: 'Who finances energy' },
+      { href: `${FUND_ORIGIN}/netfund`, label: 'NETFUND' },
+    ],
+  },
+  {
     id: 'transition', label: 'Transition', href: '/transition', primary: true,
     summary: 'Global and national transition frameworks, explained.',
     links: [
@@ -191,7 +205,7 @@ export const NAV: NavGroup[] = [
       { href: '/news/standards', label: 'Newsroom standards' },
       { href: '/about/media', label: 'CEII in the media' },
       { href: '/insights', label: 'CEII insights' },
-      { href: '/events', label: 'Events' },
+      { href: '/events', label: 'Energy events calendar' },
       { href: '/publications', label: 'Publications' },
       { href: '/research', label: 'Research agenda' },
       { href: '/newsletter', label: 'The Energy Brief newsletter' },
@@ -205,6 +219,7 @@ export const NAV: NavGroup[] = [
       ...Object.entries(THEMES).map(([id, t]) => ({ href: `/data#${id}`, label: t.title })),
       { href: '/data/api', label: 'Open data API' },
       { href: '/sources', label: 'Sources and methodology' },
+      { href: '/glossary', label: 'Energy glossary' },
     ],
   },
 ]

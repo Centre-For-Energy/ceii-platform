@@ -10,6 +10,8 @@ import { XMLParser } from 'fast-xml-parser'
 import { getJSON, getText, read, type SourceDefinition } from './engine'
 import { ember, equities, fred, rapidNews, retailFuel } from './extra'
 import { entsoe } from './entsoe'
+import { events } from './events'
+import { finance } from './finance'
 import { INDICATORS } from './indicators'
 import { archiveNews } from './newsroom'
 import { COUNTRIES, countriesIn } from '@/lib/countries'
@@ -698,7 +700,7 @@ export const eiaIntl: SourceDefinition<IntlSeries[]> = {
   },
 }
 
-export const ALL_SOURCES = [news, fx, fxHistory, solar, crude, eiaWeekly, eiaIntl, worldbank, ember, fred, equities, retailFuel, rapidNews, entsoe] as const
+export const ALL_SOURCES = [news, fx, fxHistory, solar, crude, eiaWeekly, eiaIntl, worldbank, ember, fred, equities, retailFuel, rapidNews, entsoe, events, finance] as const
 
 /* ── Per-country solar (on demand, cached per capital) ──────────────── */
 

@@ -1,6 +1,7 @@
 ---
 import { NAV, ORG } from '@/lib/site'
 import Arrow from './Arrow.astro'
+import { LANG_HOME, LANG_NAME } from '@/lib/i18n'
 
 const path = Astro.url.pathname
 const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'))
@@ -21,6 +22,9 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
         </div>
       </div>
     </details>
+    <ul class="langs" role="list" aria-label="This site in other languages">
+      {(['fr', 'de', 'ar'] as const).map((l) => <li><a href={LANG_HOME[l]} hreflang={l} lang={l}>{LANG_NAME[l]}</a></li>)}
+    </ul>
   </div>
 </aside>
 
@@ -96,7 +100,11 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
   .official { background: var(--field); color: var(--on-field-muted); font-size: var(--t-xs); }
   .official-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; min-height: 2rem; padding-block: 0.25rem; }
   .short { display: none; }
-  @media (max-width: 40rem) { .long { display: none; } .short { display: inline; } }
+  .langs { display: flex; gap: 0.9rem; margin: 0 0 0 auto; padding: 0; }
+  .langs a { color: var(--on-field); text-decoration: none; }
+  .langs a:hover { color: var(--orange); text-decoration: underline; }
+  .verify[open] ~ .langs { display: none; }
+  @media (max-width: 80rem) { .long { display: none; } .short { display: inline; } }
   .official p { color: var(--on-field); }
   .verify > summary { cursor: pointer; color: var(--on-field); text-decoration: underline; text-underline-offset: 0.2em; list-style: none; }
   .verify > summary::-webkit-details-marker { display: none; }
@@ -149,8 +157,13 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
   .burger i { height: 2px; background: currentColor; border-radius: 2px; }
   .burger i:nth-child(2) { width: 70%; }
 
-  @media (max-width: 76rem) {
-    .primary, .contact { display: none; }
+  /* Seven sections: drop the Contact button and tighten the links before the bar falls back to the menu alone. */
+  @media (max-width: 84rem) {
+    .contact { display: none; }
+    .primary a { padding-inline: 0.55rem; }
+  }
+  @media (max-width: 66rem) {
+    .primary { display: none; }
     .actions { margin-left: auto; }
   }
   @media (max-width: 30rem) {

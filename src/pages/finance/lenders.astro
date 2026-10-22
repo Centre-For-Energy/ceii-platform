@@ -1,0 +1,65 @@
+---
+import Base from '@/layouts/Base.astro'
+import { FUND, LENDERS, LENDER_KINDS, fundUrl } from '@/lib/fund'
+
+const groups = LENDER_KINDS.map((k) => ({ kind: k, list: LENDERS.filter((l) => l.kind === k) })).filter((g) => g.list.length)
+const plural: Record<string, string> = {
+  'Multilateral bank': 'Multilateral development banks', 'Development finance institution': 'Development finance institutions',
+  'Climate fund': 'Climate funds', 'African institution': 'African institutions', 'Nigerian institution': 'Nigerian institutions',
+}
+---
+<Base title="Who finances energy" description={`A guide to ${LENDERS.length} institutions that finance energy in Africa and emerging markets — multilateral banks, development finance institutions, climate funds and Nigerian agencies — with what each finances and a link to apply.`}
+  chrome="fund" origin={FUND.origin} canonicalPath="/lenders" maxAge={3600}
+  schema={[{ '@type': 'ItemList', name: 'Institutions that finance energy', itemListElement: LENDERS.map((l, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Organization', name: l.name, url: l.url, ...(l.founded ? { foundingDate: String(l.founded) } : {}) } })) }]}>
+  <section class="ph on-field">
+    <div class="wrap ph-in">
+      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={fundUrl('/')}>{FUND.short}</a></li><li><a href={fundUrl('/lenders')}>Who finances energy</a></li></ol></nav>
+      <h1 class="h-display">Who finances energy</h1>
+      <p class="lede">The institutions that lend to, invest in and guarantee energy projects in Africa and other emerging markets, what each one finances, and where to start with them. Each applies its own rules: apply to them directly.</p>
+    </div>
+  </section>
+  <section class="section-tight">
+    <div class="wrap">
+      <nav class="jump" aria-label="Types of institution"><ul role="list">{groups.map((g) => <li><a href={`#${g.kind.toLowerCase().replace(/\s+/g, '-')}`}>{plural[g.kind]} <span class="num">{g.list.length}</span></a></li>)}</ul></nav>
+      {groups.map((g) => (
+        <section class="grp" id={g.kind.toLowerCase().replace(/\s+/g, '-')} aria-labelledby={`h-${g.kind}`}>
+          <h2 id={`h-${g.kind}`} class="h-2">{plural[g.kind]}</h2>
+          <ul class="ls" role="list">
+            {g.list.map((l) => (
+              <li>
+                <h3 class="h-3">{l.name}{l.abbr && <span class="abbr"> ({l.abbr})</span>}</h3>
+                <p class="meta small">{l.base}{l.founded && `, founded ${l.founded}`}</p>
+                <p>{l.finances}</p>
+                <a class="sweep small" href={l.url} rel="noopener">Visit {l.abbr ?? l.name}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p class="note small">Descriptions summarise each institution’s published mandate; amounts, terms and eligibility change, so check with the institution. CEII is not affiliated with these institutions unless stated, and does not process applications for them.</p>
+    </div>
+  </section>
+</Base>
+<style>
+  .ph { padding-block: 3rem 3.5rem; background: radial-gradient(120% 140% at 90% 0%, #0b5c46 0%, var(--field) 60%); }
+  .ph-in { display: grid; gap: 1.25rem; }
+  .ph h1 { color: #fff; font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4.25rem); }
+  .ph .lede { color: var(--on-field); }
+  .crumbs { display: flex; gap: 0.5rem; margin: 0; padding: 0; font-size: var(--t-sm); }
+  .crumbs li + li::before { content: '/'; margin-inline-end: 0.5rem; color: var(--on-field-muted); }
+  .crumbs a { color: var(--on-field); }
+  .jump ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; }
+  .jump a { display: inline-flex; gap: 0.5rem; padding: 0.45rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; font-size: var(--t-sm); font-weight: 600; text-decoration: none; color: var(--ink); }
+  .jump a:hover { border-color: var(--green); }
+  .jump .num { color: var(--orange-ink); }
+  .grp { padding-block: 2.5rem; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 1.5rem 3rem; }
+  .grp h2 { position: sticky; top: 6rem; align-self: start; }
+  .ls { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 2.5rem; margin: 0; }
+  .ls li { display: grid; gap: 0.5rem; align-content: start; }
+  .abbr { color: var(--muted); font-weight: 600; }
+  .meta { color: var(--orange-ink); font-weight: 650; margin: 0; }
+  .ls p:not(.meta) { color: var(--muted); }
+  .note { color: var(--muted); max-width: 70ch; padding-top: 2rem; border-top: 1px solid var(--line); }
+  @media (max-width: 56rem) { .grp { grid-template-columns: minmax(0, 1fr); } .grp h2 { position: static; } }
+  @media (max-width: 40rem) { .ls { grid-template-columns: minmax(0, 1fr); } }
+</style>

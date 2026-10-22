@@ -1,8 +1,222 @@
 ---
-import ContentIndex from '@/components/ContentIndex.astro'
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import ContentCard from '@/components/ContentCard.astro'
+import SourceNote from '@/components/SourceNote.astro'
 import { listPublished, upcomingEvents } from '@/lib/cms/content'
-const upcoming = upcomingEvents(50)
-const ids = new Set(upcoming.map((e) => e.id))
-const past = listPublished('event').filter((e) => !ids.has(e.id))
+import { getEvents } from '@/lib/data'
+import { isUpcoming } from '@/lib/data/events'
+import { upcomingReleases } from '@/lib/data/calendar'
+import { dayNum, eventSchema, flagOf, fromCms, monShort, monthKey, monthLabel, when, zoneOf, type CalendarEvent } from '@/lib/events'
+import { WORLD_ZONES } from '@/lib/markets'
+import { SITE } from '@/lib/seo'
+
+const ceiiUpcoming = upcomingEvents(20)
+const ids = new Set(ceiiUpcoming.map((e) => e.id))
+const past = listPublished('event').filter((e) => !ids.has(e.id)).slice(0, 6)
+const snap = await getEvents()
+const today = new Date().toISOString().slice(0, 10)
+const listed: CalendarEvent[] = (snap.data?.events ?? []).filter((e) => isUpcoming(e, today)).map((e) => ({ ...e, ceii: false, summary: null }))
+const all = [...ceiiUpcoming.map(fromCms), ...listed].sort((a, b) => a.start.localeCompare(b.start) || Number(b.ceii) - Number(a.ceii))
+const months = [...new Set(all.map(monthKey))]
+const releases = upcomingReleases(14).filter((r) => r.kind === 'data')
+const inPerson = all.filter((e) => !e.online).length
+const countries = new Set(all.flatMap((e) => e.countries)).size
+const relDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Lagos' })
+const relTime = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Lagos' })
+const schema = all.map(eventSchema).filter(Boolean).slice(0, 40)
 ---
-<ContentIndex type="event" title="Events" lede="Conferences, roundtables, webinars and training from the Centre, in Abuja, Lagos and online." items={upcoming} past={past} empty="No upcoming events are scheduled right now." image="abuja-city" />
+<Base title="Energy events calendar" description={`Upcoming energy conferences, trainings, webinars and report launches worldwide — ${all.length} events in ${countries} countries and online, including the Centre’s own events, updated every six hours.`}
+  image="/og/research.jpg" crumbs={[{ name: 'Events', href: '/events' }]} maxAge={300}
+  schema={[{ '@type': 'CollectionPage', name: 'Energy events calendar', url: `${SITE}/events`, mainEntity: { '@type': 'ItemList', numberOfItems: schema.length, itemListElement: schema.map((s, n) => ({ '@type': 'ListItem', position: n + 1, item: s })) } }]}>
+  <PageHead title="Energy events" lede="Conferences, trainings, webinars and report launches across the energy world. The Centre’s own events come first, followed by the calendars published by the IEA and the energypedia community, read every six hours." crumbs={[{ href: '/events', label: 'Events' }]}>
+    <div class="ev-stats">
+      <p><b class="num">{all.length}</b> upcoming events</p>
+      <p><b class="num">{inPerson}</b> in person, in <b class="num">{countries}</b> countries</p>
+      <p><a class="sweep" href="/events/calendar.ics" data-webcal>Subscribe to the calendar</a></p>
+    </div>
+  </PageHead>
+
+  {ceiiUpcoming.length > 0 && (
+    <section class="section-tight ceii-ev" aria-labelledby="ceii-h">
+      <div class="wrap">
+        <h2 id="ceii-h" class="h-2">From the Centre</h2>
+        <div class="ceii-grid">{ceiiUpcoming.slice(0, 3).map((i) => <ContentCard item={i} />)}</div>
+      </div>
+    </section>
+  )}
+
+  <section class="section-tight" aria-labelledby="cal-h">
+    <div class="wrap cal">
+      <div class="cal-head">
+        <h2 id="cal-h" class="h-1">The calendar</h2>
+        <div class="filters" data-filters role="group" aria-label="Filter events">
+          <button type="button" class="chip" data-zone="" aria-pressed="true">Everywhere</button>
+          <button type="button" class="chip near" data-near hidden aria-pressed="false"></button>
+          {Object.entries(WORLD_ZONES).map(([id, label]) => <button type="button" class="chip" data-zone={id} aria-pressed="false">{label}</button>)}
+          <span class="sep" aria-hidden="true"></span>
+          <button type="button" class="chip" data-mode="person" aria-pressed="false">In person</button>
+          <button type="button" class="chip" data-mode="online" aria-pressed="false">Online</button>
+        </div>
+        <p class="count small" aria-live="polite" data-count></p>
+      </div>
+
+      {all.length === 0 ? (
+        <p class="empty h-3">The event listings could not be read just now. Try again shortly, or see the <a href="https://www.iea.org/events">IEA’s calendar</a>.</p>
+      ) : months.map((mk) => (
+        <section class="month" data-month aria-labelledby={`m-${mk}`}>
+          <h3 id={`m-${mk}`} class="month-h">{monthLabel(mk)}</h3>
+          <ol class="evs" role="list">
+            {all.filter((e) => monthKey(e) === mk).map((e) => (
+              <li class:list={['ev', { ceii: e.ceii }]} data-ev data-zone={zoneOf(e) ?? ''} data-c={e.countries.join(' ')} data-online={e.online ? '1' : '0'}>
+                <div class="ev-date" aria-hidden="true"><b class="num">{dayNum(e)}</b><span>{monShort(e)}</span></div>
+                <div class="ev-body">
+                  <a class="ev-title" href={e.url} {...(e.ceii ? {} : { rel: 'noopener', target: '_blank' })}>{e.title}{!e.ceii && <span class="sr-only"> (opens the organiser’s page)</span>}</a>
+                  <p class="ev-meta small">
+                    <span>{when(e)}{e.time && `, ${e.time}`}</span>
+                    {e.type && <span>{e.type}</span>}
+                    <span>{e.online ? 'Online' : <>{flagOf(e) && <span aria-hidden="true">{flagOf(e)} </span>}{e.place}</>}</span>
+                  </p>
+                  <p class="ev-org small">{e.ceii ? 'Organised by the Centre' : e.via === 'IEA' ? 'International Energy Agency' : e.organiser === 'Listed on energypedia' ? 'Listed on energypedia' : `${e.organiser}, via energypedia`}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+      <p class="none h-3" data-none hidden>No events match these filters. <button type="button" class="linkish" data-reset>Show every event</button></p>
+      <SourceNote snap={snap} showCaveat />
+    </div>
+  </section>
+
+  {releases.length > 0 && (
+    <section class="section-tight on-mist" aria-labelledby="rel-h">
+      <div class="wrap rel">
+        <div>
+          <h2 id="rel-h" class="h-2">Market data releases</h2>
+          <p class="small muted">The weekly reports that move oil and gas prices, on their published schedules (Abuja time). Public holidays can move a release by a day.</p>
+        </div>
+        <table class="rel-t">
+          <thead><tr><th scope="col">Day</th><th scope="col">Time</th><th scope="col">Release</th><th scope="col">Publisher</th></tr></thead>
+          <tbody>{releases.map((r) => <tr><td>{relDay(r.at)}</td><td class="num">{relTime(r.at)}</td><td><a href={r.href} rel="noopener">{r.title}</a></td><td>{r.who}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {past.length > 0 && (
+    <section class="section-tight" aria-labelledby="past-h">
+      <div class="wrap">
+        <h2 id="past-h" class="h-2">Past events from the Centre</h2>
+        <div class="ceii-grid">{past.map((i) => <ContentCard item={i} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-filters]')
+  if (root) {
+    const evs = [...document.querySelectorAll<HTMLElement>('[data-ev]')]
+    const months = [...document.querySelectorAll<HTMLElement>('[data-month]')]
+    const count = document.querySelector<HTMLElement>('[data-count]')!
+    const none = document.querySelector<HTMLElement>('[data-none]')!
+    const near = root.querySelector<HTMLButtonElement>('[data-near]')!
+    let zone = '', mode = '', country = ''
+    const apply = () => {
+      let n = 0
+      for (const e of evs) {
+        const ok = (!zone || e.dataset.zone === zone) && (!country || (e.dataset.c ?? '').split(' ').includes(country)) &&
+          (!mode || (mode === 'online') === (e.dataset.online === '1'))
+        e.hidden = !ok
+        if (ok) n++
+      }
+      for (const m of months) m.hidden = !m.querySelector('[data-ev]:not([hidden])')
+      count.textContent = `${n} event${n === 1 ? '' : 's'}`
+      none.hidden = n > 0
+      root.querySelectorAll<HTMLButtonElement>('[data-zone]').forEach((b) => b.setAttribute('aria-pressed', String(!country && b.dataset.zone === zone)))
+      near.setAttribute('aria-pressed', String(Boolean(country)))
+      root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
+    }
+    root.addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest('button')
+      if (!b) return
+      if (b.dataset.mode !== undefined) mode = mode === b.dataset.mode ? '' : b.dataset.mode
+      else if (b.hasAttribute('data-near')) { country = country ? '' : near.dataset.iso ?? ''; zone = '' }
+      else if (b.dataset.zone !== undefined) { zone = b.dataset.zone; country = '' }
+      apply()
+    })
+    document.querySelector('[data-reset]')?.addEventListener('click', () => { zone = ''; mode = ''; country = ''; apply() })
+    apply()
+
+    // Offer the visitor's own country when it has events (same page for everyone; the chip is added in the browser).
+    const w = window as unknown as { ceiiGeo?: Promise<{ iso3?: string | null; name?: string | null }> }
+    const forced = new URLSearchParams(location.search).get('geo')?.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3)
+    ;(forced ? Promise.resolve({ iso3: forced, name: null }) : (w.ceiiGeo ??= fetch('/api/geo').then((r) => r.json()).catch(() => ({ iso3: null }))))
+      .then((g) => {
+        if (!g.iso3) return
+        const mine = evs.filter((e) => (e.dataset.c ?? '').split(' ').includes(g.iso3!))
+        if (!mine.length) return
+        near.dataset.iso = g.iso3
+        const flag = mine[0]!.querySelector('.ev-meta span[aria-hidden]')?.textContent?.trim() ?? ''
+        near.textContent = `${flag} Near you (${mine.length})`
+        near.hidden = false
+      })
+  }
+  // Calendar apps subscribe with webcal://, which keeps the calendar updated.
+  document.querySelectorAll<HTMLAnchorElement>('[data-webcal]').forEach((a) => { a.href = `webcal://${location.host}${a.getAttribute('href')}` })
+</script>
+
+<style>
+  .ev-stats { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; color: var(--muted); font-size: var(--t-sm); }
+  .ev-stats b { color: var(--ink); font-size: var(--t-lg); }
+  .ceii-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin-top: 1.5rem; }
+  .cal { display: grid; gap: 1.5rem; }
+  .cal-head { display: grid; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .chip { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 0.4rem 0.9rem; font-size: var(--t-sm); font-weight: 600; transition: background var(--fast), border-color var(--fast), color var(--fast); }
+  .chip:hover { border-color: var(--green); }
+  .chip[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: #fff; }
+  .chip.near { border-color: var(--orange); }
+  .chip.near[aria-pressed='true'] { background: var(--orange); border-color: var(--orange); color: var(--field); }
+  .sep { width: 1px; height: 1.5rem; background: var(--line); margin-inline: 0.25rem; }
+  .count { color: var(--muted); margin: 0; }
+  .month { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 1rem 2rem; padding-block: 1.5rem; border-top: 1px solid var(--line-soft); }
+  .month:first-of-type { border-top: 0; }
+  .month-h { font-size: var(--t-lg); color: var(--green); position: sticky; top: 6.5rem; align-self: start; }
+  .evs { display: grid; gap: 0; margin: 0; }
+  .ev { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 1.25rem; padding: 1rem 0; border-top: 1px solid var(--line-soft); }
+  .ev:first-child { border-top: 0; padding-top: 0; }
+  .ev-date { display: grid; justify-items: center; align-content: start; line-height: 1; padding-top: 0.15rem; }
+  .ev-date b { font-size: 1.75rem; font-weight: 750; letter-spacing: -0.03em; color: var(--ink); }
+  .ev-date span { font-size: var(--t-xs); font-weight: 700; color: var(--muted); margin-top: 0.3rem; }
+  .ev-body { display: grid; gap: 0.3rem; }
+  .ev-title { font-weight: 700; font-size: var(--t-md); line-height: 1.35; color: var(--ink); text-decoration: none; }
+  .ev-title:hover { text-decoration: underline; color: var(--green); }
+  .ev-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; color: var(--ink); margin: 0; }
+  .ev-org { color: var(--muted); margin: 0; }
+  .ev.ceii .ev-date b { color: var(--orange-ink); }
+  .ev.ceii .ev-org { color: var(--orange-ink); font-weight: 650; }
+  .none, .empty { padding: 2rem 0; }
+  .linkish { background: none; border: 0; padding: 0; color: var(--green); text-decoration: underline; font: inherit; }
+  .rel { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem 4rem; align-items: start; }
+  .rel p { margin-top: 0.75rem; max-width: 40ch; }
+  .muted { color: var(--muted); }
+  .rel-t { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+  .rel-t th { text-align: left; font-weight: 650; color: var(--muted); padding: 0 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); }
+  .rel-t td { padding: 0.7rem 0.75rem 0.7rem 0; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  .rel-t td:first-child { white-space: nowrap; font-weight: 600; }
+  @media (max-width: 60rem) {
+    .ceii-grid { grid-template-columns: 1fr 1fr; }
+    .month { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+    .month-h { position: static; }
+    .rel { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 36rem) {
+    .ceii-grid { grid-template-columns: minmax(0, 1fr); }
+    .filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
+    .chip { flex: none; }
+    .sep { display: none; }
+    .rel-t th:nth-child(4), .rel-t td:nth-child(4) { display: none; }
+  }
+</style>
