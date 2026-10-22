@@ -1,34 +1,42 @@
 /**
- * CEII Development Finance — fund.centreforenergy.org.
+ * The Centre's two finance subdomains, served by this app (see middleware):
  *
- * The home of the Centre's fund-design practice (NETFUND, sovereign and
- * blended-finance vehicles) and of open tracking of development finance for
- * energy. It is not itself a fund: it does not lend, grant or take deposits,
- * and its pages must never suggest otherwise. Institutional statements come
- * from src/lib/site.ts; lender descriptions are factual summaries of each
- * institution's public mandate, with a link to its own site.
+ *  - fund.centreforenergy.org — CEII Fund Advisory: the Centre's fund-design
+ *    practice (NETFUND, sovereign and blended-finance vehicles, investment
+ *    frameworks). CEII designs funds for others; it does not lend, grant or
+ *    take deposits, and these pages must never suggest otherwise.
+ *  - finance.centreforenergy.org — CEII Energy Finance: open tracking of
+ *    development finance for energy, a directory of lenders and a guide.
+ *
+ * Institutional statements come from src/lib/site.ts; lender descriptions are
+ * factual summaries of each institution's public mandate, linked to its site.
  */
 import { env } from './env'
-import { FUND_ORIGIN, ORG } from './site'
+import { FINANCE_ORIGIN, FUND_ORIGIN, ORG, TERMINAL_ORIGIN } from './site'
 
-export const FUND = {
-  name: 'CEII Development Finance',
-  short: 'Development Finance',
-  host: `fund.${ORG.domain}`,
-  /** Public origin of the finance site; in development, a path on the local server. */
-  origin: FUND_ORIGIN,
+export type SubKey = 'fund' | 'finance'
+export interface SubSite { key: SubKey; name: string; lockup: string; host: string; origin: string; prefix: string; nav: { href: string; label: string }[]; cta: { href: string; label: string } }
+
+export const SUB: Record<SubKey, SubSite> = {
+  fund: {
+    key: 'fund', name: 'CEII Fund Advisory', lockup: 'Fund Advisory', host: `fund.${ORG.domain}`, origin: FUND_ORIGIN, prefix: '/fund',
+    nav: [{ href: '/', label: 'Overview' }, { href: '/netfund', label: 'NETFUND' }, { href: '/frameworks', label: 'Investment frameworks' }],
+    cta: { href: '/#work-with-us', label: 'Work with us' },
+  },
+  finance: {
+    key: 'finance', name: 'CEII Energy Finance', lockup: 'Energy Finance', host: `finance.${ORG.domain}`, origin: FINANCE_ORIGIN, prefix: '/finance',
+    nav: [{ href: '/', label: 'Overview' }, { href: '/projects', label: 'Project tracker' }, { href: '/countries', label: 'By country' }, { href: '/lenders', label: 'Who finances energy' }, { href: '/guide', label: 'How financing works' }],
+    cta: { href: '/lenders', label: 'Find a lender' },
+  },
 }
-/** Main-site origin for links out of the finance site (absolute: the two run on different hosts). */
-export const MAIN = env('MAIN_ORIGIN') ?? `https://${ORG.domain}`
-export const fundUrl = (path = '/') => `${FUND.origin.replace(/\/$/, '')}${path === '/' ? '/' : path}`
-export const mainUrl = (path = '/') => `${MAIN}${path}`
+export const TERMINAL = { host: `terminal.${ORG.domain}`, origin: TERMINAL_ORIGIN }
 
-export const FUND_NAV = [
-  { href: '/', label: 'Overview' },
-  { href: '/projects', label: 'Project tracker' },
-  { href: '/lenders', label: 'Who finances energy' },
-  { href: '/netfund', label: 'NETFUND' },
-]
+/** Main-site origin for links out of the subdomain sites (absolute: they run on other hosts). */
+export const MAIN = env('MAIN_ORIGIN') ?? `https://${ORG.domain}`
+export const subUrl = (k: SubKey, path = '/') => `${SUB[k].origin.replace(/\/$/, '')}${path}`
+export const fundUrl = (path = '/') => subUrl('fund', path)
+export const financeUrl = (path = '/') => subUrl('finance', path)
+export const mainUrl = (path = '/') => `${MAIN}${path}`
 
 export type LenderKind = 'Multilateral bank' | 'Development finance institution' | 'Climate fund' | 'African institution' | 'Nigerian institution'
 export interface Lender { id: string; name: string; abbr?: string; kind: LenderKind; base: string; founded?: number; url: string; finances: string }

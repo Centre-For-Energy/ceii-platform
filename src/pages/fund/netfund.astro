@@ -4,7 +4,7 @@ import SourceNote from '@/components/SourceNote.astro'
 import { getFinance, getIndicators } from '@/lib/data'
 import { financeFor, usd } from '@/lib/data/finance'
 import { latest } from '@/lib/data/series'
-import { FUND, fundUrl, mainUrl } from '@/lib/fund'
+import { SUB, financeUrl, fundUrl, mainUrl } from '@/lib/fund'
 import { INITIATIVES, LEADERSHIP, ORG } from '@/lib/site'
 import { fmtNumber } from '@/lib/format'
 
@@ -19,11 +19,11 @@ const pop = latest(wb.data?.['SP.POP.TOTL'], 'NGA')
 const without = access && pop ? pop.value * (1 - access.value / 100) : null
 ---
 <Base title={`${net.title} (${net.abbr})`} description={`${net.title} (${net.abbr}), proposed by CEII: a blended-finance blueprint to attract foreign direct investment into Nigeria’s energy sector, with domestic gas as a transition fuel and decentralised renewables at scale.`}
-  chrome="fund" origin={FUND.origin} canonicalPath="/netfund" maxAge={1800}
+  chrome="fund" origin={SUB.fund.origin} canonicalPath="/netfund" maxAge={1800}
   schema={[{ '@type': 'Project', name: net.title, alternateName: net.abbr, description: net.text, founder: { '@id': `https://${ORG.domain}/#organization` }, areaServed: { '@type': 'Country', name: 'Nigeria' } }]}>
   <section class="nh on-field">
     <div class="wrap nh-in">
-      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={fundUrl('/')}>{FUND.short}</a></li><li><a href={fundUrl('/netfund')}>NETFUND</a></li></ol></nav>
+      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={fundUrl('/')}>Fund Advisory</a></li><li><a href={fundUrl('/netfund')}>NETFUND</a></li></ol></nav>
       <p class="tag">Proposed fund · Nigeria</p>
       <h1 class="h-display">{net.title}</h1>
       <p class="lede">{net.text} Conceived by the Centre as a pioneer blueprint for blended finance in Nigeria’s energy transition.</p>

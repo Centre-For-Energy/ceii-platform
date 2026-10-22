@@ -2,12 +2,12 @@
 import Base from '@/layouts/Base.astro'
 import PageHead from '@/components/PageHead.astro'
 import { TERMS } from '@/lib/glossary'
-import { FUND_ORIGIN } from '@/lib/site'
+import { FINANCE_ORIGIN, FUND_ORIGIN } from '@/lib/site'
 import { SITE } from '@/lib/seo'
 
 const terms = [...TERMS].sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }))
 const letters = [...new Set(terms.map((t) => t.term[0]!.toUpperCase()))]
-const href = (h: string) => (h.startsWith('FUND/') ? `${FUND_ORIGIN}/${h.slice(5)}` : h)
+const href = (h: string) => (h.startsWith('FUND/') ? `${FUND_ORIGIN}/${h.slice(5)}` : h.startsWith('FINANCE/') ? `${FINANCE_ORIGIN}/${h.slice(8)}` : h)
 ---
 <Base title="Energy glossary" description={`Plain-English definitions of ${terms.length} energy terms — from barrels and Brent to blended finance, mini-grids and power purchase agreements — linked to live data.`}
   crumbs={[{ name: 'Glossary', href: '/glossary' }]} maxAge={86400}

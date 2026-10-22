@@ -1,6 +1,6 @@
 ---
 import Base from '@/layouts/Base.astro'
-import { FUND, LENDERS, LENDER_KINDS, fundUrl } from '@/lib/fund'
+import { LENDERS, LENDER_KINDS, SUB, financeUrl } from '@/lib/fund'
 
 const groups = LENDER_KINDS.map((k) => ({ kind: k, list: LENDERS.filter((l) => l.kind === k) })).filter((g) => g.list.length)
 const plural: Record<string, string> = {
@@ -9,11 +9,11 @@ const plural: Record<string, string> = {
 }
 ---
 <Base title="Who finances energy" description={`A guide to ${LENDERS.length} institutions that finance energy in Africa and emerging markets — multilateral banks, development finance institutions, climate funds and Nigerian agencies — with what each finances and a link to apply.`}
-  chrome="fund" origin={FUND.origin} canonicalPath="/lenders" maxAge={3600}
+  chrome="finance" origin={SUB.finance.origin} canonicalPath="/lenders" maxAge={3600}
   schema={[{ '@type': 'ItemList', name: 'Institutions that finance energy', itemListElement: LENDERS.map((l, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'Organization', name: l.name, url: l.url, ...(l.founded ? { foundingDate: String(l.founded) } : {}) } })) }]}>
   <section class="ph on-field">
     <div class="wrap ph-in">
-      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={fundUrl('/')}>{FUND.short}</a></li><li><a href={fundUrl('/lenders')}>Who finances energy</a></li></ol></nav>
+      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={financeUrl('/')}>Energy Finance</a></li><li><a href={financeUrl('/lenders')}>Who finances energy</a></li></ol></nav>
       <h1 class="h-display">Who finances energy</h1>
       <p class="lede">The institutions that lend to, invest in and guarantee energy projects in Africa and other emerging markets, what each one finances, and where to start with them. Each applies its own rules: apply to them directly.</p>
     </div>

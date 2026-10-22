@@ -20,12 +20,13 @@ const shade = (v: number) => {
 }
 const avg = (c: (typeof cities)[number]) => c.days.reduce((a, d) => a + d.kwhPerM2, 0) / (c.days.length || 1)
 const ranked = [...cities].sort((a, b) => avg(b) - avg(a))
+import { TERMINAL_URL } from '@/lib/site'
 ---
 <Base image="/og/intelligence.jpg" title="Solar resource" description="Seven-day forecast of daily solar irradiation for 18 cities across six continents, from Open-Meteo, in kilowatt-hours per square metre.">
   <PageHead
     title="Solar resource"
     lede="How much solar energy reaches the ground in 18 cities across the world this week, from Abuja to Houston. For any other country, open its profile for a forecast at the capital."
-    crumbs={[{ href: '/terminal', label: 'Terminal' }, { href: '/intelligence/solar', label: 'Solar resource' }]}
+    crumbs={[{ href: TERMINAL_URL, label: 'Terminal' }, { href: '/intelligence/solar', label: 'Solar resource' }]}
   />
 
   <section class="wrap sec">

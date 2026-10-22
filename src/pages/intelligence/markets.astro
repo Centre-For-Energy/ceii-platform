@@ -33,12 +33,13 @@ const crudeSeries: Series[] = (crude.data?.series ?? []).map((s) => ({
   points: s.points.slice(-260).map((p) => ({ x: Math.round(Date.parse(`${p.date}T00:00:00Z`) / 86_400_000), y: p.value })),
 }))
 const fuelExports = wb.data?.['TX.VAL.FUEL.ZS.UN']
+import { TERMINAL_URL } from '@/lib/site'
 ---
 <Base image="/og/intelligence.jpg" title="Markets and prices" description="Reference exchange rates for 166 currencies, crude oil benchmarks and fuel price sources, with provenance and freshness.">
   <PageHead
     title="Markets and prices"
     lede="The prices that move energy economics worldwide: currencies, crude benchmarks and pump prices. Each panel says plainly whether its feed is current, out of date or not yet connected."
-    crumbs={[{ href: '/terminal', label: 'Terminal' }, { href: '/intelligence/markets', label: 'Markets' }]}
+    crumbs={[{ href: TERMINAL_URL, label: 'Terminal' }, { href: '/intelligence/markets', label: 'Markets' }]}
   />
 
   <div class="wrap mk">

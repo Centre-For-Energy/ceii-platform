@@ -43,8 +43,11 @@ export const ORG = {
   geo: { lat: 9.080102, lng: 7.4988156 },
 }
 
-/** The finance site (fund.centreforenergy.org); in development, a path on the local server. */
+/** The subdomain sites (fund., finance., terminal.); in development, paths on the local server. */
 export const FUND_ORIGIN = env('FUND_ORIGIN') ?? `https://fund.${ORG.domain}`
+export const FINANCE_ORIGIN = env('FINANCE_ORIGIN') ?? `https://finance.${ORG.domain}`
+export const TERMINAL_ORIGIN = env('TERMINAL_ORIGIN') ?? `https://terminal.${ORG.domain}`
+export const TERMINAL_URL = `${TERMINAL_ORIGIN}/`
 
 export const OVERVIEW =
   'Founded in 2022 and headquartered in Abuja, CEII is a global energy hub: a multi-disciplinary advisory and investment facilitation organisation for the exchange of knowledge, technological innovation and opportunity across the energy sector, with emphasis on energy security, energy transition and sustainable development worldwide.'
@@ -165,12 +168,15 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    id: 'finance', label: 'Finance', href: `${FUND_ORIGIN}/`, primary: true,
-    summary: 'CEII Development Finance: fund design, NETFUND and open tracking of energy finance.',
+    id: 'finance', label: 'Finance', href: `${FINANCE_ORIGIN}/`, primary: true,
+    summary: 'Energy finance, tracked in the open, and the Centre’s fund-design practice.',
     links: [
-      { href: `${FUND_ORIGIN}/`, label: 'CEII Development Finance' },
-      { href: `${FUND_ORIGIN}/projects`, label: 'Energy finance tracker' },
-      { href: `${FUND_ORIGIN}/lenders`, label: 'Who finances energy' },
+      { href: `${FINANCE_ORIGIN}/`, label: 'CEII Energy Finance' },
+      { href: `${FINANCE_ORIGIN}/projects`, label: 'Energy finance tracker' },
+      { href: `${FINANCE_ORIGIN}/countries`, label: 'Energy finance by country' },
+      { href: `${FINANCE_ORIGIN}/lenders`, label: 'Who finances energy' },
+      { href: `${FINANCE_ORIGIN}/guide`, label: 'How energy projects are financed' },
+      { href: `${FUND_ORIGIN}/`, label: 'CEII Fund Advisory' },
       { href: `${FUND_ORIGIN}/netfund`, label: 'NETFUND' },
     ],
   },
@@ -183,10 +189,10 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    id: 'intelligence', label: 'Terminal', href: '/terminal', primary: true,
+    id: 'intelligence', label: 'Terminal', href: TERMINAL_URL, primary: true,
     summary: 'The CEII Energy Terminal and the market, power and solar intelligence behind it.',
     links: [
-      { href: '/terminal', label: 'CEII Energy Terminal' },
+      { href: TERMINAL_URL, label: 'CEII Energy Terminal' },
       { href: '/prices', label: 'Energy and commodity prices' },
       { href: '/exchange-rates', label: 'Exchange rates' },
       { href: '/electricity-prices', label: 'Electricity prices in Europe' },

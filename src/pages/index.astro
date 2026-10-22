@@ -26,7 +26,7 @@ import { isUpcoming } from '@/lib/data/events'
 import { summarise, usd } from '@/lib/data/finance'
 import { isAfrican } from '@/lib/markets'
 import { when as eventWhen, flagOf } from '@/lib/events'
-import { FUND_ORIGIN } from '@/lib/site'
+import { FINANCE_ORIGIN } from '@/lib/site'
 
 const [fx, crude, solar, wb, news] = await Promise.all([getFx(), getCrude(), getSolar(), getIndicators(), getNews()])
 const chair = LEADERSHIP[0]
@@ -82,6 +82,7 @@ const inside = [
 ].filter((x) => x.n > 0)
 // Cards shown side by side never repeat a photo.
 const storyImgs = distinctImages(stories)
+import { TERMINAL_URL } from '@/lib/site'
 ---
 <Base
   title={ORG.name}
@@ -92,7 +93,7 @@ const storyImgs = distinctImages(stories)
   alternates={{ en: '/', fr: '/fr', de: '/de', ar: '/ar' }}
 >
   <HeroSlider readings={readings} slides={[
-    { image: 'solar-karibib', eyebrow: 'The Centre', title: 'Energy investment and innovation, led from Nigeria.', text: 'CEII is a research-driven energy organisation in Abuja, working with governments, investors and industry for sustainable energy growth, responsible investment and secure supply. At CEII, we are focused on accelerating energy sustainability, innovation, and investment to champion global development.', cta: { href: '/about', label: 'About the Centre' }, alt: { href: '/programmes', label: 'Our programmes' } },
+    { image: 'solar-karibib', eyebrow: 'Centre for Energy (CEII)', title: 'Energy investment and innovation, led from Nigeria.', text: 'CEII is a research-driven energy organisation in Abuja, working with governments, investors and industry for sustainable energy growth, responsible investment and secure supply. At CEII, we are focused on accelerating energy sustainability, innovation, and investment to champion global development.', cta: { href: '/about', label: 'About the Centre' }, alt: { href: '/programmes', label: 'Our programmes' } },
     { image: 'offshore-wind', eyebrow: 'Energy transition', title: 'Capital for the transition.', text: 'From the Paris Agreement to national energy laws: the commitments that shape energy investment, and the frameworks the Centre develops to finance them.', cta: { href: '/transition', label: 'See the frameworks' }, alt: { href: '/programmes', label: 'Our programmes' } },
     { image: 'abuja-aso-rock', eyebrow: 'Headquartered in Abuja', title: 'From Africa, for the world.', text: 'A just energy transition framework for Africa, built through partnership and collaboration, and a hub that connects global capital with energy opportunity.', cta: { href: '/about', label: 'Our story' }, alt: { href: '/about#leadership', label: 'Leadership' } },
     { image: 'offshore-dusk', eyebrow: 'Energy intelligence', title: 'Know the market. Know the grid.', text: 'Prices, production, power systems and policy across 217 economies, from official, open and commercial sources, each cited to its publisher.', cta: { href: '/terminal', label: 'Open the terminal' }, alt: { href: '/news', label: 'Newsroom' }, position: '60% 50%' },
@@ -186,8 +187,8 @@ const storyImgs = distinctImages(stories)
         </ol>
       </div>
       {finSum.count > 0 && (
-        <a class="up-fin on-field" href={`${FUND_ORIGIN}/`} data-reveal>
-          <span class="eyebrow">CEII Development Finance</span>
+        <a class="up-fin on-field" href={`${FINANCE_ORIGIN}/`} data-reveal>
+          <span class="eyebrow">CEII Energy Finance</span>
           <span class="up-big num">{usd(finSum.total, true)}</span>
           <span>in active World Bank energy projects across {finSum.countries} countries, {Math.round(finSum.africaShare * 100)}% of it in Africa. Track every project, and see who finances energy.</span>
           <span class="up-go">Open the finance tracker <Arrow /></span>
@@ -207,7 +208,7 @@ const storyImgs = distinctImages(stories)
         <p class="lede" data-reveal>Benchmark prices, currencies, European power markets, production league tables and energy profiles for 217 economies, with the CEII Desk’s reporting alongside. Every figure is cited to its publisher.</p>
       </div>
       <figure class="term-shot" data-reveal="scale">
-        <a href="/terminal" aria-label="Open the CEII Energy Terminal">
+        <a href={TERMINAL_URL} aria-label="Open the CEII Energy Terminal">
           <picture>
             <source media="(max-width: 40rem)" type="image/avif" srcset={phoneShot('avif')} sizes="92vw" width={capture.phone?.width} height={capture.phone?.height} />
             <source media="(max-width: 40rem)" type="image/webp" srcset={phoneShot('webp')} sizes="92vw" width={capture.phone?.width} height={capture.phone?.height} />
@@ -225,7 +226,7 @@ const storyImgs = distinctImages(stories)
         </div>
         <div>
           <ul class="term-inside" role="list">{inside.map((x) => <li><b class="num">{x.n}</b> <span>{x.label}</span></li>)}</ul>
-          <a class="btn btn-orange" href="/terminal">Open the terminal <Arrow /></a>
+          <a class="btn btn-orange" href={TERMINAL_URL}>Open the terminal <Arrow /></a>
         </div>
       </div>
     </div>

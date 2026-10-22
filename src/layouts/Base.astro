@@ -36,8 +36,8 @@ interface Props {
   alternates?: Partial<Record<'en' | 'fr' | 'de' | 'ar', string>>
   /** Public origin when the page is served on another host (the finance site). */
   origin?: string
-  /** Header and footer: the main site's, the finance site's, or a translated page's. */
-  chrome?: 'site' | 'fund' | 'locale'
+  /** Header and footer: the main site's, a subdomain site's, a translated page's, or none (the terminal app). */
+  chrome?: 'site' | 'fund' | 'finance' | 'locale' | 'app'
 }
 const {
   title, description, image = '/og/home.jpg', imageAlt, preload, type = 'website', crumbs = [], schema = [],
@@ -51,7 +51,7 @@ const dir = lang === 'ar' ? 'rtl' : 'ltr'
 
 const isHome = Astro.url.pathname === '/' && chrome === 'site'
 // Plain titles, as the Centre asked: the page's own name, and the Centre's full name on the homepage. No suffixes.
-const fullTitle = isHome ? ORG.name : title
+const fullTitle = isHome ? `${ORG.name} (${ORG.short})` : title
 const canonical = new URL(canonicalPath ?? (Astro.url.pathname.replace(/\/$/, '') || '/'), origin).href
 const hreflang = alternates ? Object.entries(alternates).map(([l, p]) => ({ l, href: new URL(p!, origin).href })) : [{ l: lang, href: canonical }]
 const xDefault = alternates?.en ? new URL(alternates.en, origin).href : canonical
@@ -110,8 +110,10 @@ const ld = graph([
     {preload && <link rel="preload" as="image" type="image/webp" imagesrcset={preload.webp} imagesizes={preload.sizes} fetchpriority="high" />}
     <meta property="og:type" content={type === 'article' ? 'article' : type === 'profile' ? 'profile' : 'website'} />
     <meta property="og:locale" content={OG_LOCALE[lang]} />
-    <meta property="og:site_name" content={ORG.name} />
-    <meta property="og:title" content={isHome ? ORG.name : title} />
+    <meta property="og:site_name" content={`${ORG.short} | ${ORG.name}`} />
+    <meta name="application-name" content={ORG.short} />
+    <meta name="apple-mobile-web-app-title" content={ORG.short} />
+    <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
@@ -122,7 +124,7 @@ const ld = graph([
     {modified && <meta property="article:modified_time" content={modified} />}
     <meta name="twitter:card" content="summary_large_image" />
     {ORG.xActive && <meta name="twitter:site" content={`@${ORG.xHandle}`} />}
-    <meta name="twitter:title" content={isHome ? ORG.name : title} />
+    <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <script type="application/ld+json" set:html={ld} />
@@ -130,11 +132,11 @@ const ld = graph([
   </head>
   <body>
     <a class="skip" href="#main">{lang === 'fr' ? 'Aller au contenu' : lang === 'de' ? 'Zum Inhalt springen' : lang === 'ar' ? 'انتقل إلى المحتوى' : 'Skip to main content'}</a>
-    {chrome === 'site' ? <><Header /><Pulse /></> : <MiniHeader kind={chrome} lang={lang} alternates={alternates} />}
+    {chrome === 'site' ? <><Header /><Pulse /></> : chrome === 'app' ? null : <MiniHeader kind={chrome} lang={lang} alternates={alternates} />}
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    {chrome === 'site' ? <Footer /> : <MiniFooter kind={chrome} lang={lang} />}
+    {chrome === 'site' ? <Footer /> : chrome === 'app' ? null : <MiniFooter kind={chrome} lang={lang} />}
     <Consent lang={lang} />
     {chrome === 'site' && <GeoWelcome />}
     <script>

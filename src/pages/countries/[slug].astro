@@ -10,7 +10,7 @@ import { financeFor, usd } from '@/lib/data/finance'
 import { isUpcoming } from '@/lib/data/events'
 import { when as eventWhen, zoneOf } from '@/lib/events'
 import { WORLD_ZONES, worldZone } from '@/lib/markets'
-import { FUND_ORIGIN } from '@/lib/site'
+import { FINANCE_ORIGIN } from '@/lib/site'
 import { countryEnergy } from '@/lib/data/intl'
 import { FX_PAIRS, RANKINGS, fuelCountry, rankRows } from '@/lib/markets'
 import { ZONES } from '@/lib/data/entsoe'
@@ -274,10 +274,10 @@ const rankSlug: Record<string, string> = { oil: 'largest-oil-producers', oilcons
           <>
             <p class="lede"><b class="num">{usd(dev.total)}</b> committed to {dev.projects.length} active energy project{dev.projects.length === 1 ? '' : 's'}.</p>
             <ul class="dev" role="list">{devTop.map((p) => <li><a href={p.url} rel="noopener">{p.name}</a><span class="num">{usd(p.usd, true)}</span></li>)}</ul>
-            <a class="sweep small" href={`${FUND_ORIGIN}/projects?q=${encodeURIComponent(c.common)}`}>Every project in the finance tracker</a>
+            <a class="sweep small" href={`${FINANCE_ORIGIN}/countries/${c.slug}`}>Energy finance in {c.common}</a>
           </>
         ) : (
-          <p class="lede">No World Bank project with energy as its main sector is active in {c.common} right now. See <a href={`${FUND_ORIGIN}/lenders`}>who finances energy</a>.</p>
+          <p class="lede">No World Bank project with energy as its main sector is active in {c.common} right now. See <a href={`${FINANCE_ORIGIN}/lenders`}>who finances energy</a>.</p>
         )}
       </div>
       <div data-reveal>

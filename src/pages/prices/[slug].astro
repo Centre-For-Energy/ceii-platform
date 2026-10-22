@@ -46,6 +46,7 @@ const yearMove = st?.horizons.find((h) => h.label === '1 year') ?? null
 const desc = st
   ? `${def.title} today: ${def.unit.replace('US$', '$')} ${n(st.last.value)} on ${fmtShortDate(st.last.date)}${st.horizons.find((h) => h.label === '1 year') ? `, ${signed(st.horizons.find((h) => h.label === '1 year')!.pct, 1)}% over a year` : ''}. Live chart, history, 52-week range and what it means for Nigeria and Africa.`
   : `${def.title}: history, chart and background from the Centre for Energy Investment and Innovation.`
+import { TERMINAL_URL } from '@/lib/site'
 ---
 <Base
   image="/og/intelligence.jpg"
@@ -106,7 +107,7 @@ const desc = st
       <SourceNote snap={snap} showCaveat />
       <p class="dl">
         <a class="btn btn-ghost" href={`/prices/${def.slug}.csv`} download>Download CSV</a>
-        <a class="btn btn-ghost" href="/terminal">Open in the Energy Terminal <Arrow /></a>
+        <a class="btn btn-ghost" href={TERMINAL_URL}>Open in the Energy Terminal <Arrow /></a>
       </p>
     </section>
 

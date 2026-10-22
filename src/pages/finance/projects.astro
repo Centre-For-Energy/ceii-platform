@@ -6,7 +6,7 @@ import { newestApproval, summarise, usd } from '@/lib/data/finance'
 import { fmtDate } from '@/lib/format'
 import { isAfrican } from '@/lib/markets'
 import { countryByIso } from '@/lib/countries'
-import { FUND, fundUrl, mainUrl } from '@/lib/fund'
+import { SUB, financeUrl } from '@/lib/fund'
 import { ORG } from '@/lib/site'
 
 const snap = await getFinance()
@@ -16,11 +16,11 @@ const newest = newestApproval(snap.data)
 const yearOf = (d: string | null) => (d ? d.slice(0, 4) : '')
 ---
 <Base title="Energy development finance tracker" description={`Every active World Bank energy project: ${s.count} projects worth ${usd(s.total)} in ${s.countries} countries, with amounts, approval and closing dates, searchable by country and region.`}
-  chrome="fund" origin={FUND.origin} canonicalPath="/projects" maxAge={600} image="/og/data.jpg"
-  schema={[{ '@type': 'Dataset', name: 'Active World Bank energy projects', description: snap.meta.caveat, url: `${FUND.origin}/projects`, creator: { '@type': 'Organization', name: 'World Bank Group', url: 'https://www.worldbank.org' }, publisher: { '@id': `https://${ORG.domain}/#organization` }, license: 'https://creativecommons.org/licenses/by/4.0/', isAccessibleForFree: true, spatialCoverage: { '@type': 'Place', name: 'World' }, ...(snap.fetchedAt ? { dateModified: snap.fetchedAt } : {}) }]}>
+  chrome="finance" origin={SUB.finance.origin} canonicalPath="/projects" maxAge={600} image="/og/data.jpg"
+  schema={[{ '@type': 'Dataset', name: 'Active World Bank energy projects', description: snap.meta.caveat, url: `${SUB.finance.origin}/projects`, creator: { '@type': 'Organization', name: 'World Bank Group', url: 'https://www.worldbank.org' }, publisher: { '@id': `https://${ORG.domain}/#organization` }, license: 'https://creativecommons.org/licenses/by/4.0/', isAccessibleForFree: true, spatialCoverage: { '@type': 'Place', name: 'World' }, ...(snap.fetchedAt ? { dateModified: snap.fetchedAt } : {}) }]}>
   <section class="ph on-field">
     <div class="wrap ph-in">
-      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={fundUrl('/')}>{FUND.short}</a></li><li><a href={fundUrl('/projects')}>Project tracker</a></li></ol></nav>
+      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={financeUrl('/')}>Energy Finance</a></li><li><a href={financeUrl('/projects')}>Project tracker</a></li></ol></nav>
       <h1 class="h-display">Energy development finance tracker</h1>
       <p class="lede">Every active World Bank energy project, read from the Bank’s public projects database twice a day.</p>
       <dl class="ph-stats">
@@ -48,7 +48,7 @@ const yearOf = (d: string | null) => (d ? d.slice(0, 4) : '')
             {s.latest.map((p) => { const c = p.iso3 ? countryByIso(p.iso3) : null; return (
               <tr data-row data-text={`${p.name} ${p.where} ${p.objective ?? ''}`.toLowerCase()} data-region={p.region ?? ''} data-usd={p.usd} data-approved={p.approved ?? ''} data-closes={p.closes ?? '9999'}>
                 <td><a href={p.url} rel="noopener">{p.name}</a>{p.objective && <p class="obj">{p.objective}</p>}</td>
-                <td>{c ? <a href={mainUrl(`/countries/${c.slug}`)}><span aria-hidden="true">{c.flag}</span> {c.common}</a> : p.where}</td>
+                <td>{c ? <a href={financeUrl(`/countries/${c.slug}`)}><span aria-hidden="true">{c.flag}</span> {c.common}</a> : p.where}</td>
                 <td class="r num amt">{usd(p.usd, true)}</td>
                 <td class="num">{yearOf(p.approved)}</td>
                 <td class="num">{yearOf(p.closes)}</td>

@@ -4,7 +4,7 @@ import { financeFor } from '@/lib/data/finance'
 import { isUpcoming } from '@/lib/data/events'
 import { when } from '@/lib/events'
 import { worldZone } from '@/lib/markets'
-import { FUND_ORIGIN } from '@/lib/site'
+import { FINANCE_ORIGIN } from '@/lib/site'
 import { ZONES } from '@/lib/data/entsoe'
 import { newsSlug, readArchive } from '@/lib/data/newsroom'
 import { COUNTRIES, countriesIn, countryByIso, countryHref } from '@/lib/countries'
@@ -75,7 +75,7 @@ export const GET: APIRoute = async ({ params }) => {
     power: hours.length ? { eurPerMwh: hours.reduce((a, b) => a + b, 0) / hours.length, href: `/electricity-prices/${c.slug}` } : null,
     access: access ? { value: access.value, year: access.year } : null,
     renewables: renew ? { value: renew.value, year: renew.year } : null,
-    finance: dev.projects.length ? { usd: dev.total, projects: dev.projects.length, href: `${FUND_ORIGIN}/projects?q=${encodeURIComponent(c.common)}` } : null,
+    finance: dev.projects.length ? { usd: dev.total, projects: dev.projects.length, href: `${FINANCE_ORIGIN}/countries/${c.slug}` } : null,
     events: near.slice(0, 2).map((e) => ({ title: e.title, when: when(e), place: e.place, href: e.url, here: e.countries.includes(c.iso3) })),
   }
   return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } })

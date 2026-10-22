@@ -5,36 +5,37 @@
  * Every link is absolute where it crosses hosts.
  */
 import { ORG } from '@/lib/site'
-import { FUND, FUND_NAV, fundUrl, mainUrl } from '@/lib/fund'
+import { SUB, subUrl, mainUrl } from '@/lib/fund'
 import { COPY, LANG_HOME, LANG_NAME, LANGS, type Lang } from '@/lib/i18n'
-interface Props { kind: 'fund' | 'locale'; lang: Lang; alternates?: Partial<Record<Lang, string>> }
+interface Props { kind: 'fund' | 'finance' | 'locale'; lang: Lang; alternates?: Partial<Record<Lang, string>> }
 const { kind, lang, alternates } = Astro.props
 const c = lang === 'en' ? null : COPY[lang]
-const path = Astro.url.pathname.replace(/^\/finance/, '') || '/'
-const links = kind === 'fund'
-  ? FUND_NAV.map((n) => ({ href: fundUrl(n.href), label: n.label, current: n.href === '/' ? path === '/' : path.startsWith(n.href) }))
+const site = kind === 'locale' ? null : SUB[kind]
+const path = Astro.url.pathname.replace(/^\/(finance|fund)(?=\/|$)/, '') || '/'
+const links = site
+  ? site.nav.map((n) => ({ href: subUrl(site.key, n.href), label: n.label, current: n.href === '/' ? path === '/' : path.startsWith(n.href) }))
   : c ? [
     { href: '#about', label: c.nav.about, current: false }, { href: '#work', label: c.nav.work, current: false },
     { href: '#initiatives', label: c.nav.initiatives, current: false }, { href: '#data', label: c.nav.data, current: false },
     { href: '#finance', label: c.nav.finance, current: false },
   ] : []
-const home = kind === 'fund' ? fundUrl('/') : LANG_HOME[lang]
+const home = site ? subUrl(site.key, '/') : LANG_HOME[lang]
 ---
-<header class:list={['mh', kind]} data-header>
+<header class:list={['mh', kind, { sub: site }]} data-header>
   <div class="wrap mh-bar">
-    <a class="mh-brand" href={home} aria-label={kind === 'fund' ? `${FUND.name} — home` : `${ORG.name} — ${c?.descriptor ?? ''}`}>
+    <a class="mh-brand" href={home} aria-label={site ? `${site.name} — home` : `${ORG.name} — ${c?.descriptor ?? ''}`}>
       <img src="/brand/ceii-seal-192.webp" alt="" width="40" height="40" />
       <span class="mh-word">
-        {kind === 'fund'
-          ? <><b>CEII</b><span>Development Finance</span></>
+        {site
+          ? <><b>CEII</b><span>{site.lockup}</span></>
           : <><b>{ORG.name}</b><span>{c?.descriptor}</span></>}
       </span>
     </a>
-    <nav class="mh-nav" aria-label={kind === 'fund' ? 'Development Finance' : c?.nav.about}>
+    <nav class="mh-nav" aria-label={site ? site.name : c?.nav.about}>
       <ul role="list">{links.map((l) => <li><a href={l.href} aria-current={l.current ? 'page' : undefined}>{l.label}</a></li>)}</ul>
     </nav>
     <div class="mh-actions">
-      {kind === 'fund' ? (
+      {site ? (
         <a class="mh-out" href={mainUrl('/')}>centreforenergy.org</a>
       ) : (
         <details class="mh-lang">
@@ -44,11 +45,11 @@ const home = kind === 'fund' ? fundUrl('/') : LANG_HOME[lang]
           </ul>
         </details>
       )}
-      <a class="btn btn-orange mh-cta" href={kind === 'fund' ? `${fundUrl('/')}#work-with-us` : '#contact'}>{kind === 'fund' ? 'Work with us' : c?.nav.contact}</a>
+      <a class="btn btn-orange mh-cta" href={site ? subUrl(site.key, site.cta.href) : '#contact'}>{site ? site.cta.label : c?.nav.contact}</a>
     </div>
   </div>
-  {kind === 'fund' && (
-    <nav class="wrap mh-sub" aria-label="Development Finance sections">
+  {site && (
+    <nav class="wrap mh-sub" aria-label={`${site.name} sections`}>
       <ul role="list">{links.map((l) => <li><a href={l.href} aria-current={l.current ? 'page' : undefined}>{l.label}</a></li>)}</ul>
     </nav>
   )}
@@ -56,21 +57,21 @@ const home = kind === 'fund' ? fundUrl('/') : LANG_HOME[lang]
 
 <style>
   .mh { position: sticky; top: 0; z-index: 40; background: rgb(255 255 255 / 0.94); backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
-  .mh.fund { background: rgb(1 42 32 / 0.96); color: var(--on-field); border-bottom-color: var(--field-line); }
+  .mh.sub { background: rgb(1 42 32 / 0.96); color: var(--on-field); border-bottom-color: var(--field-line); }
   .mh-bar { display: flex; align-items: center; gap: 1.5rem; min-height: 4.25rem; }
   .mh-brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; min-width: 0; }
   .mh-brand img { width: 40px; height: 40px; flex: none; }
   .mh-word { display: grid; line-height: 1.15; font-size: var(--t-sm); }
   .mh-word b { font-weight: 750; }
   .mh-word span { color: var(--muted); font-size: var(--t-xs); }
-  .fund .mh-word { font-size: var(--t-md); }
-  .fund .mh-word b { letter-spacing: 0.02em; }
-  .fund .mh-word span { color: var(--orange); font-size: var(--t-sm); font-weight: 650; }
+  .sub .mh-word { font-size: var(--t-md); }
+  .sub .mh-word b { letter-spacing: 0.02em; }
+  .sub .mh-word span { color: var(--orange); font-size: var(--t-sm); font-weight: 650; }
   .mh-nav { margin-inline-start: auto; }
   .mh-nav ul { display: flex; gap: 0.25rem; margin: 0; }
   .mh-nav a, .mh-sub a { display: block; padding: 0.5rem 0.8rem; border-radius: 999px; font-size: var(--t-sm); font-weight: 600; color: inherit; text-decoration: none; }
   .mh-nav a:hover { background: var(--mist); }
-  .fund .mh-nav a:hover { background: var(--field-2); color: #fff; }
+  .sub .mh-nav a:hover { background: var(--field-2); color: #fff; }
   .mh-nav a[aria-current='page'] { color: var(--orange); }
   .mh-actions { display: flex; align-items: center; gap: 0.75rem; }
   .mh-out { font-size: var(--t-sm); color: var(--on-field-muted); text-decoration: none; }
@@ -95,7 +96,7 @@ const home = kind === 'fund' ? fundUrl('/') : LANG_HOME[lang]
   @media (max-width: 40rem) {
     .mh-word span, .mh-out { display: none; }
     .locale .mh-word b { font-size: var(--t-xs); max-width: 14ch; }
-    .fund .mh-word span { display: block; }
+    .sub .mh-word span { display: block; }
     .mh-cta { padding-inline: 0.85rem; font-size: var(--t-sm); }
   }
 </style>

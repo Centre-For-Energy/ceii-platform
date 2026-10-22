@@ -19,13 +19,14 @@ const mix = [
 ].filter(Boolean) as Series[]
 const totalMw = geo.plants.reduce((a, p) => a + (p.mw ?? 0), 0)
 const unreported = geo.plants.filter((p) => !p.mw).length
+import { TERMINAL_URL } from '@/lib/site'
 ---
 <Base image="/og/intelligence.jpg" title="Nigeria power infrastructure map" description="Headquarters spotlight: interactive map of Nigeria’s power plants and 330 kV and 132 kV transmission network from open records. For every other country, see its energy profile.">
   <PageHead
     dark
     title="Nigeria power infrastructure"
     lede="Headquarters spotlight: where Nigeria’s electricity is generated and how it moves. Filter by fuel, hover or tab through plants for details. Power plants for every other country are on its profile page."
-    crumbs={[{ href: '/terminal', label: 'Terminal' }, { href: '/intelligence/power', label: 'Power map' }]}
+    crumbs={[{ href: TERMINAL_URL, label: 'Terminal' }, { href: '/intelligence/power', label: 'Power map' }]}
   />
 
   <section class="on-field mapsec">

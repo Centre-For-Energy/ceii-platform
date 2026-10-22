@@ -4,6 +4,8 @@ import map from '@/data/world/map.json'
 import { terminalPro } from '@/lib/terminal-pro'
 import { SITE } from '@/lib/seo'
 import { PRICES } from '@/lib/markets'
+import { TERMINAL, mainUrl } from '@/lib/fund'
+import { ORG } from '@/lib/site'
 
 const data = await terminalPro()
 const json = JSON.stringify(data).replace(/</g, '\\u003c')
@@ -18,25 +20,44 @@ const head0 = b0 && l0 && q0 && f0 ? {
   up: l0.value >= q0.value,
   meta: `${b0.unit} · ${l0.date} · U.S. EIA`,
 } : null
+// Ticker tape: every benchmark and currency, last value and day change.
+const short = (n: string) => n.replace(/\s*\(.*\)$/, '').replace(/ crude oil$/i, '').replace(/^U\.?S\.? /, '').toUpperCase()
+const tape = [
+  ...data.benchmarks.map((b) => { const l = b.points.at(-1), q = b.points.at(-2); return l && q ? { k: short(b.name), v: `$${nf2(l.value, l.value < 10 ? 3 : 2)}`, c: ((l.value - q.value) / q.value) * 100 } : null }),
+  ...data.watch.map((w) => { const q = w.hist.at(-2); return w.now ? { k: `USD/${w.code}`, v: nf2(w.now, w.now >= 100 ? 2 : 4), c: q ? ((w.now - q) / q) * 100 : null } : null }),
+].filter((t): t is { k: string; v: string; c: number | null } => t !== null)
+/** Workspaces, Bloomberg-style: each shows a focused set of panes. ALL shows every pane. */
+const WS = [
+  { id: 'all', key: '1', label: 'ALL', title: 'Every pane' },
+  { id: 'mkt', key: '2', label: 'MKT', title: 'Markets: benchmarks, commodities, equities, signals' },
+  { id: 'fx', key: '3', label: 'FX', title: 'Currencies' },
+  { id: 'pwr', key: '4', label: 'PWR', title: 'European power and producers' },
+  { id: 'wld', key: '5', label: 'WLD', title: 'World map and country profiles' },
+  { id: 'news', key: '6', label: 'NEWS', title: 'Wire and release calendar' },
+  { id: 'info', key: '7', label: 'INFO', title: 'About the terminal' },
+]
 const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.slug])))
 ---
 <Base
   title="CEII Energy Terminal"
   description="The CEII Energy Terminal: crude, gas and refined-product prices, US weekly inventories, oil, gas, coal and power league tables for every country, 13 currencies, a clickable world map of 217 economies, a release calendar and the energy news wire."
   image="/og/terminal.jpg"
-  crumbs={[{ name: 'Terminal', href: '/terminal' }]}
+  chrome="app" origin={TERMINAL.origin} canonicalPath="/"
   maxAge={30}
-  schema={[{ '@type': 'WebApplication', name: 'CEII Energy Terminal', applicationCategory: 'BusinessApplication', operatingSystem: 'Any', url: `${SITE}/terminal`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@id': `${SITE}/#organization` } }]}
+  schema={[{ '@type': 'WebApplication', name: 'CEII Energy Terminal', applicationCategory: 'BusinessApplication', operatingSystem: 'Any', url: `${TERMINAL.origin}/`, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@id': `${SITE}/#organization` } }]}
 >
-  <section class="tp" data-tp aria-label="CEII Energy Terminal">
+  <section class="tp" data-tp data-ws="all" aria-label="CEII Energy Terminal">
     <header class="tp-top">
-      <h1 class="tp-brand"><img src="/brand/ceii-globe-240.webp" alt="" width="24" height="24" /><b>CEII</b><span>Energy Terminal</span></h1>
+      <a class="tp-brand" href={mainUrl('/')} title={`${ORG.name}`}><img src="/brand/ceii-globe-240.webp" alt="" width="26" height="26" /><span><b>CEII</b> <span>Energy Terminal</span></span></a>
+      <h1 class="sr-only">CEII Energy Terminal</h1>
       <form class="tp-cmd" data-cmd autocomplete="off" role="search">
         <label for="tp-cmd-in" class="sr-only">Command or country</label>
         <span class="prompt" aria-hidden="true">›</span>
-        <input id="tp-cmd-in" placeholder="Type a country, a currency (EUR), BRENT, DIESEL, OIL or HELP   ⌘K" data-short="Country, currency or BRENT" spellcheck="false" aria-autocomplete="list" aria-controls="tp-suggest" />
+        <input id="tp-cmd-in" placeholder="Type a country, a currency (EUR), BRENT, DIESEL, OIL or HELP" data-short="Country, currency or BRENT" spellcheck="false" aria-autocomplete="list" aria-controls="tp-suggest" />
+        <kbd class="cmd-k" aria-hidden="true">⌘K</kbd>
         <ul id="tp-suggest" class="suggest" role="listbox" hidden></ul>
       </form>
+      <p class="live" aria-live="off"><i aria-hidden="true"></i><span>LIVE</span></p>
       <div class="clocks" aria-label="World clocks">
         <span><i>LAGOS</i><time data-tz="Africa/Lagos"></time></span>
         <span><i>LONDON</i><time data-tz="Europe/London"></time></span>
@@ -48,11 +69,26 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
         <button type="button" data-fs aria-label="Full screen">⤢</button>
       </div>
     </header>
+    <nav class="fkeys" aria-label="Workspaces">
+      <ul role="list">
+        {WS.map((w) => <li><button type="button" data-ws-btn={w.id} aria-pressed={w.id === 'all' ? 'true' : 'false'} title={`${w.title} (Alt+${w.key})`}><kbd>F{w.key}</kbd>{w.label}</button></li>)}
+      </ul>
+      <a class="exit" href={mainUrl('/')}>centreforenergy.org</a>
+    </nav>
+    <div class="tape" aria-label="Prices and currencies, day change" role="marquee">
+      <div class="tape-run">
+        {[0, 1].map((copy) => (
+          <ul role="list" aria-hidden={copy ? 'true' : undefined}>
+            {tape.map((t) => <li><b>{t.k}</b><span class="num">{t.v}</span>{t.c != null && <span class:list={['num', t.c > 0 ? 'up' : t.c < 0 ? 'down' : 'dim']}>{t.c > 0 ? '▲' : t.c < 0 ? '▼' : '■'} {Math.abs(t.c).toFixed(2)}%</span>}</li>)}
+          </ul>
+        ))}
+      </div>
+    </div>
 
     <ul class="tp-brief" data-brief aria-label="The day in brief">{data.brief.map((b) => <li><a href={b.href}>{b.text}</a></li>)}</ul>
 
     <div class="tp-grid">
-      <section class="pane p-bench" aria-labelledby="pb-h">
+      <section class="pane p-bench" data-in="mkt" aria-labelledby="pb-h">
         <div class="ph"><h2 id="pb-h">Benchmarks</h2>
           <div class="tabs" role="tablist" data-bench-tabs></div>
           <div class="ranges" role="group" aria-label="Range">
@@ -63,12 +99,12 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
         <div class="chart" data-bench-chart></div>
       </section>
 
-      <section class="pane p-watch" aria-labelledby="pw-h">
+      <section class="pane p-watch" data-in="mkt fx" aria-labelledby="pw-h">
         <div class="ph"><h2 id="pw-h">FX watchlist</h2><span class="dim">per US$1 · 1Y</span></div>
         <table class="watch"><thead><tr><th scope="col">Pair</th><th scope="col" class="r">Last</th><th scope="col" class="r">1D</th><th scope="col" class="r">1M</th><th scope="col">12 months</th></tr></thead><tbody data-watch></tbody></table>
       </section>
 
-      <section class="pane p-map" aria-labelledby="pm-h">
+      <section class="pane p-map" data-in="wld" aria-labelledby="pm-h">
         <div class="ph"><h2 id="pm-h">World</h2><div class="tabs" role="tablist" data-metric-tabs></div></div>
         <div class="map-wrap">
           <svg viewBox={map.viewBox.join(' ')} class="wmap" role="img" aria-label="World map; select a country to open its profile in the country pane">
@@ -80,57 +116,57 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
         <div class="extremes" data-extremes></div>
       </section>
 
-      <section class="pane p-country" aria-labelledby="pc-h" aria-live="polite">
+      <section class="pane p-country" data-in="wld" aria-labelledby="pc-h" aria-live="polite">
         <div class="ph"><h2 id="pc-h">Country</h2><span class="dim" data-country-hint>Click the map or type a country</span></div>
         <div data-country class="country-body"><p class="dim">Loading…</p></div>
       </section>
 
-      <section class="pane p-sig" aria-labelledby="ps-h">
+      <section class="pane p-sig" data-in="mkt fx" aria-labelledby="ps-h">
         <div class="ph"><h2 id="ps-h">Signals</h2><span class="dim">Unusual moves, in standard deviations</span></div>
         <ol class="sig" data-sig></ol>
         <p class="dim fine">Each move is compared with that series’ own history of changes over the past year. Descriptive, not a forecast.</p>
       </section>
 
-      <section class="pane p-comm" aria-labelledby="pco-h">
+      <section class="pane p-comm" data-in="mkt" aria-labelledby="pco-h">
         <div class="ph"><h2 id="pco-h">Commodities</h2><span class="dim">Monthly · IMF via FRED</span></div>
         <table class="fund comm"><thead><tr><th scope="col">Benchmark</th><th scope="col" class="r">Latest</th><th scope="col" class="r">1M</th><th scope="col" class="r">1Y</th><th scope="col">3Y</th></tr></thead><tbody data-comm></tbody></table>
       </section>
 
-      <section class="pane p-eq" aria-labelledby="peq-h">
+      <section class="pane p-eq" data-in="mkt" aria-labelledby="peq-h">
         <div class="ph"><h2 id="peq-h">Energy equities</h2><span class="dim" data-eq-at></span></div>
         <table class="fund eq"><thead><tr><th scope="col">Company</th><th scope="col" class="r">Last</th><th scope="col" class="r">Day</th></tr></thead><tbody data-eq></tbody></table>
       </section>
 
-      <section class="pane p-power" aria-labelledby="ppw-h">
+      <section class="pane p-power" data-in="pwr" aria-labelledby="ppw-h">
         <div class="ph"><h2 id="ppw-h">European power, hour by hour</h2><span class="dim" data-power-meta></span></div>
         <div class="heat" data-heat aria-describedby="ppw-note"></div>
         <div class="heat-legend" data-heat-legend aria-hidden="true"></div>
         <p class="dim fine" id="ppw-note">Day-ahead auction prices in €/MWh, Central European Time, ENTSO-E. Each row is a country, cheapest first; each column an hour. Select a country for its full page.</p>
       </section>
 
-      <section class="pane p-prod" aria-labelledby="pp-h">
+      <section class="pane p-prod" data-in="pwr wld" aria-labelledby="pp-h">
         <div class="ph"><h2 id="pp-h">World producers</h2><div class="tabs" role="tablist" data-prod-tabs></div></div>
         <ol class="prod" data-prod></ol>
         <p class="dim fine" data-prod-note></p>
       </section>
 
-      <section class="pane p-fund" aria-labelledby="pf-h">
+      <section class="pane p-fund" data-in="mkt" aria-labelledby="pf-h">
         <div class="ph"><h2 id="pf-h">US fundamentals</h2><span class="dim">Weekly · US EIA</span></div>
         <table class="fund"><thead><tr><th scope="col">Series</th><th scope="col" class="r">Latest</th><th scope="col" class="r">Week</th><th scope="col">1Y</th></tr></thead><tbody data-fund></tbody></table>
       </section>
 
-      <section class="pane p-cal" aria-labelledby="pcal-h">
+      <section class="pane p-cal" data-in="mkt news" aria-labelledby="pcal-h">
         <div class="ph"><h2 id="pcal-h">Release calendar</h2><span class="dim">Lagos time</span></div>
         <ol class="cal" data-cal></ol>
         <p class="dim fine">Usual schedules; public holidays can move a release by a day.</p>
       </section>
 
-      <section class="pane p-wire" aria-labelledby="pwr-h">
+      <section class="pane p-wire" data-in="news" aria-labelledby="pwr-h">
         <div class="ph"><h2 id="pwr-h">Wire</h2><div class="tabs" role="tablist" data-wire-tabs></div></div>
         <ol class="wire" data-wire></ol>
       </section>
 
-      <section class="pane p-world" aria-labelledby="pwo-h">
+      <section class="pane p-world" data-in="pwr wld" aria-labelledby="pwo-h">
         <div class="ph"><h2 id="pwo-h">World energy</h2><span class="dim">World Bank</span></div>
         <ul class="world" data-world></ul>
         <div class="ph sub"><h2>Sun today</h2><span class="dim">kWh/m² · Open-Meteo</span></div>
@@ -138,12 +174,33 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
         <div class="ph sub"><h2>Pump prices</h2><span class="dim" data-pump-at></span></div>
         <div data-pump class="pump"></div>
       </section>
+      <section class="pane p-about" data-in="info" aria-labelledby="tg-h">
+        <div class="ph"><h2 id="tg-h">About the CEII Energy Terminal</h2><span class="dim">INFO</span></div>
+        <div class="about">
+      
+      <p>The CEII Energy Terminal is a free, single-screen view of the global energy market, built by the Centre for Energy Investment and Innovation in Abuja. It brings together oil, gas and refined-product prices, currencies, power prices and country energy data, and refreshes every minute while it is open.</p>
+      <h3>What it shows and where the figures come from</h3>
+      <ul>
+        <li><strong>Benchmarks:</strong> Brent and WTI crude, Henry Hub gas, gasoline, diesel, jet fuel, heating oil and propane, from the U.S. Energy Information Administration. Each has its own page with history under <a href={mainUrl('/prices')}>energy and commodity prices</a>.</li>
+        <li><strong>Commodities:</strong> monthly prices for European and Asian gas, coal, uranium and metals such as copper, aluminium and nickel, from the IMF via FRED.</li>
+        <li><strong>European power:</strong> hour-by-hour day-ahead prices across Europe, from ENTSO-E, with a page per country under <a href={mainUrl('/electricity-prices')}>electricity prices</a>.</li>
+        <li><strong>Currencies:</strong> a watchlist against the US dollar, including the naira. See <a href={mainUrl('/exchange-rates')}>exchange rates</a>.</li>
+        <li><strong>Countries:</strong> production, power mix, access and emissions for 217 economies, from the World Bank and other public sources. Every country has a <a href={mainUrl('/countries')}>full energy profile</a>, and the <a href={mainUrl('/rankings')}>rankings</a> compare them.</li>
+        <li><strong>US fundamentals:</strong> weekly crude and product inventories from the EIA, with the usual release calendar in Lagos time.</li>
+        <li><strong>News wire:</strong> the latest energy headlines from the <a href={mainUrl('/news')}>CEII Newsroom</a>.</li>
+      </ul>
+      <p>Every figure carries its source and date. The <a href={mainUrl('/sources')}>sources page</a> documents each feed and its licence, and the <a href={mainUrl('/data')}>data catalogue</a> lists the datasets behind the terminal. Retail pump prices by country are on <a href={mainUrl('/fuel-prices')}>fuel prices</a>.</p>
+      <h3>Using it</h3>
+      <p>Type a country name, a benchmark such as <code>BRENT</code>, or a command such as <code>POWER</code> into the command bar. Press <kbd>?</kbd> in the terminal for the full list.</p>
+        </div>
+      </section>
     </div>
 
     <footer class="tp-status">
       <span data-status></span>
       <span class="dim">Refresh in <b data-countdown>60</b>s</span>
-      <span class="dim keys"><kbd>⌘K</kbd> command · <kbd>1</kbd>–<kbd>8</kbd> benchmark · <kbd>M</kbd> map metric · <kbd>F</kbd> full screen · <kbd>?</kbd> help</span>
+      <span class="dim keys"><kbd>⌘K</kbd> command · <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>7</kbd> workspace · <kbd>1</kbd>–<kbd>8</kbd> benchmark · <kbd>M</kbd> map · <kbd>F</kbd> full screen · <kbd>?</kbd> help</span>
+      <span class="dim copy">© {new Date().getFullYear()} <a href={mainUrl('/')}>{ORG.name}</a> · <a href={mainUrl('/sources')}>Sources</a> · <a href={mainUrl('/legal/terms')}>Terms</a></span>
     </footer>
 
     <dialog class="tp-help" data-help-dlg aria-labelledby="th-h">
@@ -159,46 +216,44 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
         <div class="kb"><dt>⌘K or /</dt><dd>Focus the command bar</dd></div>
         <div class="kb"><dt>1 – 8</dt><dd>Brent, WTI, Henry Hub, gasoline, diesel, jet fuel, heating oil, propane</dd></div>
         <div class="kb"><dt>M</dt><dd>Cycle the map metric</dd></div>
+        <div class="kb"><dt>Alt + 1 – 7</dt><dd>Workspaces: all, markets, FX, power, world, news, info</dd></div>
         <div class="kb"><dt>F</dt><dd>Full screen</dd></div>
       </dl>
       <form method="dialog"><button class="btn btn-orange">Close</button></form>
     </dialog>
   </section>
 
-  <section class="section tp-guide" aria-labelledby="tg-h">
-    <div class="wrap prose">
-      <h2 id="tg-h">About the CEII Energy Terminal</h2>
-      <p>The CEII Energy Terminal is a free, single-screen view of the global energy market, built by the Centre for Energy Investment and Innovation in Abuja. It brings together oil, gas and refined-product prices, currencies, power prices and country energy data, and refreshes every minute while it is open.</p>
-      <h3>What it shows and where the figures come from</h3>
-      <ul>
-        <li><strong>Benchmarks:</strong> Brent and WTI crude, Henry Hub gas, gasoline, diesel, jet fuel, heating oil and propane, from the U.S. Energy Information Administration. Each has its own page with history under <a href="/prices">energy and commodity prices</a>.</li>
-        <li><strong>Commodities:</strong> monthly prices for European and Asian gas, coal, uranium and metals such as copper, aluminium and nickel, from the IMF via FRED.</li>
-        <li><strong>European power:</strong> hour-by-hour day-ahead prices across Europe, from ENTSO-E, with a page per country under <a href="/electricity-prices">electricity prices</a>.</li>
-        <li><strong>Currencies:</strong> a watchlist against the US dollar, including the naira. See <a href="/exchange-rates">exchange rates</a>.</li>
-        <li><strong>Countries:</strong> production, power mix, access and emissions for 217 economies, from the World Bank and other public sources. Every country has a <a href="/countries">full energy profile</a>, and the <a href="/rankings">rankings</a> compare them.</li>
-        <li><strong>US fundamentals:</strong> weekly crude and product inventories from the EIA, with the usual release calendar in Lagos time.</li>
-        <li><strong>News wire:</strong> the latest energy headlines from the <a href="/news">CEII Newsroom</a>.</li>
-      </ul>
-      <p>Every figure carries its source and date. The <a href="/sources">sources page</a> documents each feed and its licence, and the <a href="/data">data catalogue</a> lists the datasets behind the terminal. Retail pump prices by country are on <a href="/fuel-prices">fuel prices</a>.</p>
-      <h3>Using it</h3>
-      <p>Type a country name, a benchmark such as <code>BRENT</code>, or a command such as <code>POWER</code> into the command bar. Press <kbd>?</kbd> in the terminal for the full list.</p>
-    </div>
-  </section>
+
 
   <script type="application/json" id="tp-data" set:html={json} />
 </Base>
 
 <script>
   import '@/scripts/terminal-app'
+  // Workspaces: buttons, Alt+1–7 and the URL hash (#mkt) choose which panes show.
+  const tp = document.querySelector<HTMLElement>('[data-tp]')
+  const btns = [...document.querySelectorAll<HTMLButtonElement>('[data-ws-btn]')]
+  const set = (id: string, push = true) => {
+    if (!tp || !btns.some((b) => b.dataset.wsBtn === id)) return
+    tp.dataset.ws = id
+    btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wsBtn === id)))
+    tp.querySelector('.tp-grid')?.scrollTo({ top: 0 })
+    if (push) history.replaceState(null, '', id === 'all' ? location.pathname + location.search : `#${id}`)
+  }
+  btns.forEach((b) => b.addEventListener('click', () => set(b.dataset.wsBtn!)))
+  document.addEventListener('keydown', (e) => {
+    if (!e.altKey || e.metaKey || e.ctrlKey) return
+    const n = Number(e.code.replace('Digit', ''))
+    if (n >= 1 && n <= btns.length) { e.preventDefault(); set(btns[n - 1]!.dataset.wsBtn!) }
+  })
+  if (location.hash) set(location.hash.slice(1), false)
 </script>
 
 <style>
-  .tp-guide .prose { max-width: 46rem; }
-  .tp-guide h3 { margin-top: 1.75rem; }
   .tp {
     --bg: #010f0b; --pane: #021a13; --line: #0d3428; --txt: #d9e7e0; --dim: #7f9e93; --up: #3ecf8e; --down: #ff7a59;
     --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
-    background: var(--bg); color: var(--txt); font-size: 0.8125rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; min-height: calc(100svh - 7rem);
+    background: var(--bg); color: var(--txt); font-size: 0.8125rem; display: flex; flex-direction: column; min-height: 100dvh;
   }
   .tp:fullscreen { min-height: 100vh; }
   .tp :global(.dim) { color: var(--dim); }
@@ -207,13 +262,79 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
   .tp :global(.mono), .tp time, .tp table, .tp .big { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
   .tp-top { display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); background: #000a07; flex-wrap: wrap; }
-  .tp-brand { display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; font-weight: 600; font-size: inherit; line-height: inherit; letter-spacing: normal; margin: 0; }
-  .tp-brand b { color: var(--orange); }
+  .tp-brand { display: flex; align-items: center; gap: 0.55rem; white-space: nowrap; font-weight: 600; color: var(--txt); text-decoration: none; letter-spacing: 0.01em; }
+  .tp-brand img { border-radius: 50%; box-shadow: 0 0 0 1px var(--line), 0 0 18px rgb(242 133 47 / 0.25); }
+  .tp-brand b { color: var(--orange); font-weight: 800; letter-spacing: 0.08em; }
+  .tp-brand:hover span span { color: #fff; }
   .tp-cmd { position: relative; flex: 1 1 22rem; display: flex; align-items: center; gap: 0.5rem; background: var(--pane); border: 1px solid var(--line); border-radius: 6px; padding: 0 0.75rem; }
   .tp-cmd:focus-within { border-color: var(--orange); }
   .prompt { color: var(--orange); font-weight: 800; }
   .tp-cmd input { flex: 1; background: none; border: 0; color: #fff; font: inherit; font-family: var(--mono); padding: 0.55rem 0; outline: none; }
   .tp-cmd input::placeholder { color: #4d6b60; }
+  .cmd-k { font-size: 0.625rem; color: var(--dim); }
+  .tp-cmd:focus-within .cmd-k { visibility: hidden; }
+  @media (pointer: coarse) { .cmd-k { display: none; } }
+  .live { display: flex; align-items: center; gap: 0.4rem; font-family: var(--mono); font-size: 0.6875rem; font-weight: 700; color: var(--up); letter-spacing: 0.08em; margin: 0; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 0 rgb(62 207 142 / 0.6); animation: live 2s infinite; }
+  @keyframes live { 70% { box-shadow: 0 0 0 7px rgb(62 207 142 / 0); } 100% { box-shadow: 0 0 0 0 rgb(62 207 142 / 0); } }
+
+  /* Workspace keys (Bloomberg-style function keys). */
+  .fkeys { display: flex; align-items: center; gap: 1rem; padding: 0.35rem 1rem; background: #000805; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .fkeys ul { display: flex; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+  .fkeys button { display: inline-flex; align-items: center; gap: 0.45rem; background: transparent; border: 1px solid transparent; border-radius: 4px; color: var(--dim); font-family: var(--mono); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; padding: 0.3rem 0.6rem 0.3rem 0.3rem; white-space: nowrap; transition: color 120ms, background 120ms, border-color 120ms; }
+  .fkeys button kbd { border: 0; background: #0b2a20; color: var(--orange); border-radius: 3px; padding: 0.1rem 0.3rem; font-size: 0.5625rem; }
+  .fkeys button:hover { color: #fff; border-color: var(--line); }
+  .fkeys button[aria-pressed='true'] { background: var(--orange); color: var(--bg); }
+  .fkeys button[aria-pressed='true'] kbd { background: var(--bg); color: var(--orange); }
+  .exit { margin-left: auto; font-size: 0.6875rem; color: var(--dim); text-decoration: none; white-space: nowrap; }
+  .exit:hover { color: var(--orange); }
+
+  /* Ticker tape: every benchmark and currency, looping. */
+  .tape { overflow: hidden; border-bottom: 1px solid var(--line); background: #000d09; font-family: var(--mono); font-size: 0.75rem; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+  .tape-run { display: flex; width: max-content; animation: tape 90s linear infinite; }
+  .tape:hover .tape-run { animation-play-state: paused; }
+  .tape ul { display: flex; margin: 0; padding: 0; list-style: none; }
+  .tape li { display: flex; gap: 0.5rem; align-items: baseline; padding: 0.4rem 1.1rem; border-right: 1px solid var(--line); white-space: nowrap; }
+  .tape b { color: var(--dim); font-weight: 600; font-size: 0.6875rem; }
+  .tape li > span:first-of-type { color: #fff; }
+  @keyframes tape { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .tape-run { animation: none; } .tape { overflow-x: auto; } .live i { animation: none; } }
+
+  /* Workspaces: each shows its panes; ALL shows every pane. */
+  .tp[data-ws='mkt'] .pane:not([data-in~='mkt']), .tp[data-ws='fx'] .pane:not([data-in~='fx']), .tp[data-ws='pwr'] .pane:not([data-in~='pwr']),
+  .tp[data-ws='wld'] .pane:not([data-in~='wld']), .tp[data-ws='news'] .pane:not([data-in~='news']), .tp[data-ws='info'] .pane:not([data-in~='info']) { display: none; }
+  .tp:not([data-ws='all']) .tp-grid > .pane { animation: none; }
+  .tp[data-ws='fx'] .p-watch { grid-column: span 8; }
+  .tp[data-ws='fx'] :global(.watch .sp) { width: 16rem; }
+  .tp[data-ws='pwr'] .p-prod { grid-column: span 7; }
+  .tp[data-ws='pwr'] .p-world, .tp[data-ws='wld'] .p-world { grid-column: span 5; }
+  .tp[data-ws='wld'] .p-map { grid-column: span 8; }
+  .tp[data-ws='wld'] .p-country { grid-column: span 4; }
+  .tp[data-ws='wld'] .p-prod { grid-column: span 7; }
+  .tp[data-ws='news'] .p-wire { grid-column: span 8; }
+  .tp[data-ws='news'] .p-cal { grid-column: span 4; }
+  .tp[data-ws='news'] .wire { max-height: none; }
+  .tp[data-ws='mkt'] .p-fund { grid-column: span 6; }
+  .tp[data-ws='mkt'] .p-cal { grid-column: span 6; }
+
+  .p-about { grid-column: 1 / -1; }
+  .about { columns: 2 26rem; column-gap: 3rem; max-width: 82rem; line-height: 1.65; font-size: 0.8125rem; }
+  .about > * { break-inside: avoid; margin: 0 0 0.75rem; }
+  .tp :global(.about h3) { color: #fff; font-size: 0.8125rem; font-weight: 700; margin-top: 0.5rem; }
+  .tp :global(.about a) { color: var(--orange); }
+  .tp :global(.about ul) { padding-left: 1.1rem; }
+  .tp :global(.about li) { margin-bottom: 0.35rem; }
+  .tp :global(.about code) { font-family: var(--mono); color: #fff; }
+  .copy a { color: var(--dim); }
+  .copy a:hover { color: var(--orange); }
+
+  /* Desktop: a fixed app window; only the pane grid scrolls. */
+  @media (min-width: 64rem) {
+    :global(body:has(.tp)) { overflow: hidden; }
+    .tp { height: 100dvh; }
+    .tp-grid { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; align-content: start; }
+  }
+  :global(html:has(.tp)), :global(body:has(.tp)) { background: #010f0b; color-scheme: dark; }
   .suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; background: #021f17; border: 1px solid var(--line); border-radius: 6px; max-height: 18rem; overflow: auto; box-shadow: 0 20px 40px rgb(0 0 0 / 0.5); }
   .tp :global(.suggest li) { padding: 0.45rem 0.75rem; cursor: pointer; display: flex; gap: 0.5rem; }
   .tp :global(.suggest li[aria-selected='true']), .tp :global(.suggest li:hover) { background: var(--orange); color: var(--bg); }
@@ -226,7 +347,7 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
   .tp-actions button:hover { border-color: var(--orange); color: var(--orange); }
   @media (max-width: 70rem) { .clocks span:nth-child(n + 3) { display: none; } }
 
-  .tp-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(0, auto); gap: 1px; background: var(--line); }
+  .tp-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: max-content; grid-auto-flow: dense; gap: 1px; background: var(--line); }
   .pane { background: var(--pane); padding: 0.85rem 1rem; min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
   /* Boot sequence: panes light up in reading order (fade only under reduced motion). */
   .tp-grid > .pane { animation: pane-in 700ms var(--ease-out) both; animation-delay: calc(var(--n, 0) * 55ms + 80ms); }
@@ -247,7 +368,7 @@ const priceLinks = JSON.stringify(Object.fromEntries(PRICES.map((p) => [p.id, p.
   .p-cal { grid-column: span 3; }
   .p-wire { grid-column: span 8; }
   .p-world { grid-column: span 4; }
-  @media (max-width: 70rem) { .p-sig, .p-comm, .p-eq, .p-bench, .p-watch, .p-map, .p-country, .p-prod, .p-fund, .p-cal, .p-wire, .p-world { grid-column: 1 / -1; } }
+  @media (max-width: 70rem) { .tp .pane { grid-column: 1 / -1 !important; } .live { display: none; } }
 
   .tp-brief { display: flex; flex-wrap: wrap; gap: 0.35rem 1.5rem; padding: 0.55rem 1rem; border-bottom: 1px solid var(--line); background: #000d09; font-size: 0.75rem; margin: 0; list-style: none; }
   .tp-brief:empty { display: none; }

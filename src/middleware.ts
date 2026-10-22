@@ -8,7 +8,7 @@ import { clientIp, countryFor } from './lib/geoip'
 import { mayMeasure } from './lib/privacy'
 import { COUNTRIES } from './lib/countries'
 import { legacyRedirect } from './lib/legacy'
-import { FUND, fundUrl } from './lib/fund'
+import { SUB, TERMINAL, subUrl } from './lib/fund'
 import { ORG } from './lib/site'
 
 const ISO3 = new Map(COUNTRIES.map((c) => [c.iso2, c.iso3]))
@@ -95,15 +95,29 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const length = Number(request.headers.get('content-length') ?? 0)
     if (length > limit) return new Response('Request too large', { status: 413 })
   }
-  // fund.centreforenergy.org is the finance site: its pages live under /finance in this app.
-  // Assets, APIs and files are shared; on the main domain, /finance moves to the subdomain.
+  // Subdomain sites served by this app: fund. and finance. map to /fund/* and /finance/*; terminal. shows
+  // /terminal at its root. Assets, APIs and files are shared. On the main domain, those paths move to their subdomain.
   const host = (request.headers.get('host') ?? url.host).toLowerCase().replace(/:\d+$/, '')
-  const onFund = host === FUND.host
-  if (!onFund && host === ORG.domain && /^\/finance(\/|$)/.test(url.pathname)) {
-    return new Response(null, { status: 301, headers: { Location: fundUrl(url.pathname.replace(/^\/finance/, '') || '/'), 'Cache-Control': 'public, max-age=86400' } })
+  const sub = host === SUB.fund.host ? 'fund' : host === SUB.finance.host ? 'finance' : host === TERMINAL.host ? 'terminal' : null
+  const onFund = sub !== null
+  const moved = (to: string) => new Response(null, { status: 301, headers: { Location: to, 'Cache-Control': 'public, max-age=86400' } })
+  if (host === ORG.domain && (request.method === 'GET' || request.method === 'HEAD')) {
+    const m = /^\/(fund|finance)(\/.*)?$/.exec(url.pathname)
+    if (m) return moved(`${subUrl(m[1] as 'fund' | 'finance', m[2] && m[2] !== '/' ? m[2] : '/')}${url.search}`)
+    if (/^\/terminal\/?$/.test(url.pathname)) return moved(`${TERMINAL.origin}/${url.search}`)
   }
-  const route = onFund && !/^\/(api|_astro|_image)(\/|$)/.test(url.pathname) && !/\.[a-z0-9]{2,12}$/i.test(url.pathname)
-    ? `/finance${url.pathname === '/' ? '' : url.pathname.replace(/\/$/, '')}` : null
+  const shared = /^\/(api|_astro|_image)(\/|$)/.test(url.pathname) || /\.[a-z0-9]{2,12}$/i.test(url.pathname)
+  let route: string | null = null
+  if (sub === 'terminal' && !shared) {
+    // The terminal is one screen: every other path on its host belongs to the main site.
+    if (url.pathname !== '/') return moved(`https://${ORG.domain}${url.pathname}${url.search}`)
+    route = '/terminal'
+  } else if (sub === 'fund' && /^\/(projects|lenders|countries|guide)(\/|$)/.test(url.pathname)) {
+    // The finance pages lived on fund. for a day before finance. existed.
+    return moved(`${subUrl('finance', url.pathname)}${url.search}`)
+  } else if (sub && sub !== 'terminal' && !shared) {
+    route = `${SUB[sub].prefix}${url.pathname === '/' ? '' : url.pathname.replace(/\/$/, '')}`
+  }
   // Addresses from the previous website: send them permanently to their current page.
   if (!onFund && (request.method === 'GET' || request.method === 'HEAD')) {
     const to = legacyRedirect(url.pathname)
@@ -126,7 +140,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
   ctx.locals.user = null
   const cacheable = request.method === 'GET' && !url.search && !url.pathname.startsWith('/api/')
-  const key = onFund ? `fund:${url.pathname}` : url.pathname
+  const key = sub ? `${sub}:${url.pathname}` : url.pathname
 
   const isPage = request.method === 'GET' && !url.pathname.startsWith('/api/') && !/\.[a-z0-9]{2,5}$/i.test(url.pathname)
   if (cacheable) {
@@ -135,7 +149,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   const res = await (route ? next(route) : next())
-  // A main-site path typed on the finance host (fund…/about): send it to the main site.
+  // A main-site path typed on a subdomain (fund…/about): send it to the main site.
   if (route && res.status === 404) return new Response(null, { status: 301, headers: { Location: `https://${ORG.domain}${url.pathname}${url.search}`, 'Cache-Control': 'public, max-age=3600' } })
   const h = res.headers
   security(h, https)

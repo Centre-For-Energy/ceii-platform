@@ -5,8 +5,8 @@ import { getFinance } from '@/lib/data'
 import { newestApproval, summarise, usd } from '@/lib/data/finance'
 import { isAfrican } from '@/lib/markets'
 import { countryByIso } from '@/lib/countries'
-import { FUND, LENDERS, fundUrl, mainUrl } from '@/lib/fund'
-import { INITIATIVES, ORG, PRACTICE } from '@/lib/site'
+import { LENDERS, SUB, financeUrl, fundUrl } from '@/lib/fund'
+import { ORG } from '@/lib/site'
 import { fmtDate } from '@/lib/format'
 
 const snap = await getFinance()
@@ -15,23 +15,27 @@ const AFRICA = /^(Africa|Eastern and Southern Africa|Western and Central Africa)
 const maxRegion = s.regions[0]?.usd ?? 1
 const top = s.countries_.slice(0, 10)
 const latest = s.latest.slice(0, 6)
-const practice = PRACTICE.filter((p) => ['sovereign-funds', 'investment-advisory', 'transition-strategy'].includes(p.id))
-const netfund = INITIATIVES.find((i) => i.id === 'netfund')!
+const doors = [
+  { href: '/projects', h: 'Project tracker', t: `Every active World Bank energy project, ${s.count} in all, searchable by country and sorted by size or date.` },
+  { href: '/countries', h: 'Energy finance by country', t: `One page for each of the ${s.countries} countries with active projects: what is financed, how much, and the access gap it serves.` },
+  { href: '/lenders', h: 'Who finances energy', t: `${LENDERS.length} development banks, finance institutions, climate funds and Nigerian agencies, and what each one finances.` },
+  { href: '/guide', h: 'How energy projects are financed', t: 'Equity, debt, guarantees, power purchase agreements and blended finance, explained from first principles.' },
+]
 const newest = newestApproval(snap.data)
 const pct = (v: number) => `${Math.round(v * 100)}%`
 ---
-<Base title={FUND.name} description={`The Centre’s development finance practice: fund design, investment frameworks and NETFUND, with open tracking of ${usd(s.total)} in active World Bank energy finance across ${s.countries} countries.`}
-  chrome="fund" origin={FUND.origin} canonicalPath="/" maxAge={600} image="/og/home.jpg"
-  schema={[{ '@type': 'WebSite', '@id': `${FUND.origin}/#website`, name: FUND.name, url: `${FUND.origin}/`, publisher: { '@id': `https://${ORG.domain}/#organization` }, isPartOf: { '@id': `https://${ORG.domain}/#website` } }]}>
+<Base title={SUB.finance.name} description={`Where energy finance goes: ${usd(s.total)} in active World Bank energy projects across ${s.countries} countries, tracked live, with a directory of lenders and a guide to how energy projects are financed.`}
+  chrome="finance" origin={SUB.finance.origin} canonicalPath="/" maxAge={600} image="/og/home.jpg"
+  schema={[{ '@type': 'WebSite', '@id': `${SUB.finance.origin}/#website`, name: SUB.finance.name, url: `${SUB.finance.origin}/`, publisher: { '@id': `https://${ORG.domain}/#organization` }, isPartOf: { '@id': `https://${ORG.domain}/#website` } }]}>
   <section class="fh on-field">
     <div class="wrap fh-in">
       <div class="fh-copy">
-        <p class="eyebrow">{FUND.name}</p>
-        <h1 class="fh-h1">Capital for energy, where it is needed most.</h1>
-        <p class="lede">The Centre designs funds and investment frameworks that bring capital into energy in Nigeria and across Africa, and tracks in the open the development finance already at work.</p>
+        <p class="eyebrow">{SUB.finance.name}</p>
+        <h1 class="fh-h1">Follow the money that powers the world.</h1>
+        <p class="lede">The Centre tracks, in the open, the development finance at work in energy: who lends, to which countries, for what, and how much. Live from the World Bank, refreshed twice a day.</p>
         <div class="fh-ctas">
-          <a class="btn btn-orange" href={fundUrl('/projects')}>Explore the project tracker</a>
-          <a class="btn btn-ghost" href="#work-with-us">Work with us</a>
+          <a class="btn btn-orange" href={financeUrl('/projects')}>Explore the project tracker</a>
+          <a class="btn btn-ghost" href={financeUrl('/guide')}>How financing works</a>
         </div>
       </div>
       <figure class="fh-fig" aria-labelledby="fh-cap">
@@ -48,22 +52,11 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 
   <section class="section" aria-labelledby="do-h">
     <div class="wrap">
-      <div class="f-head"><h2 id="do-h" class="h-1">What the Centre does</h2>
-        <p class="lede">CEII is not a lender and does not make grants. It works with governments and investors on the structures that let finance flow: the fund, the framework and the strategy behind each deal.</p></div>
-      <ul class="f-do" role="list">
-        {practice.map((p) => <li><h3 class="h-3">{p.title}</h3><p>{p.text}</p></li>)}
+      <div class="f-head"><h2 id="do-h" class="h-1">Four ways in</h2>
+        <p class="lede">For governments preparing a project, developers looking for a lender, investors sizing a market and journalists following the money.</p></div>
+      <ul class="f-do f-doors" role="list">
+        {doors.map((d) => <li><a href={financeUrl(d.href)}><h3 class="h-3">{d.h}</h3><p>{d.t}</p><span class="go" aria-hidden="true">→</span></a></li>)}
       </ul>
-    </div>
-  </section>
-
-  <section class="section-tight f-net" aria-labelledby="net-h">
-    <div class="wrap f-net-in">
-      <div>
-        <p class="eyebrow">Proposed fund</p>
-        <h2 id="net-h" class="h-1">{netfund.title} ({netfund.abbr})</h2>
-        <p class="lede">{netfund.text} A blended-finance blueprint that positions domestic gas as a transition fuel while scaling up decentralised renewable networks.</p>
-      </div>
-      <a class="btn btn-orange" href={fundUrl('/netfund')}>About NETFUND</a>
     </div>
   </section>
 
@@ -89,7 +82,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
           <ol class="bars" role="list">
             {top.map((c) => { const k = countryByIso(c.iso3)!; return (
               <li class:list={{ af: isAfrican(c.iso3) }}>
-                <span class="bl"><span aria-hidden="true">{k.flag}</span> <a href={mainUrl(`/countries/${k.slug}`)}>{k.common}</a></span>
+                <span class="bl"><span aria-hidden="true">{k.flag}</span> <a href={financeUrl(`/countries/${k.slug}`)}>{k.common}</a></span>
                 <span class="bt"><span class="bf" style={`width:${((c.usd / top[0]!.usd) * 100).toFixed(1)}%`}></span></span>
                 <span class="bv num">{usd(c.usd, true)}</span>
               </li>
@@ -104,7 +97,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 
   <section class="section on-mist" aria-labelledby="new-h">
     <div class="wrap">
-      <div class="f-head row"><h2 id="new-h" class="h-1">Most recent approvals</h2><a class="sweep" href={fundUrl('/projects')}>All {s.count} projects</a></div>
+      <div class="f-head row"><h2 id="new-h" class="h-1">Most recent approvals</h2><a class="sweep" href={financeUrl('/projects')}>All {s.count} projects</a></div>
       <ul class="f-latest" role="list">
         {latest.map((p) => (
           <li>
@@ -120,7 +113,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 
   <section class="section" aria-labelledby="who-h">
     <div class="wrap">
-      <div class="f-head row"><h2 id="who-h" class="h-1">Who finances energy</h2><a class="sweep" href={fundUrl('/lenders')}>All {LENDERS.length} institutions</a></div>
+      <div class="f-head row"><h2 id="who-h" class="h-1">Who finances energy</h2><a class="sweep" href={financeUrl('/lenders')}>All {LENDERS.length} institutions</a></div>
       <ul class="f-lenders" role="list">
         {LENDERS.filter((l) => ['afdb', 'world-bank', 'opec-fund', 'afc', 'gcf', 'isdb'].includes(l.id)).map((l) => (
           <li><a href={l.url} rel="noopener"><b>{l.abbr ?? l.name}</b><span>{l.abbr ? l.name : l.base}</span></a></li>
@@ -129,12 +122,13 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
     </div>
   </section>
 
-  <section id="work-with-us" class="section on-field" aria-labelledby="wwu-h">
+  <section class="section on-field" aria-labelledby="wwu-h">
     <div class="wrap f-wwu">
       <div>
-        <h2 id="wwu-h" class="h-1">Work with us</h2>
-        <p class="lede">For governments designing a fund or an investment framework, investors looking at energy in Africa, and developers preparing a project for finance.</p>
-        <a class="btn btn-orange" href={`mailto:${ORG.email}?subject=${encodeURIComponent('Development finance enquiry')}`}>Email the Centre</a>
+        <p class="eyebrow">CEII Fund Advisory</p>
+        <h2 id="wwu-h" class="h-1">Designing a fund or an investment framework?</h2>
+        <p class="lede">The Centre designs sovereign and blended-finance vehicles, such as the proposed Nigeria Energy Transition Fund, and governance and investment frameworks for governments.</p>
+        <a class="btn btn-orange" href={fundUrl('/')}>Visit CEII Fund Advisory</a>
       </div>
       <aside class="f-warn" aria-labelledby="warn-h">
         <h3 id="warn-h">Beware of fraud</h3>
@@ -168,10 +162,13 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
   .f-head.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; max-width: none; }
   .f-do { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 2px solid var(--field); }
   .f-do li { padding: 1.5rem 1.5rem 0 0; display: grid; gap: 0.5rem; align-content: start; }
+  .f-doors { grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 0; gap: 1rem; }
+  .f-doors li { padding: 0; }
+  .f-doors a { display: grid; gap: 0.6rem; align-content: start; height: 100%; padding: 1.5rem; border: 1px solid var(--line); border-top: 3px solid var(--field); border-radius: 4px 4px 14px 14px; text-decoration: none; color: var(--ink); transition: border-color var(--fast), transform var(--fast) var(--ease-out); }
+  .f-doors a:hover { border-top-color: var(--orange); transform: translateY(-2px); }
+  .f-doors p { color: var(--muted); }
+  .f-doors .go { color: var(--orange-ink); font-weight: 700; margin-top: auto; }
   .f-do p { color: var(--muted); }
-  .f-net { background: var(--mist); border-block: 1px solid var(--line); }
-  .f-net-in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem 3rem; }
-  .f-net-in > div { display: grid; gap: 0.75rem; max-width: 56rem; }
   .f-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
   .f-charts figure { margin: 0; display: grid; gap: 1.25rem; align-content: start; }
   .bars { display: grid; gap: 0.6rem; margin: 0; }
@@ -204,10 +201,10 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
   .f-warn b { color: #fff; }
   @media (max-width: 60rem) {
     .fh-in, .f-charts, .f-wwu { grid-template-columns: minmax(0, 1fr); }
-    .f-do, .f-latest, .f-lenders { grid-template-columns: 1fr 1fr; }
+    .f-do, .f-latest, .f-lenders, .f-doors { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 40rem) {
-    .f-do, .f-latest, .f-lenders { grid-template-columns: minmax(0, 1fr); }
+    .f-do, .f-latest, .f-lenders, .f-doors { grid-template-columns: minmax(0, 1fr); }
     .bars li { grid-template-columns: minmax(0, 8rem) minmax(0, 1fr) 3.75rem; }
   }
 </style>

@@ -12,7 +12,7 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-700.css'
 import { getCrude, getFx } from '@/lib/data'
 import { COPY, INTL_LOCALE, LANG_HOME, type Tongue } from '@/lib/i18n'
 import { INITIATIVES, LEADERSHIP, ORG, PRACTICE } from '@/lib/site'
-import { fundUrl } from '@/lib/fund'
+import { financeUrl } from '@/lib/fund'
 import { SITE } from '@/lib/seo'
 import { COUNTRIES } from '@/lib/countries'
 interface Props { lang: Tongue }
@@ -25,6 +25,7 @@ const df = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[lang], { day: 'n
 const chair = LEADERSHIP[0]
 const arrow = lang === 'ar' ? '←' : '→'
 const alternates = { en: '/', fr: LANG_HOME.fr, de: LANG_HOME.de, ar: LANG_HOME.ar }
+import { TERMINAL_URL } from '@/lib/site'
 ---
 <Base title={t.title} description={t.description} lang={lang} chrome="locale" alternates={alternates} image="/og/home.jpg" maxAge={300}
   schema={[{ '@type': 'AboutPage', '@id': `${SITE}${LANG_HOME[lang]}#about`, inLanguage: lang, name: t.about.h, about: { '@id': `${SITE}/#organization` }, description: t.description }]}>
@@ -35,7 +36,7 @@ const alternates = { en: '/', fr: LANG_HOME.fr, de: LANG_HOME.de, ar: LANG_HOME.
       <h1 class="lh-h1">{t.hero.h1}</h1>
       <p class="lede">{t.hero.lede}</p>
       <div class="lh-ctas">
-        <a class="btn btn-orange" href="/terminal" hreflang="en">{t.hero.ctaData} <span aria-hidden="true">{arrow}</span></a>
+        <a class="btn btn-orange" href={TERMINAL_URL} hreflang="en">{t.hero.ctaData} <span aria-hidden="true">{arrow}</span></a>
         <a class="btn btn-ghost" href="#contact">{t.hero.ctaContact}</a>
       </div>
     </div>
@@ -97,7 +98,7 @@ const alternates = { en: '/', fr: LANG_HOME.fr, de: LANG_HOME.de, ar: LANG_HOME.
     <div class="wrap lh-2">
       <div><h2 class="h-1">{t.data.h}</h2><p class="lede">{t.data.body}</p><p class="lh-note">{t.data.note}</p></div>
       <ul class="lh-links" role="list">
-        {[['/terminal', t.data.terminal], ['/countries', t.data.countries], ['/data/api', t.data.api], ['/news', t.data.news]].map(([href, label]) => (
+        {[[TERMINAL_URL, t.data.terminal], ['/countries', t.data.countries], ['/data/api', t.data.api], ['/news', t.data.news]].map(([href, label]) => (
           <li><a href={href} hreflang="en"><span>{label}</span><span aria-hidden="true">{arrow}</span></a></li>
         ))}
       </ul>
@@ -107,7 +108,7 @@ const alternates = { en: '/', fr: LANG_HOME.fr, de: LANG_HOME.de, ar: LANG_HOME.
   <section id="finance" class="section-tight lh-fin">
     <div class="wrap lh-fin-in">
       <div><h2 class="h-2">{t.finance.h}</h2><p>{t.finance.body}</p></div>
-      <a class="btn btn-orange" href={fundUrl('/')} hreflang="en">{t.finance.cta} <span aria-hidden="true">{arrow}</span></a>
+      <a class="btn btn-orange" href={financeUrl('/')} hreflang="en">{t.finance.cta} <span aria-hidden="true">{arrow}</span></a>
     </div>
   </section>
 

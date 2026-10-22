@@ -4,8 +4,8 @@
  * behind each page, never "today" by default: search engines ignore sitemaps
  * whose dates are always new.
  */
-import { NAV, FOOTER_EXTRA, FUND_ORIGIN } from './site'
-import { FUND_NAV } from './fund'
+import { NAV, FOOTER_EXTRA } from './site'
+import { SUB, TERMINAL, subUrl } from './fund'
 import { getEvents, getFinance } from './data'
 import { INDICATORS } from './data/indicators'
 import { PLANS } from './transition'
@@ -22,20 +22,20 @@ export const SECTIONS = ['pages', 'countries', 'markets', 'data', 'news', 'finan
 export type Section = (typeof SECTIONS)[number]
 
 const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : undefined)
-const REDIRECTED = new Set(['/about/team', '/intelligence'])
+const REDIRECTED = new Set(['/about/team', '/intelligence', '/terminal'])
+const SUB_ORIGINS = [SUB.fund.origin, SUB.finance.origin, TERMINAL.origin].map((o) => `${o.replace(/\/$/, '')}/`)
 
 export async function sitemapSection(name: Section): Promise<Entry[]> {
   const out = new Map<string, Entry>()
   const add = (path: string, lastmod?: string, images?: string[]) => {
     const clean = path.split('#')[0]!.split('?')[0]!
-    // The finance site lives on its own subdomain (same Search Console domain property): its URLs are absolute.
-    if (!(clean.startsWith('/') || clean.startsWith(`${FUND_ORIGIN}/`)) || clean.endsWith('.xml') || REDIRECTED.has(clean) || out.has(clean)) return
+    // Subdomain sites (same Search Console domain property) are listed with absolute URLs.
+    if (!(clean.startsWith('/') || SUB_ORIGINS.some((o) => clean.startsWith(o))) || clean.endsWith('.xml') || REDIRECTED.has(clean) || out.has(clean)) return
     out.set(clean, { path: clean, lastmod, images })
   }
   if (name === 'pages') {
     const crude = await getCrude()
     add('/', day(crude.fetchedAt))
-    add('/terminal', day(crude.fetchedAt))
     add('/news')
     for (const g of NAV) for (const l of [g, ...g.links]) if (l.href.startsWith('/')) add(l.href)
     for (const l of FOOTER_EXTRA.help) add(l.href)
@@ -49,8 +49,14 @@ export async function sitemapSection(name: Section): Promise<Entry[]> {
     add('/events', day(ev.fetchedAt))
   }
   if (name === 'finance') {
-    const fin = await getFinance()
-    for (const n of FUND_NAV) add(`${FUND_ORIGIN}${n.href}`, n.href === '/projects' || n.href === '/' ? day(fin.fetchedAt) : undefined)
+    // finance., fund. and terminal. subdomains.
+    const [fin, crude] = await Promise.all([getFinance(), getCrude()])
+    const live = day(fin.fetchedAt)
+    add(`${TERMINAL.origin}/`, day(crude.fetchedAt))
+    for (const n of SUB.finance.nav) add(subUrl('finance', n.href), ['/', '/projects', '/countries'].includes(n.href) ? live : undefined)
+    const slugs = new Set((fin.data?.projects ?? []).map((p) => p.iso3).filter(Boolean))
+    for (const c of COUNTRIES) if (slugs.has(c.iso3)) add(subUrl('finance', `/countries/${c.slug}`), live)
+    for (const n of SUB.fund.nav) add(subUrl('fund', n.href))
   }
   if (name === 'countries') {
     const [wb, intl, ember] = await Promise.all([getIndicators(), getIntl(), getEmber()])

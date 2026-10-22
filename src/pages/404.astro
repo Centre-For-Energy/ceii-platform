@@ -2,6 +2,7 @@
 import Base from '@/layouts/Base.astro'
 import Arrow from '@/components/Arrow.astro'
 Astro.response.status = 404
+import { TERMINAL_URL } from '@/lib/site'
 ---
 <Base title="Page not found" description="The page you were looking for could not be found.">
   <section class="section">
@@ -11,7 +12,7 @@ Astro.response.status = 404
       <p class="lede">The address may be mistyped, or the page may have moved. These are the most useful places to continue.</p>
       <ul role="list">
         <li><a class="btn" href="/">Home <Arrow /></a></li>
-        <li><a class="btn btn-ghost" href="/terminal">Energy Terminal</a></li>
+        <li><a class="btn btn-ghost" href={TERMINAL_URL}>Energy Terminal</a></li>
         <li><a class="btn btn-ghost" href="/data">Data catalogue</a></li>
         <li><a class="btn btn-ghost" href="/site-map">Site map</a></li>
       </ul>

@@ -1,11 +1,13 @@
 ---
 /** Footer for the finance site and the translated pages: offices, contact, languages and legal links. */
 import { ORG } from '@/lib/site'
-import { FUND, FUND_NAV, fundUrl, mainUrl } from '@/lib/fund'
+import { SUB, subUrl, mainUrl } from '@/lib/fund'
 import { COPY, LANG_HOME, LANG_NAME, LANGS, type Lang } from '@/lib/i18n'
 import Social from './Social.astro'
-interface Props { kind: 'fund' | 'locale'; lang: Lang }
+interface Props { kind: 'fund' | 'finance' | 'locale'; lang: Lang }
 const { kind, lang } = Astro.props
+const site = kind === 'locale' ? null : SUB[kind]
+const other = kind === 'fund' ? SUB.finance : kind === 'finance' ? SUB.fund : null
 const c = lang === 'en' ? null : COPY[lang]
 const year = new Date().getFullYear()
 const t = {
@@ -17,10 +19,10 @@ const t = {
   <div class="wrap mf-top">
     <div class="mf-ident">
       <img src="/brand/ceii-seal-192.webp" width="56" height="56" alt="" loading="lazy" />
-      <p><b>{kind === 'fund' ? FUND.name : ORG.name}</b><span>{kind === 'fund' ? `Part of the ${ORG.name}` : c?.descriptor}</span></p>
+      <p><b>{site ? site.name : ORG.name}</b><span>{site ? `Part of the ${ORG.name}` : c?.descriptor}</span></p>
     </div>
-    {kind === 'fund' ? (
-      <nav aria-label="Development Finance"><ul role="list" class="mf-links">{FUND_NAV.map((n) => <li><a class="sweep" href={fundUrl(n.href)}>{n.label}</a></li>)}<li><a class="sweep" href={mainUrl('/')}>centreforenergy.org</a></li></ul></nav>
+    {site ? (
+      <nav aria-label={site.name}><ul role="list" class="mf-links">{site.nav.map((n) => <li><a class="sweep" href={subUrl(site.key, n.href)}>{n.label}</a></li>)}{other && <li><a class="sweep" href={subUrl(other.key, '/')}>{other.name}</a></li>}<li><a class="sweep" href={mainUrl('/')}>centreforenergy.org</a></li></ul></nav>
     ) : (
       <nav aria-label={t.languages}><ul role="list" class="mf-links">{LANGS.map((l) => <li><a class="sweep" href={LANG_HOME[l]} lang={l} hreflang={l}>{LANG_NAME[l]}</a></li>)}</ul></nav>
     )}

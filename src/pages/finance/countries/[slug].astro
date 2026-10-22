@@ -1,0 +1,148 @@
+---
+import Base from '@/layouts/Base.astro'
+import SourceNote from '@/components/SourceNote.astro'
+import { getEvents, getFinance, getIndicators } from '@/lib/data'
+import { financeFor, summarise, usd } from '@/lib/data/finance'
+import { isUpcoming } from '@/lib/data/events'
+import { latest } from '@/lib/data/series'
+import { isAfrican, WORLD_ZONES, worldZone } from '@/lib/markets'
+import { countryBySlug } from '@/lib/countries'
+import { LENDERS, SUB, financeUrl, fundUrl, mainUrl } from '@/lib/fund'
+import { when } from '@/lib/events'
+import { fmtDate, fmtNumber } from '@/lib/format'
+
+const c = countryBySlug(Astro.params.slug ?? '')
+const [snap, wb, evs] = await Promise.all([getFinance(), getIndicators(), getEvents()])
+const dev = c ? financeFor(snap.data, c.iso3) : null
+// Only countries with active projects have a page here; others fall through to the main site's profile.
+if (!c || !dev?.projects.length) return new Response(null, { status: 404 })
+
+const all = summarise(snap.data, isAfrican)
+const rank = all.countries_.findIndex((x) => x.iso3 === c.iso3) + 1
+const projects = [...dev.projects].sort((a, b) => b.usd - a.usd)
+const L = (code: string) => latest(wb.data?.[code], c.iso3)
+const access = L('EG.ELC.ACCS.ZS'), rural = L('EG.ELC.ACCS.RU.ZS'), pop = L('SP.POP.TOTL'), clean = L('EG.CFT.ACCS.ZS'), renew = L('EG.ELC.RNEW.ZS')
+const without = access && pop ? pop.value * (1 - access.value / 100) : null
+const perHead = pop ? dev.total / pop.value : null
+const zone = worldZone(c.iso3)
+const african = isAfrican(c.iso3)
+// Lenders worth knowing for this country: global institutions, plus African ones in Africa and Nigerian ones in Nigeria.
+const lenders = LENDERS.filter((l) => l.kind === 'Multilateral bank' || l.kind === 'Development finance institution' || l.kind === 'Climate fund'
+  || (african && l.kind === 'African institution') || (c.iso3 === 'NGA' && l.kind === 'Nigerian institution')).slice(0, african ? 12 : 9)
+// Commitments by year of approval: when this portfolio was built.
+const byYear = new Map<string, number>()
+for (const p of dev.projects) if (p.approved) byYear.set(p.approved.slice(0, 4), (byYear.get(p.approved.slice(0, 4)) ?? 0) + p.usd)
+const years = [...byYear].sort((a, b) => a[0].localeCompare(b[0]))
+const maxY = Math.max(...years.map(([, v]) => v), 1)
+const today = new Date().toISOString().slice(0, 10)
+const events = (evs.data?.events ?? []).filter((e) => isUpcoming(e, today) && e.countries.includes(c.iso3)).slice(0, 3)
+const lede = `${c.common} has ${dev.projects.length} active World Bank energy project${dev.projects.length === 1 ? '' : 's'}, with ${usd(dev.total)} committed${rank ? `, the ${rank === 1 ? 'largest portfolio in the world' : `${rank}${['th', 'st', 'nd', 'rd'][rank % 100 > 10 && rank % 100 < 14 ? 0 : rank % 10] ?? 'th'} largest of ${all.countries} countries`}` : ''}.${access ? ` ${fmtNumber(access.value, 1)}% of its people had electricity in ${access.year}.` : ''}`
+---
+<Base title={`Energy finance in ${c.common}`} description={lede}
+  chrome="finance" origin={SUB.finance.origin} canonicalPath={`/countries/${c.slug}`} maxAge={1800}
+  schema={[{ '@type': 'ItemList', name: `Active World Bank energy projects in ${c.common}`, numberOfItems: projects.length, itemListElement: projects.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: p.url, name: p.name })) }]}>
+  <section class="ch on-field">
+    <div class="wrap ch-in">
+      <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={financeUrl('/')}>Energy Finance</a></li><li><a href={financeUrl('/countries')}>By country</a></li><li><a href={financeUrl(`/countries/${c.slug}`)}>{c.common}</a></li></ol></nav>
+      <h1 class="h-display"><span class="flag" aria-hidden="true">{c.flag}</span> Energy finance in {c.common}</h1>
+      <p class="lede">{lede}</p>
+      <dl class="ch-stats">
+        <div><dt>Committed</dt><dd class="num">{usd(dev.total, true)}</dd></div>
+        <div><dt>Projects</dt><dd class="num">{dev.projects.length}</dd></div>
+        {perHead != null && <div><dt>Per person</dt><dd class="num">${fmtNumber(perHead, perHead < 10 ? 1 : 0)}</dd></div>}
+        {access && <div><dt>Electricity access</dt><dd class="num">{fmtNumber(access.value, access.value >= 99.5 ? 0 : 1)}%</dd></div>}
+        {without != null && without >= 1e5 && <div><dt>Without electricity</dt><dd class="num">{fmtNumber(without / 1e6, without >= 1e7 ? 0 : 1)} million</dd></div>}
+      </dl>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap cp">
+      <div>
+        <h2 class="h-2">Active projects</h2>
+        <ol class="pl" role="list">
+          {projects.map((p) => (
+            <li>
+              <div class="pl-top"><a href={p.url} rel="noopener">{p.name}</a><span class="num amt">{usd(p.usd)}</span></div>
+              {p.objective && <p class="small obj">{p.objective}</p>}
+              <p class="small meta">{[p.instrument, p.approved && `approved ${fmtDate(p.approved)}`, p.closes && `closes ${fmtDate(p.closes)}`].filter(Boolean).join(' · ')}</p>
+            </li>
+          ))}
+        </ol>
+        <SourceNote snap={snap} />
+      </div>
+      <aside class="side">
+        {years.length > 1 && (
+          <figure class="yr">
+            <figcaption class="h-3">Commitments by year approved</figcaption>
+            <ol role="list">{years.map(([y, v]) => <li><span class="num">{y}</span><span class="t"><i style={`width:${((v / maxY) * 100).toFixed(1)}%`}></i></span><span class="num">{usd(v, true)}</span></li>)}</ol>
+          </figure>
+        )}
+        <div class="ctx">
+          <h2 class="h-3">The need</h2>
+          <ul role="list">
+            {access && <li><b class="num">{fmtNumber(access.value, 1)}%</b> have electricity ({access.year})</li>}
+            {rural && <li><b class="num">{fmtNumber(rural.value, 1)}%</b> of rural people have electricity ({rural.year})</li>}
+            {clean && <li><b class="num">{fmtNumber(clean.value, 0)}%</b> cook with clean fuels ({clean.year})</li>}
+            {renew && <li><b class="num">{fmtNumber(renew.value, 1)}%</b> of electricity is renewable ({renew.year})</li>}
+          </ul>
+          <a class="sweep small" href={mainUrl(`/countries/${c.slug}`)}>{c.common}’s full energy profile</a>
+        </div>
+        {events.length > 0 && (
+          <div class="ctx">
+            <h2 class="h-3">Energy events in {c.common}</h2>
+            <ul role="list">{events.map((e) => <li><a href={e.url} rel="noopener">{e.title}</a><span class="small meta">{when(e)}</span></li>)}</ul>
+          </div>
+        )}
+      </aside>
+    </div>
+  </section>
+
+  <section class="section on-mist">
+    <div class="wrap">
+      <h2 class="h-2">Who else finances energy{zone ? ` in ${WORLD_ZONES[zone]}` : ''}</h2>
+      <ul class="lg" role="list">{lenders.map((l) => <li><a href={l.url} rel="noopener"><b>{l.abbr ?? l.name}</b><span>{l.finances}</span></a></li>)}</ul>
+      <p class="small more"><a href={financeUrl('/lenders')}>All lenders</a> · <a href={financeUrl('/guide')}>How energy projects are financed</a> · <a href={fundUrl('/')}>Designing a fund? CEII Fund Advisory</a></p>
+    </div>
+  </section>
+</Base>
+<style>
+  .ch { padding-block: 3rem 3.5rem; background: radial-gradient(120% 140% at 90% 0%, #0b5c46 0%, var(--field) 60%); }
+  .ch-in { display: grid; gap: 1.25rem; }
+  .ch h1 { color: #fff; font-size: clamp(2.1rem, 1.3rem + 3.2vw, 4rem); max-width: 22ch; }
+  .flag { font-size: 0.8em; }
+  .ch .lede { color: var(--on-field); max-width: 64ch; }
+  .crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; font-size: var(--t-sm); }
+  .crumbs li + li::before { content: '/'; margin-inline-end: 0.5rem; color: var(--on-field-muted); }
+  .crumbs a { color: var(--on-field); }
+  .ch-stats { display: flex; flex-wrap: wrap; gap: 1.25rem 2.5rem; margin: 1rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--field-line); }
+  .ch-stats dt { color: var(--orange); font-weight: 700; font-size: var(--t-sm); }
+  .ch-stats dd { margin: 0.2rem 0 0; color: #fff; font-size: var(--t-xl); font-weight: 750; }
+  .cp { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 2rem clamp(2rem, 5vw, 4rem); align-items: start; }
+  .pl { display: grid; margin: 1rem 0; border-top: 1px solid var(--line); }
+  .pl li { padding: 1rem 0; border-bottom: 1px solid var(--line-soft); display: grid; gap: 0.35rem; }
+  .pl-top { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+  .pl-top a { font-weight: 650; color: var(--ink); text-decoration: none; }
+  .pl-top a:hover { text-decoration: underline; color: var(--green); }
+  .amt { font-weight: 750; color: var(--green); white-space: nowrap; }
+  .obj, .meta { color: var(--muted); margin: 0; }
+  .side { display: grid; gap: 1.5rem; position: sticky; top: 6rem; }
+  .yr { margin: 0; display: grid; gap: 0.75rem; }
+  .yr ol { display: grid; gap: 0.4rem; margin: 0; }
+  .yr li { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 4rem; gap: 0.6rem; align-items: center; font-size: var(--t-sm); }
+  .yr .t { height: 10px; }
+  .yr i { display: block; height: 100%; background: var(--orange); border-radius: 0 3px 3px 0; min-width: 2px; }
+  .yr li span:last-child { text-align: end; font-weight: 650; }
+  .ctx { border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; display: grid; gap: 0.75rem; }
+  .ctx ul { display: grid; gap: 0.55rem; margin: 0; }
+  .ctx li { display: grid; gap: 0.1rem; font-size: var(--t-sm); }
+  .ctx b { color: var(--green); font-size: var(--t-md); }
+  .ctx a { color: var(--ink); font-weight: 600; }
+  .lg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0 1rem; }
+  .lg a { display: grid; gap: 0.4rem; padding: 1.25rem; background: var(--paper); border: 1px solid var(--line-soft); border-radius: 12px; text-decoration: none; color: var(--ink); height: 100%; }
+  .lg a:hover { border-color: var(--green); }
+  .lg span { color: var(--muted); font-size: var(--t-sm); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { color: var(--muted); }
+  @media (max-width: 60rem) { .cp { grid-template-columns: minmax(0, 1fr); } .side { position: static; } .lg { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 36rem) { .lg { grid-template-columns: minmax(0, 1fr); } .pl-top { flex-direction: column; gap: 0.25rem; } }
+</style>

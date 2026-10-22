@@ -5,6 +5,7 @@ import { LANG_HOME, LANG_NAME } from '@/lib/i18n'
 
 const path = Astro.url.pathname
 const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'))
+import { TERMINAL_URL } from '@/lib/site'
 ---
 <aside class="official" aria-label="About this website" data-nosnippet>
   <div class="wrap official-row">
@@ -74,7 +75,7 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
       ))}
     </div>
     <div class="dir-foot">
-      <a class="btn btn-orange" href="/terminal">Open the Energy Terminal <Arrow /></a>
+      <a class="btn btn-orange" href={TERMINAL_URL}>Open the Energy Terminal <Arrow /></a>
       <a href={`mailto:${ORG.email}`} class="small">{ORG.email}</a>
     </div>
   </div>

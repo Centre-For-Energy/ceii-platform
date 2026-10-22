@@ -4,6 +4,7 @@
  * the Centre's data — around a short attributed excerpt. The article itself
  * stays with its publisher: we link to it and credit it, never copy it.
  */
+import { TERMINAL_URL } from '@/lib/site'
 import type { NewsItem, Topic } from './sources'
 
 function hash(s: string) {
@@ -121,13 +122,13 @@ export const CONTEXT: Record<Topic | 'default', { text: string; links: { href: s
     text: 'Exchange rates and the cost of capital shape every energy project, especially in emerging markets where equipment is priced in dollars.',
     links: [
       { href: '/intelligence/markets', label: 'Naira reference rates' },
-      { href: '/terminal', label: 'CEII Energy Terminal' },
+      { href: TERMINAL_URL, label: 'CEII Energy Terminal' },
     ],
   },
   default: {
     text: 'CEII follows developments across the world’s energy system and connects them to the data behind them.',
     links: [
-      { href: '/terminal', label: 'CEII Energy Terminal' },
+      { href: TERMINAL_URL, label: 'CEII Energy Terminal' },
       { href: '/data', label: 'Data catalogue' },
     ],
   },

@@ -20,7 +20,9 @@ export function organization() {
     '@type': ['Organization', 'ResearchOrganization'],
     '@id': ids.org,
     name: ORG.name,
-    alternateName: [ORG.short, 'Centre for Energy', 'CEII Global Energy Hub'],
+    legalName: ORG.name,
+    alternateName: [ORG.short, 'Centre for Energy', 'Centre for Energy (CEII)', 'CEII Centre for Energy', 'CEII Global Energy Hub'],
+    identifier: [{ '@type': 'PropertyValue', propertyID: 'Wikidata', value: ORG.wikidata.split('/').pop() }],
     url: SITE,
     logo: { '@type': 'ImageObject', url: `${SITE}/brand/ceii-seal-512.png`, width: 512, height: 512 },
     image: `${SITE}/brand/ceii-seal-512.png`,
@@ -56,10 +58,11 @@ export function website() {
   return {
     '@type': 'WebSite',
     '@id': ids.site,
-    url: SITE,
-    name: ORG.name,
-    alternateName: ORG.short,
-    inLanguage: 'en-NG',
+    url: `${SITE}/`,
+    // Google's site name: the short name people search for, with the full and informal names as alternates.
+    name: ORG.short,
+    alternateName: [ORG.name, 'Centre for Energy', 'Centre for Energy Investment and Innovation (CEII)', ORG.domain],
+    inLanguage: ['en', 'fr', 'de', 'ar'],
     publisher: { '@id': ids.org },
   }
 }

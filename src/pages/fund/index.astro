@@ -1,0 +1,153 @@
+---
+import Base from '@/layouts/Base.astro'
+import { getFinance } from '@/lib/data'
+import { summarise, usd } from '@/lib/data/finance'
+import { isAfrican } from '@/lib/markets'
+import { SUB, financeUrl, fundUrl, mainUrl } from '@/lib/fund'
+import { APPROACH, INITIATIVES, LEADERSHIP, ORG, PRACTICE } from '@/lib/site'
+
+const fin = summarise((await getFinance()).data, isAfrican)
+const net = INITIATIVES.find((i) => i.id === 'netfund')!
+const frameworks = INITIATIVES.filter((i) => i.id !== 'netfund')
+const practice = PRACTICE.filter((p) => ['sovereign-funds', 'investment-advisory', 'transition-strategy', 'policy'].includes(p.id))
+const chair = LEADERSHIP[0]
+---
+<Base title={SUB.fund.name} description={`The Centre for Energy Investment and Innovation designs sovereign and blended-finance funds and investment frameworks for governments, including the proposed Nigeria Energy Transition Fund (NETFUND).`}
+  chrome="fund" origin={SUB.fund.origin} canonicalPath="/" maxAge={1800}
+  schema={[{ '@type': 'WebSite', '@id': `${SUB.fund.origin}/#website`, name: SUB.fund.name, url: `${SUB.fund.origin}/`, publisher: { '@id': `https://${ORG.domain}/#organization` } },
+    { '@type': 'Service', name: 'Sovereign fund development', provider: { '@id': `https://${ORG.domain}/#organization` }, description: PRACTICE.find((p) => p.id === 'sovereign-funds')!.text, areaServed: 'Africa' }]}>
+  <section class="uh on-field">
+    <div class="wrap uh-in">
+      <p class="eyebrow">{SUB.fund.name}</p>
+      <h1 class="uh-h1">We design the funds that finance Africa’s energy.</h1>
+      <p class="lede">The Centre designs sovereign and blended-finance vehicles and the governance and investment frameworks behind them, for governments and investors who want capital to reach energy in Nigeria and across Africa.</p>
+      <div class="uh-ctas">
+        <a class="btn btn-orange" href={fundUrl('/netfund')}>The Nigeria Energy Transition Fund</a>
+        <a class="btn btn-ghost" href="#work-with-us">Work with us</a>
+      </div>
+    </div>
+    <div class="wrap">
+      <ol class="uh-flow" role="list" aria-label="How a fund comes together">
+        <li><b>Capital</b><span>Public, concessional and private money</span></li>
+        <li><b>Vehicle</b><span>The fund, its mandate and its governance</span></li>
+        <li><b>Framework</b><span>The policy and rules that make projects investable</span></li>
+        <li><b>Energy</b><span>Gas, grids, mini-grids and renewables, built</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="pr-h">
+    <div class="wrap">
+      <div class="u-head"><h2 id="pr-h" class="h-1">What we do</h2>
+        <p class="lede">Four disciplines, one aim: a fund or framework that investors trust and governments can run.</p></div>
+      <ul class="u-pr" role="list">{practice.map((p) => <li><h3 class="h-3">{p.title}</h3><p>{p.text}</p></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section-tight u-net" aria-labelledby="net-h">
+    <div class="wrap u-net-in">
+      <div>
+        <p class="tag">Proposed fund · Nigeria</p>
+        <h2 id="net-h" class="h-1">{net.title} ({net.abbr})</h2>
+        <p class="lede">{net.text} A blended-finance blueprint that positions domestic gas as a transition fuel while scaling up decentralised renewable networks.</p>
+      </div>
+      <a class="btn btn-orange" href={fundUrl('/netfund')}>About NETFUND</a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="fw-h">
+    <div class="wrap">
+      <div class="u-head row"><h2 id="fw-h" class="h-1">Investment frameworks</h2><a class="sweep" href={fundUrl('/frameworks')}>All frameworks</a></div>
+      <ul class="u-fw" role="list">{frameworks.map((f) => <li><p class="place">{f.place}</p><h3 class="h-3">{f.title}{f.abbr && ` (${f.abbr})`}</h3><p>{f.text}</p></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section on-mist" aria-labelledby="ap-h">
+    <div class="wrap u-ap">
+      <div>
+        <h2 id="ap-h" class="h-1">Our approach</h2>
+        <p class="lede">{APPROACH.framework}.</p>
+        <blockquote><p>{chair.quote}</p><footer>{chair.name}, {chair.role}</footer></blockquote>
+      </div>
+      <ul class="u-pts" role="list">{APPROACH.points.map((p) => <li><b>{p.title}</b><span>{p.text}</span></li>)}</ul>
+    </div>
+  </section>
+
+  {fin.count > 0 && (
+    <section class="section-tight" aria-labelledby="ctx-h">
+      <div class="wrap u-ctx">
+        <div><h2 id="ctx-h" class="h-2">The finance already at work</h2>
+          <p>{usd(fin.total)} of World Bank finance is active in {fin.count} energy projects across {fin.countries} countries, {Math.round(fin.africaShare * 100)}% of it in Africa. CEII Energy Finance tracks every project.</p></div>
+        <a class="btn btn-ghost" href={financeUrl('/')}>Open CEII Energy Finance</a>
+      </div>
+    </section>
+  )}
+
+  <section id="work-with-us" class="section on-field" aria-labelledby="wwu-h">
+    <div class="wrap u-wwu">
+      <div>
+        <h2 id="wwu-h" class="h-1">Work with us</h2>
+        <p class="lede">For governments designing a sovereign or blended-finance fund or an investment framework, and for investors and development partners who want to back one.</p>
+        <div class="uh-ctas">
+          <a class="btn btn-orange" href={`mailto:${ORG.email}?subject=${encodeURIComponent('Fund advisory enquiry')}`}>Email the Centre</a>
+          <a class="btn btn-ghost" href={mainUrl('/contact')}>Contact form</a>
+        </div>
+      </div>
+      <aside class="warn" aria-labelledby="warn-h">
+        <h3 id="warn-h">The Centre does not lend</h3>
+        <p>CEII designs funds for others. It does not lend money, award grants or take investments from the public, and it never charges fees to “process” funding applications. Genuine email from the Centre comes only from <b>@{ORG.domain}</b>. Report anyone asking for money in the Centre’s name to {ORG.email}.</p>
+      </aside>
+    </div>
+  </section>
+</Base>
+<style>
+  .uh { position: relative; overflow: hidden; padding-block: clamp(4rem, 8vw, 7rem) 2.5rem; background: radial-gradient(90% 120% at 100% 0%, rgb(242 133 47 / 0.22), transparent 55%), radial-gradient(120% 120% at 0% 100%, #0b5c46, var(--field) 60%); }
+  .uh-in { display: grid; gap: 1.5rem; justify-items: start; }
+  .uh-h1 { color: #fff; font-size: clamp(2.5rem, 1.4rem + 4.4vw, 5.5rem); font-weight: 800; letter-spacing: -0.045em; line-height: 0.98; max-width: 15ch; }
+  .uh .lede { color: var(--on-field); max-width: 58ch; }
+  .uh-ctas { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .uh-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: clamp(3rem, 6vw, 5rem) 0 0; counter-reset: f; }
+  .uh-flow li { position: relative; display: grid; gap: 0.35rem; padding: 1.25rem 1.5rem 0 0; border-top: 2px solid rgb(255 255 255 / 0.18); }
+  .uh-flow li::before { content: ''; position: absolute; top: -7px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px var(--field); }
+  .uh-flow b { color: #fff; font-size: var(--t-lg); }
+  .uh-flow span { color: var(--on-field-muted); font-size: var(--t-sm); }
+  .u-head { display: grid; gap: 0.75rem; max-width: 50rem; margin-bottom: 2.5rem; }
+  .u-head.row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; max-width: none; }
+  .u-pr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 2px solid var(--field); }
+  .u-pr li { padding: 1.5rem 1.5rem 0 0; display: grid; gap: 0.5rem; align-content: start; }
+  .u-pr p { color: var(--muted); }
+  .u-net { background: var(--orange); }
+  .u-net-in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem 3rem; }
+  .u-net-in > div { display: grid; gap: 0.75rem; max-width: 56rem; }
+  .u-net h2, .u-net .lede, .u-net .tag { color: var(--field); }
+  .tag { font-weight: 700; }
+  .u-net .btn-orange { --b-bg: var(--field); --b-fg: #fff; }
+  .u-fw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin: 0; }
+  .u-fw li { border: 1px solid var(--line); border-inline-start: 4px solid var(--green); border-radius: 12px; padding: 1.5rem; display: grid; gap: 0.5rem; align-content: start; }
+  .place { color: var(--orange-ink); font-weight: 700; font-size: var(--t-sm); }
+  .u-fw p:not(.place) { color: var(--muted); }
+  .u-ap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 5rem); align-items: start; }
+  .u-ap > div { display: grid; gap: 1.25rem; }
+  .u-ap blockquote { border-inline-start: 3px solid var(--orange); padding-inline-start: 1.25rem; display: grid; gap: 0.5rem; }
+  .u-ap blockquote p { font-size: var(--t-lg); line-height: 1.5; color: var(--ink); }
+  .u-ap blockquote footer { color: var(--muted); font-size: var(--t-sm); }
+  .u-pts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2rem; margin: 0; }
+  .u-pts li { display: grid; gap: 0.35rem; }
+  .u-pts b { color: var(--green); }
+  .u-pts span { color: var(--muted); font-size: var(--t-sm); }
+  .u-ctx { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
+  .u-ctx > div { display: grid; gap: 0.5rem; max-width: 60ch; }
+  .u-wwu { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem clamp(2rem, 6vw, 6rem); align-items: start; }
+  .u-wwu > div { display: grid; gap: 1.25rem; justify-items: start; }
+  .u-wwu h2 { color: #fff; }
+  .warn { border: 1px solid var(--orange); border-radius: 14px; padding: 1.5rem; display: grid; gap: 0.6rem; }
+  .warn h3 { color: var(--orange); font-size: var(--t-lg); }
+  .warn p { color: var(--on-field); font-size: var(--t-sm); }
+  .warn b { color: #fff; }
+  @media (max-width: 60rem) {
+    .u-pr, .uh-flow { grid-template-columns: 1fr 1fr; row-gap: 1.5rem; }
+    .u-fw { grid-template-columns: minmax(0, 1fr); }
+    .u-ap, .u-wwu { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 36rem) { .u-pr, .u-pts, .uh-flow { grid-template-columns: minmax(0, 1fr); } }
+</style>
