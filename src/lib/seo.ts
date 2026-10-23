@@ -49,7 +49,8 @@ export function organization() {
     employee: LEADERSHIP.map((p) => ({ '@id': `${SITE}/about#${p.id}` })),
     sameAs: [ORG.wikidata, ORG.maps, ...(ORG.xActive ? [ORG.x] : []), ORG.linkedin, ORG.instagram, ORG.github],
     // Independent coverage of the organisation (see /about/media).
-    subjectOf: PRESS.map((p) => ({ '@type': 'NewsArticle', headline: p.headline, url: p.url, datePublished: p.date, publisher: { '@type': 'Organization', name: p.outlet } })),
+    /** CreativeWork, not NewsArticle: these are other outlets' stories, and Google validates any NewsArticle as an article rich result (image and author required). */
+    subjectOf: PRESS.map((p) => ({ '@type': 'CreativeWork', name: p.headline, url: p.url, datePublished: p.date, publisher: { '@type': 'Organization', name: p.outlet } })),
     contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer service', email: ORG.email, telephone: ORG.phone, areaServed: ['NG', 'Worldwide'], availableLanguage: ['English'] }],
   }
 }

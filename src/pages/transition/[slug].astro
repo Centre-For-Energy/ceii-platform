@@ -15,7 +15,7 @@ const url = `${SITE}/transition/${plan.slug}`
 const img = plan.image as keyof typeof credits
 ---
 <Base
-  title={`${plan.name}: what it means for energy investment`}
+  title={plan.name.length <= 23 ? `${plan.name}: what it means for energy investment` : `${plan.name}, explained`}
   description={plan.summary}
   image={`/images/${plan.image}-1600.jpg`}
   type="article"

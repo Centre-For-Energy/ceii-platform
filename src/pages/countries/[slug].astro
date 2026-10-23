@@ -80,7 +80,9 @@ const co2 = L('EN.GHG.CO2.PC.CE.AR5')
 if (facts.length < 3 && co2 && co2.value >= 0.01) facts.push(`${fmtNumber(co2.value, 2)} t of CO₂ per person (${co2.year})`)
 const listJoin = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join('; ')}; and ${a.at(-1)}` : a[0] ?? '')
 const theName = /^(United |Netherlands|Philippines|Bahamas|Gambia|Central African|Dominican Republic|Democratic|Republic of|Maldives|Marshall|Solomon|Comoros|Seychelles|Russian Federation|Slovak Republic|Czech Republic|Kyrgyz Republic|Cayman|Faroe|Virgin|Channel Islands|Northern Mariana|Turks and Caicos|West Bank)/.test(c.common) ? `The ${c.common}` : c.common
-const seoDesc = `${theName} is ${/^[aeiou]/.test(incomeAdj || 'economy') ? 'an' : 'a'} ${incomeAdj}economy in ${c.region}. The Centre for Energy Investment and Innovation (CEII) records ${facts.length ? listJoin(facts) : 'its energy, power and emissions data'}.`
+const seoDesc = facts.length
+  ? `${c.common} energy data: ${listJoin(facts)}. ${theName} is ${/^[aeiou]/.test(incomeAdj || 'economy') ? 'an' : 'a'} ${incomeAdj}economy in ${c.region}.`
+  : `${c.common} energy profile: energy, power and emissions data, with regional and world comparisons. ${theName} is ${/^[aeiou]/.test(incomeAdj || 'economy') ? 'an' : 'a'} ${incomeAdj}economy in ${c.region}.`
 const rankSlug: Record<string, string> = { oil: 'largest-oil-producers', oilcons: 'largest-oil-consumers', gas: 'largest-gas-producers', gascons: 'largest-gas-consumers', coal: 'largest-coal-producers', power: 'largest-electricity-producers', renew: 'renewable-electricity-generation', energy: 'largest-energy-consumers' }
 ---
 <Base

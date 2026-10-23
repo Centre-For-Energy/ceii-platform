@@ -23,7 +23,7 @@ const faq = [
 <Base title="How energy projects are financed" description="A plain guide to energy project finance: equity and debt, power purchase agreements, guarantees, blended finance and results-based grants, and the six steps from feasibility to financial close."
   chrome="finance" origin={SUB.finance.origin} canonicalPath="/guide" maxAge={86400} type="article"
   schema={[
-    { '@type': 'Article', headline: 'How energy projects are financed', author: { '@id': `https://${ORG.domain}/#organization` }, publisher: { '@id': `https://${ORG.domain}/#organization` }, mainEntityOfPage: `${SUB.finance.origin}/guide`, datePublished: '2026-10-22', dateModified: '2026-10-22', inLanguage: 'en' },
+    { '@type': 'Article', headline: 'How energy projects are financed', author: { '@id': `https://${ORG.domain}/#organization` }, publisher: { '@id': `https://${ORG.domain}/#organization` }, mainEntityOfPage: `${SUB.finance.origin}/guide`, image: `https://${ORG.domain}/og/home.jpg`, datePublished: '2026-10-22', dateModified: '2026-10-22', inLanguage: 'en' },
     { '@type': 'HowTo', name: 'From feasibility to financial close', step: steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.h, text: s.t })) },
     { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
   ]}>

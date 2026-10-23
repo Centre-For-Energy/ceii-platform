@@ -16,7 +16,7 @@ const ordered = [...PLANS].sort((a, b) => a.year - b.year || a.span[1] - b.span[
   description="The energy transition explained, framework by framework: the Paris Agreement, the COP28 UAE Consensus, SDG 7, Mission 300 and Nigeria’s Energy Transition Plan, NDC, Climate Change Act, Electricity Act 2023 and Decade of Gas."
   image="/og/transition.jpg"
   crumbs={[{ name: 'Transition', href: '/transition' }]}
-  schema={[{ '@type': 'CollectionPage', name: 'Energy transition plans', url: `${SITE}/transition`, hasPart: PLANS.map((p) => ({ '@type': 'Article', headline: p.name, url: `${SITE}/transition/${p.slug}` })) }]}
+  schema={[{ '@type': 'CollectionPage', name: 'Energy transition plans', url: `${SITE}/transition`, hasPart: PLANS.map((p) => ({ '@type': 'WebPage', name: p.name, url: `${SITE}/transition/${p.slug}` })) }]}
 >
   <section class="hero bleed on-field">
     <picture aria-hidden="true">

@@ -49,6 +49,7 @@ export function eventSchema(e: CalendarEvent) {
   const url = e.url.startsWith('/') ? `${SITE}${e.url}` : e.url
   return {
     '@type': 'Event', name: e.title, startDate: e.start, ...(e.end ? { endDate: e.end } : {}), url,
+    description: e.summary ?? `${e.type ?? "Event"} organised by ${e.organiser}${e.online ? ', online' : e.place ? `, in ${e.place}` : ''}.`,
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: e.online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode',
     location: e.online || !e.place

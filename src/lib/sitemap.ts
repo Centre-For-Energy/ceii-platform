@@ -23,6 +23,8 @@ export type Section = (typeof SECTIONS)[number]
 
 const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : undefined)
 const REDIRECTED = new Set(['/about/team', '/intelligence', '/terminal'])
+/** Paths another section lists; the pages section skips them so no URL is in two sitemaps. */
+const OWNED = /^\/(countries|prices|exchange-rates|fuel-prices|electricity-prices|data|rankings)(\/|$)/
 const SUB_ORIGINS = [SUB.fund.origin, SUB.finance.origin, TERMINAL.origin].map((o) => `${o.replace(/\/$/, '')}/`)
 
 export async function sitemapSection(name: Section): Promise<Entry[]> {
@@ -37,8 +39,8 @@ export async function sitemapSection(name: Section): Promise<Entry[]> {
     const crude = await getCrude()
     add('/', day(crude.fetchedAt))
     add('/news')
-    for (const g of NAV) for (const l of [g, ...g.links]) if (l.href.startsWith('/')) add(l.href)
-    for (const l of FOOTER_EXTRA.help) add(l.href)
+    for (const g of NAV) for (const l of [g, ...g.links]) if (l.href.startsWith('/') && !OWNED.test(l.href)) add(l.href)
+    for (const l of FOOTER_EXTRA.help) if (!OWNED.test(l.href)) add(l.href)
     for (const t of ['post', 'event', 'publication'] as const) {
       add(TYPE_LABEL[t].path)
       try { for (const i of listPublished(t, 1000)) add(`${TYPE_LABEL[t].path}/${i.slug}`, day(i.updated_at ?? i.published_at)) } catch { /* database not ready */ }

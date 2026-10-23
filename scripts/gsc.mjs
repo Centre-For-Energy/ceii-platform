@@ -75,6 +75,8 @@ if (cmd === 'sites') {
     const r = await inspect(u)
     tally[r.coverage ?? 'unknown'] = (tally[r.coverage ?? 'unknown'] ?? 0) + 1
     if (r.verdict !== 'PASS') console.log(`${r.verdict ?? '?'}  ${r.coverage ?? ''}  ${r.url}`)
+    for (const i of r.issues ?? []) console.log(`   rich  ${i}  ${r.url}`)
+    if (r.canonical) console.log(`   canonical  ${r.url} -> ${r.canonical}`)
   }
   console.log(section, tally)
 } else if (cmd === 'queries') {

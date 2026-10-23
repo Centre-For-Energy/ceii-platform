@@ -52,6 +52,15 @@ const dir = lang === 'ar' ? 'rtl' : 'ltr'
 const isHome = Astro.url.pathname === '/' && chrome === 'site'
 // Plain titles, as the Centre asked: the page's own name, and the Centre's full name on the homepage. No suffixes.
 const fullTitle = isHome ? `${ORG.name} (${ORG.short})` : title
+/** Google shows about 160 characters: end on a whole sentence where one fits, else on a word. */
+const clampDesc = (d: string, max = 160) => {
+  if (d.length <= max) return d
+  let out = ''
+  for (const s of d.split(/(?<=[.!?])\s+/)) { const next = out ? `${out} ${s}` : s; if (next.length > max) break; out = next }
+  if (out.length >= 90) return out
+  return `${d.slice(0, max - 1).replace(/[\s,;:–—-]+\S*$/, '')}…`
+}
+const metaDesc = clampDesc(description)
 const canonical = new URL(canonicalPath ?? (Astro.url.pathname.replace(/\/$/, '') || '/'), origin).href
 const hreflang = alternates ? Object.entries(alternates).map(([l, p]) => ({ l, href: new URL(p!, origin).href })) : [{ l: lang, href: canonical }]
 const xDefault = alternates?.en ? new URL(alternates.en, origin).href : canonical
@@ -89,7 +98,7 @@ const ld = graph([
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script is:inline>document.documentElement.classList.add('js')</script>
     <title>{fullTitle}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={metaDesc} />
     <link rel="canonical" href={canonical} />
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
     {hreflang.map((h) => <link rel="alternate" hreflang={h.l} href={h.href} />)}
@@ -114,7 +123,7 @@ const ld = graph([
     <meta name="application-name" content={ORG.short} />
     <meta name="apple-mobile-web-app-title" content={ORG.short} />
     <meta property="og:title" content={fullTitle} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={metaDesc} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
@@ -125,7 +134,7 @@ const ld = graph([
     <meta name="twitter:card" content="summary_large_image" />
     {ORG.xActive && <meta name="twitter:site" content={`@${ORG.xHandle}`} />}
     <meta name="twitter:title" content={fullTitle} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:description" content={metaDesc} />
     <meta name="twitter:image" content={ogImage} />
     <script type="application/ld+json" set:html={ld} />
     <slot name="head" />
