@@ -132,7 +132,7 @@ import { TERMINAL_URL } from '@/lib/site'
     )}
 
     <section class="mkt-text" aria-labelledby="why-h">
-      <h2 id="why-h" class="h-2">Why it matters for Nigeria and Africa</h2>
+      <h2 id="why-h" class="h-2">Why it matters for Africa</h2>
       <p>{def.matters}</p>
       {st && yearMove && <p>Over the past year the price has {yearMove.change >= 0 ? 'risen' : 'fallen'} by {fmtNumber(Math.abs(yearMove.pct), 1)}%, from {n(yearMove.from.value)} on {fmtShortDate(yearMove.from.date)} to {n(st.last.value)} {def.unit.replace('US$ per', 'US dollars per')}. Its 52-week high was {n(st.high.value)} on {fmtShortDate(st.high.date)}.</p>}
     </section>

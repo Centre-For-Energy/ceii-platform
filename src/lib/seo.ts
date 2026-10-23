@@ -31,7 +31,7 @@ export function organization() {
     foundingDate: String(ORG.founded),
     slogan: ORG.mission,
     description:
-      'CEII is a research-driven energy organisation in Abuja, working with governments, investors and industry for sustainable energy growth, responsible investment and secure supply. At CEII, we are focused on accelerating energy sustainability, innovation, and investment to champion global development.',
+      'CEII is a multi-disciplinary hub for energy knowledge, investment and innovation, working with experts, governments and industry across Africa and the world. At CEII, we are focused on accelerating energy sustainability, innovation, and investment to champion global development.',
     address: {
       '@type': 'PostalAddress',
       streetAddress: ORG.offices[0]!.street,
@@ -43,8 +43,8 @@ export function organization() {
     geo: { '@type': 'GeoCoordinates', latitude: ORG.geo.lat, longitude: ORG.geo.lng },
     hasMap: ORG.maps,
     location: ORG.offices.map((o) => ({ '@type': 'Place', name: `CEII ${o.city}`, address: { '@type': 'PostalAddress', streetAddress: o.street, addressLocality: o.locality, addressRegion: o.region, ...(o.postal ? { postalCode: o.postal } : {}), addressCountry: 'NG' } })),
-    areaServed: [{ '@type': 'Place', name: 'Worldwide' }, { '@type': 'Place', name: 'Africa' }, { '@type': 'Country', name: 'Nigeria' }],
-    knowsAbout: ['Energy investment', 'Energy transition', 'Global energy markets', 'Power sector', 'Nigerian energy sector', 'Oil and gas', 'Renewable energy', 'Decarbonisation', 'Sovereign investment funds', 'Energy policy'],
+    areaServed: [{ '@type': 'Place', name: 'Africa' }, { '@type': 'Place', name: 'Worldwide' }],
+    knowsAbout: ['Energy investment', 'Energy transition', 'Global energy markets', 'Power sector', 'African energy sector', 'Oil and gas', 'Renewable energy', 'Decarbonisation', 'Sovereign investment funds', 'Energy policy'],
     founder: { '@id': ids.chairman },
     employee: LEADERSHIP.map((p) => ({ '@id': `${SITE}/about#${p.id}` })),
     sameAs: [ORG.wikidata, ORG.maps, ...(ORG.xActive ? [ORG.x] : []), ORG.linkedin, ORG.instagram, ORG.github],

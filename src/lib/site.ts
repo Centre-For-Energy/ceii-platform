@@ -50,7 +50,7 @@ export const TERMINAL_ORIGIN = env('TERMINAL_ORIGIN') ?? `https://terminal.${ORG
 export const TERMINAL_URL = `${TERMINAL_ORIGIN}/`
 
 export const OVERVIEW =
-  'Founded in 2022 and headquartered in Abuja, CEII is a global energy hub: a multi-disciplinary advisory and investment facilitation organisation for the exchange of knowledge, technological innovation and opportunity across the energy sector, with emphasis on energy security, energy transition and sustainable development worldwide.'
+  'CEII is a multi-disciplinary hub for energy knowledge, investment and innovation, working with experts, governments and industry across Africa and the world. Founded in 2022, the Centre is an advisory and investment facilitation organisation for the exchange of knowledge, technological innovation and opportunity across the energy sector, with emphasis on energy security, energy transition and sustainable development.'
 
 export const COMMITMENT =
   'We are committed to driving sustainable growth in the energy sector, promoting responsible investment, and ensuring a secure and reliable energy supply for generations to come.'

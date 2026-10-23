@@ -10,7 +10,7 @@ const hq = ORG.offices[0]!, lagos = ORG.offices[1]!
 const list = (xs: string[]) => xs.slice(0, -1).join('; ') + '; and ' + xs.at(-1)
 /** Answers use only facts stated elsewhere on the site. */
 const FAQ = [
-  { q: 'What is the Centre for Energy Investment and Innovation?', a: `The Centre for Energy Investment and Innovation (CEII) is ${OVERVIEW.replace(/^Founded in \d{4} and headquartered in Abuja, CEII is /, '')}` },
+  { q: 'What is the Centre for Energy Investment and Innovation?', a: `The Centre for Energy Investment and Innovation (CEII) is ${OVERVIEW.replace(/^CEII is /, '')}` },
   { q: 'Where is CEII located?', a: `CEII is headquartered at ${hq.lines.join(', ')}. It also has an office at ${lagos.lines.join(', ')}.` },
   { q: 'When was CEII founded?', a: `The Centre was founded in ${ORG.founded}.` },
   { q: 'Who founded CEII?', a: `${chair.name}, the Centre’s ${chair.role}.` },
@@ -22,7 +22,7 @@ const faqSchema = { '@type': 'FAQPage', '@id': `https://${ORG.domain}/about#faq`
 ---
 <Base
   title="About CEII"
-  description="The Centre for Energy Investment and Innovation (CEII) is an Abuja-based advisory and investment facilitation organisation, founded in 2022, accelerating investment and innovation in the global energy industry."
+  description="The Centre for Energy Investment and Innovation (CEII) is a multi-disciplinary hub for energy knowledge, investment and innovation, working with experts, governments and industry across Africa and the world. Founded in 2022, it accelerates investment and innovation in the global energy industry."
   image="/og/about.jpg"
   crumbs={[{ name: 'The Centre', href: '/about' }]}
   schema={[person(chair), faqSchema]}
