@@ -36,8 +36,8 @@ interface Copy {
 
 export const COPY: Record<Tongue, Copy> = {
   fr: {
-    title: 'CEII — Centre for Energy Investment and Innovation, Abuja',
-    description: 'Le CEII est une organisation de recherche sur l’énergie basée à Abuja, qui travaille avec les gouvernements, les investisseurs et l’industrie pour une croissance énergétique durable, l’investissement responsable et la sécurité d’approvisionnement.',
+    title: 'CEII | Centre pour l’investissement et l’innovation énergétiques',
+    description: 'Le CEII est un pôle pluridisciplinaire du savoir, de l’investissement et de l’innovation dans l’énergie, avec des experts, des gouvernements et l’industrie en Afrique et dans le monde.',
     descriptor: 'Centre pour l’investissement et l’innovation énergétiques',
     nav: { about: 'Le Centre', work: 'Nos activités', initiatives: 'Initiatives', data: 'Données', finance: 'Financement', contact: 'Contact' },
     englishSite: 'Site en anglais',
@@ -77,8 +77,8 @@ export const COPY: Record<Tongue, Copy> = {
     footer: { rights: 'Tous droits réservés.', legal: 'Informations légales', privacy: 'Confidentialité', terms: 'Conditions d’utilisation', languages: 'Langues' },
   },
   de: {
-    title: 'CEII — Centre for Energy Investment and Innovation, Abuja',
-    description: 'CEII ist eine forschungsorientierte Energieorganisation in Abuja, die mit Regierungen, Investoren und der Industrie für nachhaltiges Energiewachstum, verantwortungsvolle Investitionen und eine sichere Versorgung arbeitet.',
+    title: 'CEII | Zentrum für Energieinvestitionen und Innovation',
+    description: 'CEII ist ein multidisziplinärer Hub für Energiewissen, Investitionen und Innovation – mit Fachleuten, Regierungen und der Industrie in Afrika und weltweit.',
     descriptor: 'Zentrum für Energieinvestitionen und Innovation',
     nav: { about: 'Das Zentrum', work: 'Unsere Arbeit', initiatives: 'Initiativen', data: 'Daten', finance: 'Finanzierung', contact: 'Kontakt' },
     englishSite: 'Englische Website',
@@ -118,8 +118,8 @@ export const COPY: Record<Tongue, Copy> = {
     footer: { rights: 'Alle Rechte vorbehalten.', legal: 'Rechtliches', privacy: 'Datenschutz', terms: 'Nutzungsbedingungen', languages: 'Sprachen' },
   },
   ar: {
-    title: 'CEII — مركز الاستثمار والابتكار في مجال الطاقة، أبوجا',
-    description: 'مركز CEII منظمة بحثية في مجال الطاقة مقرها أبوجا، تعمل مع الحكومات والمستثمرين والقطاع الصناعي من أجل نمو مستدام للطاقة واستثمار مسؤول وإمدادات آمنة.',
+    title: 'CEII | مركز الاستثمار والابتكار في مجال الطاقة',
+    description: 'CEII مركز متعدد التخصصات للمعرفة والاستثمار والابتكار في مجال الطاقة، يعمل مع الخبراء والحكومات والقطاع الصناعي في أفريقيا وحول العالم.',
     descriptor: 'مركز الاستثمار والابتكار في مجال الطاقة',
     nav: { about: 'عن المركز', work: 'مجالات عملنا', initiatives: 'المبادرات', data: 'البيانات', finance: 'التمويل', contact: 'اتصل بنا' },
     englishSite: 'الموقع بالإنجليزية',

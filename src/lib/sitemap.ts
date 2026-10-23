@@ -24,7 +24,7 @@ export type Section = (typeof SECTIONS)[number]
 const day = (iso?: string | null) => (iso ? iso.slice(0, 10) : undefined)
 const REDIRECTED = new Set(['/about/team', '/intelligence', '/terminal'])
 /** Paths another section lists; the pages section skips them so no URL is in two sitemaps. */
-const OWNED = /^\/(countries|prices|exchange-rates|fuel-prices|electricity-prices|data|rankings)(\/|$)/
+const OWNED = /^\/(countries|prices|exchange-rates|fuel-prices|electricity-prices|data|rankings)([/?#]|$)/
 const SUB_ORIGINS = [SUB.fund.origin, SUB.finance.origin, TERMINAL.origin].map((o) => `${o.replace(/\/$/, '')}/`)
 
 export async function sitemapSection(name: Section): Promise<Entry[]> {
