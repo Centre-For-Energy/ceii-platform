@@ -31,6 +31,8 @@ export const GET: APIRoute = () => {
     l('Rankings', '/rankings', 'countries ranked by production, consumption and mix'),
     l('Data catalogue', '/data', 'every dataset with its source and licence'),
     l('Sources and methodology', '/sources', 'publishers, licences and update frequency of each feed'),
+    l('Methodology', '/methodology', 'how CEII treats indicators, prices, rankings and corrections'),
+    l('Corrections log', '/corrections', 'confirmed errors, what changed and when'),
     '',
     '## News',
     l('Newsroom', '/news', 'CEII Desk reporting on energy, each article listing its sources'),

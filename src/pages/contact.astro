@@ -16,7 +16,7 @@ const MESSAGES: Record<string, { tone: 'ok' | 'err'; text: string }> = {
   unavailable: { tone: 'err', text: 'The contact form is not available right now. Please email the Centre directly.' },
 }
 const msg = status ? MESSAGES[status] : null
-const topics = ['General enquiry', 'Membership', 'Advisory services', 'Research and data', 'Media', ...INITIATIVES.map((i) => i.title)]
+const topics = ['General enquiry', 'Correction request', 'Membership', 'Advisory services', 'Research and data', 'Media', ...INITIATIVES.map((i) => i.title)]
 ---
 <Base image="/og/contact.jpg" title="Contact CEII" description="Contact the Centre for Energy Investment and Innovation in Abuja: office address, email and enquiry form.">
   <PageHead

@@ -63,6 +63,10 @@ CREATE TABLE IF NOT EXISTS pageviews (
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY, at TEXT NOT NULL, user_id INTEGER, actor TEXT NOT NULL DEFAULT '', action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS corrections (
+  id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, correction TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'corrected' CHECK (status IN ('corrected','withdrawn')), created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
 `
 
 export function getDb() {

@@ -4,6 +4,7 @@ import PageHead from '@/components/PageHead.astro'
 import LineChart from '@/components/LineChart.astro'
 import SourceNote from '@/components/SourceNote.astro'
 import Arrow from '@/components/Arrow.astro'
+import CiteBlock from '@/components/CiteBlock.astro'
 import { getCrude, getFred, getFx, getNews } from '@/lib/data'
 import { newsSlug } from '@/lib/data/newsroom'
 import { LITRES_PER_BARREL, LITRES_PER_GALLON, PRICES, priceBySlug, priceStats } from '@/lib/markets'
@@ -109,6 +110,13 @@ import { TERMINAL_URL } from '@/lib/site'
         <a class="btn btn-ghost" href={`/prices/${def.slug}.csv`} download>Download CSV</a>
         <a class="btn btn-ghost" href={TERMINAL_URL}>Open in the Energy Terminal <Arrow /></a>
       </p>
+      <CiteBlock
+        title={`${def.title} (${def.unit})`}
+        author={def.source === 'eia' ? 'U.S. Energy Information Administration; Centre for Energy Investment and Innovation (CEII)' : 'International Monetary Fund; Centre for Energy Investment and Innovation (CEII)'}
+        url={`https://centreforenergy.org/prices/${def.slug}`}
+        licence={def.source === 'eia' ? 'U.S. EIA public domain' : 'IMF terms of use'}
+        retrieved={snap.fetchedAt}
+      />
     </section>
 
     {st && (

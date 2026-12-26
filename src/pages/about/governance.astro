@@ -45,6 +45,30 @@ const dg = { ...GOVERNANCE.dg, role: LEADERSHIP[0].role }
   </section>
 
   <section class="section-tight">
+    <div class="wrap ov">
+      <p class="kicker"><span class="band"></span>Ownership and independence</p>
+      <h2 class="h-2">Who publishes this site</h2>
+      <div class="prose">
+        <p>
+          The website, the newsroom and the data pages are published by the Centre for Energy Investment and Innovation (CEII)
+          itself, from its office in Abuja. The Centre is an advisory and investment facilitation organisation; its work for
+          governments and institutions is described under <a href="/programmes">programmes</a>.
+        </p>
+        <p>
+          The newsroom carries no advertising and no sponsored content. Where an item concerns a client, partner or project of
+          the Centre, the item says so. Editorial decisions, corrections and withdrawals rest with the Centre’s editors, not with
+          a funder or client.
+        </p>
+        <p>
+          Errors are corrected on the page and recorded in the public <a href="/corrections">corrections log</a>. The rules for
+          the newsroom are in the <a href="/news/standards">newsroom standards</a>; the rules for data are in the
+          <a href="/methodology">methodology</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
     <div class="wrap note">
       <p class="small muted">
         Board membership and biographies are published once confirmed by the Centre. For governance enquiries, write to
@@ -77,4 +101,6 @@ const dg = { ...GOVERNANCE.dg, role: LEADERSHIP[0].role }
   blockquote footer { color: var(--on-field-muted); margin-top: 0.75rem; }
   @media (max-width: 56rem) { .dg { grid-template-columns: 1fr; } }
   .note { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
+  .ov { max-width: 48rem; }
+  .ov .prose { margin-top: 1rem; }
 </style>

@@ -4,6 +4,7 @@ import PageHead from '@/components/PageHead.astro'
 import LineChart from '@/components/LineChart.astro'
 import SourceNote from '@/components/SourceNote.astro'
 import Arrow from '@/components/Arrow.astro'
+import CiteBlock from '@/components/CiteBlock.astro'
 import { getIndicators } from '@/lib/data'
 import { COUNTRY_NAMES, INDICATORS, REGIONS, THEMES, bySlug } from '@/lib/data/indicators'
 import WorldMap from '@/components/WorldMap.astro'
@@ -132,6 +133,13 @@ const direction = (d: number) => {
           <p class="small">{ind.sourceNote}</p>
         </details>
       )}
+      <CiteBlock
+        title={`${def.title} (${def.code})`}
+        author="World Bank, World Development Indicators; Centre for Energy Investment and Innovation (CEII)"
+        url={`https://centreforenergy.org/data/indicators/${def.slug}`}
+        licence="CC BY 4.0"
+        retrieved={wb.fetchedAt}
+      />
     </section>
 
     <section class="world-sec" aria-labelledby="w-h">

@@ -1,0 +1,58 @@
+name: Uptime
+
+# Scheduled probe of the public site and its subdomains. On failure it opens
+# (or updates) an issue labelled "uptime" so the problem is not missed.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe public endpoints
+        id: probe
+        run: |
+          fail=""
+          check() {
+            code=$(curl -sS -L -o /dev/null -w '%{http_code}' --max-time 25 "$1" || echo 000)
+            echo "$1 -> $code"
+            if [ "$code" != "200" ]; then
+              fail="${fail}- $1 returned $code\n"
+            fi
+          }
+          check https://centreforenergy.org/
+          check https://centreforenergy.org/api/health
+          check https://centreforenergy.org/corrections
+          check https://terminal.centreforenergy.org/
+          check https://fund.centreforenergy.org/
+          check https://finance.centreforenergy.org/
+          if [ -n "$fail" ]; then
+            {
+              echo "failed=true"
+              echo "detail<<EOF"
+              printf '%b' "$fail"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the uptime issue
+        if: steps.probe.outputs.failed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DETAIL: ${{ steps.probe.outputs.detail }}
+        run: |
+          gh label create uptime --repo "$GITHUB_REPOSITORY" --color B60205 --description "Automatic uptime check failure" --force >/dev/null || true
+          body=$(printf 'The scheduled uptime check failed at %s UTC.\n\nFailures:\n%b\nRun: %s/%s/actions/runs/%s' \
+            "$(date -u +'%Y-%m-%d %H:%M')" "$DETAIL" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --label uptime --state open --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "Uptime check failing" --label uptime --body "$body"
+          fi

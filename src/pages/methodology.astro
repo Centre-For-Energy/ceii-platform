@@ -1,0 +1,121 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import Arrow from '@/components/Arrow.astro'
+import { INDICATORS, THEMES, type Theme } from '@/lib/data/indicators'
+import { ORG } from '@/lib/site'
+
+const themes = Object.keys(THEMES) as Theme[]
+const byTheme = (t: Theme) => INDICATORS.filter((i) => i.theme === t)
+const direction = (b: 'higher' | 'lower' | 'neutral') => (b === 'higher' ? 'Higher is better' : b === 'lower' ? 'Lower is better' : 'No direction; read with context')
+---
+<Base
+  image="/og/data.jpg"
+  title="Methodology"
+  description="How CEII collects, checks, labels and presents its data: World Bank indicators, energy prices, rankings, newsroom automation, corrections and reuse."
+  crumbs={[{ name: 'Data', href: '/data' }, { name: 'Methodology', href: '/methodology' }]}
+>
+  <PageHead
+    title="Methodology"
+    lede="Where the numbers come from, how they are treated, and what the Centre does not do."
+    crumbs={[{ href: '/data', label: 'Data' }, { href: '/methodology', label: 'Methodology' }]}
+  />
+
+  <div class="wrap prose meth">
+    <p class="lede">
+      Every figure on this site names its publisher and the time CEII retrieved it. The <a href="/sources">sources page</a> lists
+      each feed, its licence, how often it is refreshed and its caveats. This page sets out the choices CEII makes when it turns
+      those feeds into series, rankings and stories.
+    </p>
+
+    <h2>Collection and availability</h2>
+    <ul>
+      <li>The Centre fetches each source itself and keeps the last verified snapshot. Pages render from that snapshot, so a slow publisher never holds up a page.</li>
+      <li>When a source has not answered, the page says so. CEII does not substitute a similar series, a model estimate or an older figure presented as current.</li>
+      <li>Retrieval times are shown in UTC. Each snapshot also carries the publisher’s own update date where the publisher gives one.</li>
+    </ul>
+
+    <h2 id="indicators">World Development Indicators</h2>
+    <p>
+      The country and regional series come from the World Bank’s World Development Indicators, under CC BY 4.0. Values are shown
+      as published: CEII does not fill gaps, interpolate missing years or rebase the series. Each value keeps the year the World
+      Bank reports it for, and years differ between economies where reporting schedules differ. Regional and world figures are
+      the World Bank’s own aggregates, not CEII calculations.
+    </p>
+    <p>
+      The “Change since” figure compares the latest reported value with the most recent value at least ten years earlier. The base
+      year is printed beside the number. Rankings order economies by the latest available value and show each economy’s year, so
+      a rank can compare different years. Percentages are shown as percentage points in changes.
+    </p>
+    {themes.map((t) => (
+      <section class="theme">
+        <h3 class="h-3">{THEMES[t].title}</h3>
+        <p class="small muted">{THEMES[t].blurb}</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Series</th><th scope="col">Code</th><th scope="col">Unit</th><th scope="col">Reading</th></tr></thead>
+            <tbody>
+              {byTheme(t).map((i) => (
+                <tr>
+                  <th scope="row"><a href={`/data/indicators/${i.slug}`}>{i.title}</a></th>
+                  <td><code>{i.code}</code></td>
+                  <td>{i.unit}</td>
+                  <td>{direction(i.better)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+
+    <h2 id="prices">Energy and commodity prices</h2>
+    <p>
+      Daily spot prices and monthly averages come from the U.S. Energy Information Administration and the International Monetary
+      Fund, each under its own terms. A daily series shows trading days only. A monthly average is the average of the daily
+      observations the publisher reports for that month. Currency conversions use the day’s reference rate and are labelled as a
+      conversion of an international benchmark, not as a local retail price. The <a href="/prices">prices section</a> names the
+      publisher on each page.
+    </p>
+
+    <h2 id="newsroom">Newsroom and the CEII Desk</h2>
+    <p>
+      CEII Desk articles are drafted automatically from credited reporting and the Centre’s data, then checked by fixed rules
+      before publication. Every article lists its sources and states that it was written by the Desk. Editors can correct or
+      withdraw any item; the <a href="/news/standards">newsroom standards</a> describe the process in full.
+    </p>
+
+    <h2 id="corrections">Corrections</h2>
+    <p>
+      Data can be revised by its publisher and prose can contain errors. Send an error to
+      <a href={`mailto:${ORG.email}?subject=Correction%20request`}>{ORG.email}</a> or use the contact form. Confirmed corrections
+      are recorded in the public <a href="/corrections">corrections log</a> with the date and what changed.
+    </p>
+
+    <h2 id="reuse">Licence and reuse</h2>
+    <p>
+      CEII-authored datasets are published under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.
+      Third-party data remains under the publisher’s licence, listed on <a href="/legal/credits">credits</a>. Each dataset page
+      carries a ready citation; the <a href="/data/api">open data API</a> returns the same series as JSON with provenance
+      attached.
+    </p>
+
+    <p class="meth-links">
+      <a class="btn btn-ghost" href="/sources">Sources and licences <Arrow /></a>
+      <a class="btn btn-ghost" href="/corrections">Corrections log <Arrow /></a>
+      <a class="btn btn-ghost" href="/data/api">Open data API <Arrow /></a>
+    </p>
+  </div>
+</Base>
+
+<style>
+  .meth { max-width: 52rem; padding-block: 1rem 3rem; }
+  .meth h2 { margin-top: 2.25rem; }
+  .theme { margin-top: 1.5rem; }
+  .theme table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); margin-top: 0.75rem; }
+  .theme th, .theme td { text-align: left; vertical-align: top; padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1px solid var(--line); }
+  .theme thead th { font-weight: 700; border-bottom: 2px solid var(--ink); }
+  .theme code { font-size: var(--t-xs); }
+  .table-wrap { overflow-x: auto; }
+  .meth-links { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
+</style>

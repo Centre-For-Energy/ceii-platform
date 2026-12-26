@@ -1,0 +1,80 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { sameOrigin } from '@/lib/cms/auth'
+import { addCorrection, listCorrections, removeCorrection } from '@/lib/cms/corrections'
+
+const saved = Astro.url.searchParams.get('saved') === '1'
+const bad = Astro.url.searchParams.get('bad') === '1'
+if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
+  const f = await Astro.request.formData()
+  const id = Number(f.get('id'))
+  if (f.get('_action') === 'delete') removeCorrection(id)
+  else {
+    const url = String(f.get('url') ?? '').trim()
+    const title = String(f.get('title') ?? '').trim()
+    const summary = String(f.get('summary') ?? '').trim()
+    const correction = String(f.get('correction') ?? '').trim()
+    const status = f.get('status') === 'withdrawn' ? 'withdrawn' : 'corrected'
+    if (!url.startsWith('/') || !title || !summary || !correction) return Astro.redirect('/admin/corrections?bad=1')
+    addCorrection({ url, title, summary, correction, status })
+  }
+  return Astro.redirect('/admin/corrections?saved=1')
+}
+let rows: ReturnType<typeof listCorrections> = []
+try { rows = listCorrections() } catch { /* database not ready */ }
+const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric' })
+---
+<Admin title="Corrections" active="corrections">
+  <div class="a-head"><h1>Corrections</h1><span class="muted">Confirmed errors, shown on the public <a href="/corrections" target="_blank" rel="noopener">corrections log</a>.</span></div>
+  {saved && <p class="flash ok" role="status">Saved.</p>}
+  {bad && <p class="flash err" role="alert">Add a page path that starts with /, a title, a short summary and what changed.</p>}
+  <div class="card">
+    <h2 class="h-3">Record a correction</h2>
+    <form method="post" class="form">
+      <div class="row2">
+        <label>Page path <span class="hint">For example /news/some-story or /data/indicators/electricity-access</span>
+          <input name="url" required maxlength="300" placeholder="/news/…" />
+        </label>
+        <label>Item title
+          <input name="title" required maxlength="200" />
+        </label>
+      </div>
+      <label>Short summary <span class="hint">Shown in the log. One sentence on what was wrong.</span>
+        <input name="summary" required maxlength="500" />
+      </label>
+      <label>Correction <span class="hint">What changed or why the item was withdrawn.</span>
+        <textarea name="correction" required maxlength="4000" style="min-height: 7rem"></textarea>
+      </label>
+      <div class="row2">
+        <label>Outcome
+          <select name="status">
+            <option value="corrected">Corrected</option>
+            <option value="withdrawn">Withdrawn</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions"><button class="btn btn-orange" type="submit">Publish correction</button></div>
+    </form>
+  </div>
+  {rows.length ? (
+    <table class="tbl" style="margin-top: 1.25rem">
+      <thead><tr><th>Date</th><th>Item</th><th>Summary</th><th>Outcome</th><th></th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <td class="small">{when(r.created_at)}</td>
+            <td><a href={r.url} target="_blank" rel="noopener">{r.title}</a></td>
+            <td class="small">{r.summary}</td>
+            <td><span class="pill">{r.status}</span></td>
+            <td>
+              <form method="post">
+                <input type="hidden" name="id" value={r.id} />
+                <button class="linkbtn" name="_action" value="delete" data-confirm="Remove this entry from the public log?">Delete</button>
+              </form>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ) : <div class="card" style="margin-top: 1.25rem"><p>No corrections recorded yet.</p></div>}
+</Admin>

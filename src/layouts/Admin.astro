@@ -14,6 +14,7 @@ const NAV = [
   ...(user?.role === 'admin' ? [{ href: '/admin/subscribers', label: 'Newsletter', id: 'subscribers' }] : []),
   { href: '/admin/media', label: 'Media', id: 'media' },
   { href: '/admin/signatures', label: 'Email signatures', id: 'signatures' },
+  { href: '/admin/corrections', label: 'Corrections', id: 'corrections' },
   { href: '/admin/account', label: 'Your account', id: 'account' },
   ...(user?.role === 'admin' ? [{ href: '/admin/users', label: 'Team access', id: 'users' }] : []),
   ...(user?.role === 'admin' ? [{ href: '/admin/audit', label: 'Audit log', id: 'audit' }] : []),

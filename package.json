@@ -24,7 +24,8 @@
     "world": "node scripts/build-world.mjs",
     "geoip": "node scripts/fetch-geoip.mjs",
     "backup": "bash deploy/backup.sh",
-    "backup:full": "bash deploy/backup.sh --mirror"
+    "backup:full": "bash deploy/backup.sh --mirror",
+    "restore-test": "bash deploy/restore-test.sh"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.2",

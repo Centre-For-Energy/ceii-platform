@@ -113,10 +113,19 @@ Cloudflare sits in front of the host, filters junk traffic before it reaches the
 ### 1. Put the domain behind Cloudflare
 
 1. Create an account at <https://dash.cloudflare.com> and add `centreforenergy.org`.
-2. In Cloudflare, review the DNS records it copied (the main `A` record must be `66.29.141.225`, the hosting account's address). Keep them **Proxied** (orange cloud).
-3. At Namecheap → Domain List → Manage → Nameservers → Custom DNS, replace the two `dns1/2.namecheaphosting.com` entries with the two nameservers Cloudflare shows.
-4. When Cloudflare shows the zone as **Active**, open SSL/TLS and choose **Full (strict)** so the hop to the host stays encrypted.
-5. Under **Security → Bots**, turn on **Bot Fight Mode**.
+2. In Cloudflare DNS, check that every record exists. The `A` records for `@`, `fund`, `finance`, `terminal`, `data`, `news`, `mail`, `cpanel`, `whm`, `ftp`, `webdisk`, `webmail`, `autoconfig` and `autodiscover` point to the host address `66.29.141.225`; `www` is a CNAME to the root. MX (three hosts), SPF, `default._domainkey` (DKIM), `_dmarc` and the Google verification TXT must also be present. Cloudflare's scan often misses `fund`, `finance`, `terminal` and DKIM: add them by hand before switching.
+3. Set the proxy (cloud icon) per record:
+   - **Proxied (orange):** `@`, `www`, `fund`, `finance`, `terminal`, `data`, `news`.
+   - **DNS only (grey):** `mail`, `webmail`, `cpanel`, `whm`, `webdisk`, `ftp`, `cpcalendars`, `cpcontacts`, `autoconfig`, `autodiscover`. Cloudflare carries web ports only, so mail apps, cPanel and FTP break if these are orange. The "origin IP exposed" warning is expected while mail runs on the same server.
+4. Make sure DNSSEC is off at the registrar (it can be enabled at Cloudflare later).
+5. Change the nameservers at the **registrar**, Whogohost/GO54 (not the hosting provider): replace `dns1.web-hosting.com` and `dns2.web-hosting.com` with the two nameservers Cloudflare shows (`lewis.ns.cloudflare.com`, `norah.ns.cloudflare.com`). Keep the old ones out.
+6. Wait until Cloudflare shows **Active**. The .org registry must publish the change first; this takes minutes to a few hours. The site stays on the old DNS until then.
+7. When Active, open SSL/TLS and choose **Full (strict)** so the hop to the host stays encrypted. Under **Rules → Settings**, turn on **Always Use HTTPS**. Under **Security → Bots**, turn on **Bot Fight Mode**.
+8. Test the home page, `terminal.`, `fund.`, `finance.`, the contact form, one test email from admin, and a mail app.
+
+### Lock the origin to Cloudflare (after the zone is Active)
+
+With the site live through Cloudflare, block direct access to the host so nobody can bypass the proxy. The tested snippet is in [`deploy/cloudflare-origin.htaccess`](deploy/cloudflare-origin.htaccess): it allows only Cloudflare's published address ranges. Copy it to the top of `public_html/.htaccess` and to the `.htaccess` of any separate docroot for `fund.`, `finance.` or `terminal.`. Do this **only after** Active: while DNS still points direct, it returns 403 to every visitor. Mail and cPanel stay reachable because they use DNS-only records on other ports.
 
 ### 2. Turn on the human check (Turnstile)
 
@@ -169,6 +178,8 @@ npm run rollback -- <id>       # a specific release (ls ~/ceii-app/releases)
 | `/api/status` | Freshness of every data source (JSON) |
 | `/sources#status` | The same, for people |
 
+A built-in monitor runs in GitHub Actions: `.github/workflows/uptime.yml` probes the home page, `/api/health`, `/corrections`, `terminal.`, `fund.` and `finance.` every 15 minutes. On failure it opens an issue labelled `uptime` (and adds a comment to it while the problem lasts), which also emails repository watchers. Run it by hand from **Actions → Uptime → Run workflow**.
+
 Application logs are in cPanel **Setup Node.js App** → your app → the log file path shown there (usually `~/ceii-app/stderr.log`).
 
 ## Backups and recovery
@@ -176,7 +187,8 @@ Application logs are in cPanel **Setup Node.js App** → your app → the log fi
 Everything except `.env` and `var/data/` can be rebuilt from Git.
 
 - **Back up `~/ceii-app/.env`** somewhere safe, such as a password manager.
-- **Back up `var/data/`**: the SQLite database (`ceii.db`), `subscribers.json` and uploaded media. `npm run backup` runs `VACUUM INTO` over SSH to make a consistent copy; check the script header for the backup folder on the server.
+- **Back up `var/data/` and more, off-site:** `npm run backup` copies the git bundle, a consistent `VACUUM INTO` database snapshot, uploads, `.env`, crontab, the live release and a restore guide into `~/CEII-Backups/<timestamp>/` on your computer (newest 10 kept, readable only by you). `npm run backup:full` also makes a static HTML mirror of the public site. Run it on a schedule (for example a weekly launchd job or cron entry calling `bash deploy/backup.sh`) and keep the folder on an encrypted disk: it holds `.env`.
+- **Prove the backup restores:** `npm run restore-test` opens the newest backup in a temporary folder, checks the code bundle, release, `.env` and database snapshot, runs SQLite `integrity_check` and prints PASS or FAIL. Run it after each backup (or weekly) so a broken backup is found before it is needed.
 - `var/cache/` rebuilds itself. If it is deleted, the site serves the seed snapshot shipped with the release until the next refresh.
 - cPanel's own daily backups (on plans that include them) cover the whole home directory.
 
@@ -189,6 +201,7 @@ To rebuild from nothing on a new account, repeat the one-time setup, restore `.e
 | "We're sorry, but something went wrong" | The app failed to start. Read the log in Setup Node.js App, and confirm `~/ceii-app/current` exists (it is created by the first deploy). |
 | Deploy says SSH failed | Key imported **and authorised** in cPanel? Using port 21098? |
 | Health check never shows the new release | Was Passenger restarted? Run `touch ~/ceii-app/tmp/restart.txt` or click **Restart** in Setup Node.js App. |
+| 403 from your own connection after origin lockdown | You are hitting the host address directly. Go through `https://centreforenergy.org`, or remove the block from `public_html/.htaccess`. |
 | A data panel says "Unavailable" | That provider is down or blocked from the server. The panel recovers by itself; `/api/status` shows the error. |
 | Contact form missing | `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` must all be set in `.env`. |
 

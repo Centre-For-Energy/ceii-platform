@@ -1,0 +1,53 @@
+---
+/**
+ * Citation block for a dataset page. Gives one ready-to-paste reference with
+ * author, title, retrieval date, address and licence, and a copy button.
+ */
+interface Props {
+  title: string
+  author: string
+  url: string
+  licence: string
+  /** ISO timestamp when the data was retrieved; defaults to today. */
+  retrieved?: string | null
+}
+const { title, author, url, licence, retrieved } = Astro.props
+const when = new Date(retrieved ?? Date.now())
+const date = Number.isNaN(when.getTime())
+  ? 'today'
+  : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const citation = `${author}. “${title}”. Centre for Energy Investment and Innovation. Retrieved ${date}, from ${url}. Licence: ${licence}.`
+---
+<section class="cite" aria-label="Citation">
+  <h3 class="h-4">Cite this dataset</h3>
+  <p class="cite-text" data-cite-text>{citation}</p>
+  <div class="cite-row">
+    <button type="button" class="btn btn-ghost" data-cite-copy>Copy citation</button>
+    <span class="small muted" role="status" data-cite-status></span>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-cite-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const box = btn.closest('.cite')
+      const text = box?.querySelector('[data-cite-text]')?.textContent?.trim() ?? ''
+      const status = box?.querySelector<HTMLElement>('[data-cite-status]')
+      try {
+        await navigator.clipboard.writeText(text)
+        if (status) status.textContent = 'Copied.'
+      } catch {
+        if (status) status.textContent = 'Select the text above to copy it.'
+      }
+    })
+  })
+</script>
+
+<style>
+  .cite { border-top: 1px solid var(--line); padding-top: 1rem; display: grid; gap: 0.65rem; justify-items: start; }
+  .cite-text {
+    font-size: var(--t-sm); line-height: 1.55; background: var(--mist); border-left: 3px solid var(--green);
+    padding: 0.75rem 0.9rem; border-radius: 0 var(--radius-s) var(--radius-s) 0; overflow-wrap: anywhere;
+  }
+  .cite-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+</style>

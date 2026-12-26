@@ -11,8 +11,8 @@ import { ORG } from '@/lib/site'
   <PageHead title="Newsroom standards" lede="How the CEII Newsroom is run, how its articles are produced, and how to reach it." crumbs={[{ href: '/news', label: 'Newsroom' }]} />
   <section class="section">
     <div class="wrap prose std">
-      <h2>Ownership</h2>
-      <p>The Newsroom is published by the {ORG.name} (CEII), an energy organisation headquartered at {ORG.offices[0]!.street}, {ORG.offices[0]!.locality}, Nigeria. It carries no advertising and no sponsored content.</p>
+      <h2>Ownership and funding</h2>
+      <p>The Newsroom is published by the {ORG.name} (CEII), an energy organisation headquartered at {ORG.offices[0]!.street}, {ORG.offices[0]!.locality}, Nigeria. The Centre itself is the publisher. It carries no advertising and no sponsored content. The Centre’s advisory work is described under <a href="/programmes">programmes</a>; where an item concerns a client, partner or project of the Centre, the item says so. Editorial decisions, corrections and withdrawals rest with the Centre’s editors. More on who runs the site is on <a href="/about/governance">governance</a>.</p>
 
       <h2>What the Newsroom publishes</h2>
       <p>Two kinds of item appear, always labelled:</p>
@@ -23,13 +23,19 @@ import { ORG } from '@/lib/site'
 
       <h2>How CEII Desk articles are produced</h2>
       <p>The CEII Desk is automated. It groups reports of the same event from different outlets, reads the publicly available text where the publisher’s robots.txt permits, and drafts an article in its own words with a language model. Before anything is published, automatic checks reject drafts that copy passages from the sources, that are too short to stand on their own, or that rely on a single headline without the full reporting. Figures from the Centre’s data carry their year and source.</p>
-      <p>Every article states that it was written by the CEII Desk, and its sources are listed and linked. The Centre does not independently verify events reported by others; the original publishers remain the source of record. The Centre’s editors can withdraw any article.</p>
+      <p>Every article states that it was written by the CEII Desk, and its sources are listed and linked. The Centre does not independently verify events reported by others; the original publishers remain the source of record. The Centre’s editors can withdraw any article. Automated drafting does not decide what the Newsroom covers, does not choose which story leads, and does not handle corrections.</p>
 
       <h2>Dates</h2>
       <p>Articles are dated when they are published on this site. Coverage of the Centre by other outlets is listed separately, under each article’s original date, in <a href="/about/media">CEII in the media</a>.</p>
 
       <h2>Corrections</h2>
-      <p>If an article contains an error, write to <a href={`mailto:${ORG.email}?subject=Correction%20request`}>{ORG.email}</a> with the article’s address and the correction. Confirmed errors are corrected, or the article is withdrawn.</p>
+      <p>If an article contains an error, write to <a href={`mailto:${ORG.email}?subject=Correction%20request`}>{ORG.email}</a> or use the <a href="/contact?topic=Correction%20request">contact form</a> with the article’s address and the correction. Confirmed errors are corrected, or the article is withdrawn. Every confirmed correction is recorded, with its date and the change, in the public <a href="/corrections">corrections log</a>.</p>
+
+      <h2>Right of reply and complaints</h2>
+      <p>A person or organisation named in a CEII Desk article may ask for a reply or for a correction. Write to <a href={`mailto:${ORG.email}?subject=Complaint`}>{ORG.email}</a> with the article address. The Centre replies within five working days and says what it will do. If an item is wrong, it is corrected or withdrawn and the change is logged.</p>
+
+      <h2>Data and methods</h2>
+      <p>Figures taken from the Centre’s data carry their year and source. How CEII collects, checks and presents data is set out in the <a href="/methodology">methodology</a>.</p>
 
       <h2>Contact</h2>
       <p>Newsroom enquiries: <a href={`mailto:${ORG.email}`}>{ORG.email}</a>, <a href={`tel:${ORG.phone}`}>{ORG.phoneDisplay}</a>. Postal address: {ORG.offices[0]!.lines.join(', ')}.</p>
