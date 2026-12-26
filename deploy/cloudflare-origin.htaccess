@@ -1,8 +1,13 @@
-# Allow only Cloudflare to reach the web application on Apache / cPanel hosting.
+# Allow only requests that came through Cloudflare to reach the web application.
 #
 # WHEN TO USE: only after Cloudflare shows centreforenergy.org as Active and
 # the site loads through Cloudflare. Enabling this while DNS still points
 # visitors straight at the host returns 403 to everyone.
+#
+# HOW IT WORKS: Cloudflare adds the CF-Connecting-IP header to every request
+# it forwards. A direct request to the host IP does not carry it, so it gets
+# 403. Let's Encrypt validation files are exempt so certificate renewal keeps
+# working even when a challenge is fetched directly.
 #
 # BEFORE YOU ENABLE:
 #  - Keep mail, webmail, cPanel, WHM, FTP and WebDisk records DNS-only (grey
@@ -14,30 +19,15 @@
 #  - Direct requests to the host IP return 403. Test from outside Cloudflare
 #    with: curl -H 'Host: centreforenergy.org' https://66.29.141.225/ -k
 #
-# Address ranges published by Cloudflare at https://www.cloudflare.com/ips/
-# Check them again before enabling; Cloudflare changes them rarely.
-<IfModule mod_authz_core.c>
-  Require all denied
-  Require ip 173.245.48.0/20
-  Require ip 103.21.244.0/22
-  Require ip 103.22.200.0/22
-  Require ip 103.31.4.0/22
-  Require ip 141.101.64.0/18
-  Require ip 108.162.192.0/18
-  Require ip 190.93.240.0/20
-  Require ip 188.114.96.0/20
-  Require ip 197.234.240.0/22
-  Require ip 198.41.128.0/17
-  Require ip 162.158.0.0/15
-  Require ip 104.16.0.0/13
-  Require ip 104.24.0.0/14
-  Require ip 172.64.0.0/13
-  Require ip 131.0.72.0/22
-  Require ip 2400:cb00::/32
-  Require ip 2606:4700::/32
-  Require ip 2803:f800::/32
-  Require ip 2405:b500::/32
-  Require ip 2405:8100::/32
-  Require ip 2a06:98c0::/29
-  Require ip 2c0f:f248::/32
+# STRONGER OPTION (recommended): a direct client can fake CF-Connecting-IP.
+# Add a Cloudflare Transform Rule that sets a secret header (for example
+# X-CEII-Origin-Auth) on every origin request, store the same value in this
+# file as an environment variable or hard-coded check, and require both
+# headers. Keep the secret out of the public repository.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_URI} ^/\.well-known/acme-challenge/
+  RewriteRule ^ - [L]
+  RewriteCond %{HTTP:CF-Connecting-IP} ^$
+  RewriteRule ^ - [F,L]
 </IfModule>
