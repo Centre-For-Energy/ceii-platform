@@ -1,0 +1,97 @@
+---
+import Base from '@/layouts/Base.astro'
+import PageHead from '@/components/PageHead.astro'
+import { searchAll } from '@/lib/search'
+
+const raw = (Astro.url.searchParams.get('q') ?? '').replace(/\s+/g, ' ').trim().slice(0, 80)
+const results = raw ? await searchAll(raw) : null
+const SUGGEST = ['Nigeria', 'solar', 'LNG', 'electricity access', 'OPEC', 'mini-grid', 'gas flaring', 'Brent']
+---
+<Base title={raw ? `Search: ${raw}` : 'Search'} description="Search the Centre's countries, datasets, newsroom, insights, events, publications and glossary."
+  noindex={!!raw} crumbs={[{ name: 'Search', href: '/search' }]} maxAge={0}>
+  <PageHead title="Search the Centre" lede="Countries, datasets, news, insights, events, publications and glossary terms in one place."
+    crumbs={[{ href: '/search', label: 'Search' }]} />
+
+  <section class="section-tight">
+    <div class="wrap sw">
+      <form class="sf" method="get" action="/search" role="search">
+        <label class="sr-only" for="q">Search the site</label>
+        <input id="q" type="search" name="q" value={raw} maxlength="80" placeholder="Country, fuel, policy or indicator — for example Kenya solar" autocomplete="off" required />
+        <button class="btn btn-orange" type="submit">Search</button>
+      </form>
+
+      {!raw && (
+        <div class="sug">
+          <p class="small muted">Try one of these:</p>
+          <ul role="list">
+            {SUGGEST.map((s) => <li><a class="chip" href={`/search?q=${encodeURIComponent(s)}`}>{s}</a></li>)}
+          </ul>
+        </div>
+      )}
+
+      {results && results.hits.length > 0 && (
+        <>
+          <p class="small muted" role="status">{results.total} result{results.total === 1 ? '' : 's'} for “{raw}”</p>
+          <ol class="hits" role="list">
+            {results.hits.map((h) => (
+              <li>
+                <a class="hit" href={h.href}>
+                  <span class="k">{h.kind}</span>
+                  <span class="ht"><b>{h.title}</b><span class="detail">{h.detail}</span></span>
+                  {h.meta && <span class="meta small muted">{h.meta}</span>}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+
+      {results && results.hits.length === 0 && (
+        <div class="none">
+          <p><b>Nothing matched “{raw}”.</b></p>
+          <p class="muted">Check the spelling, try a shorter phrase, or start from one of these:</p>
+          <ul role="list" class="none-l">
+            <li><a href="/countries">Countries</a></li>
+            <li><a href="/data">Data catalogue</a></li>
+            <li><a href="/news">Newsroom</a></li>
+            <li><a href="/glossary">Glossary</a></li>
+          </ul>
+        </div>
+      )}
+    </div>
+  </section>
+</Base>
+<style>
+  .sw { display: grid; gap: 1.25rem; }
+  .sf { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .sf input {
+    flex: 1 1 18rem; min-height: 3rem; padding: 0 1rem; border: 1px solid #8fa29a; border-radius: 999px;
+    background: var(--paper); font-size: var(--t-md); min-width: 0;
+  }
+  .sf input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgb(242 133 47 / 0.4); }
+  .sf .btn { border-radius: 999px; min-height: 3rem; }
+  .sug ul, .none-l { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+  .chip {
+    display: inline-block; padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper); color: var(--ink); font-size: var(--t-sm); font-weight: 600; text-decoration: none;
+  }
+  .chip:hover { border-color: var(--green); color: var(--green); }
+  .hits { display: grid; border-top: 1px solid var(--line); }
+  .hit {
+    display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 0.9rem; align-items: start;
+    padding: 0.95rem 0.25rem; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink);
+  }
+  .hit:hover b { color: var(--green); text-decoration: underline; }
+  .k {
+    justify-self: start; font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--green); background: var(--mist); border-radius: 999px; padding: 0.2rem 0.55rem; white-space: nowrap;
+  }
+  .ht { display: grid; gap: 0.15rem; min-width: 0; }
+  .detail { color: var(--muted); font-size: var(--t-sm); overflow-wrap: anywhere; }
+  .meta { white-space: nowrap; }
+  .none { display: grid; gap: 0.3rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  @media (max-width: 40rem) {
+    .hit { grid-template-columns: 1fr; gap: 0.3rem; }
+    .meta { white-space: normal; }
+  }
+</style>

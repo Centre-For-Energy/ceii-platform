@@ -1,6 +1,6 @@
 # Deploying to Namecheap shared hosting
 
-The platform runs as a single Node.js application under cPanel's **Setup Node.js App** (Phusion Passenger). There is no database, no Docker and no build step on the server. Every release is a self-contained folder with all dependencies bundled, so the host never runs `npm install`.
+The platform runs as a single Node.js application under cPanel's **Setup Node.js App** (Phusion Passenger). Content, messages, media, the CEII Desk and the newsletter list live in `var/data/` (a SQLite file made by Node's built-in `node:sqlite`, plus JSON and upload files) outside the release folders, so they survive every deploy. There is no Docker and no build step on the server. Every release is a self-contained folder with all dependencies bundled, so the host never runs `npm install`.
 
 ```
 ~/ceii-app/                 ← cPanel "Application root"
@@ -9,6 +9,7 @@ The platform runs as a single Node.js application under cPanel's **Setup Node.js
 ├── current → releases/20261013-a1b2c3d
 ├── releases/               ← last 5 releases, for instant rollback
 ├── var/cache/              ← live data snapshots (survive deploys)
+├── var/data/               ← CMS database, subscribers, uploads (back this up)
 └── tmp/restart.txt         ← touched to restart Passenger
 ```
 
@@ -105,6 +106,30 @@ RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
 RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 ```
 
+## Cloudflare (proxy and human check)
+
+Cloudflare sits in front of the host, filters junk traffic before it reaches the server, and gives the public forms a free "I am human" check (Turnstile). The app already trusts Cloudflare's visitor headers only from Cloudflare's own address ranges (`src/lib/geoip.ts`).
+
+### 1. Put the domain behind Cloudflare
+
+1. Create an account at <https://dash.cloudflare.com> and add `centreforenergy.org`.
+2. In Cloudflare, review the DNS records it copied (the main `A` record must be `66.29.141.225`, the hosting account's address). Keep them **Proxied** (orange cloud).
+3. At Namecheap → Domain List → Manage → Nameservers → Custom DNS, replace the two `dns1/2.namecheaphosting.com` entries with the two nameservers Cloudflare shows.
+4. When Cloudflare shows the zone as **Active**, open SSL/TLS and choose **Full (strict)** so the hop to the host stays encrypted.
+5. Under **Security → Bots**, turn on **Bot Fight Mode**.
+
+### 2. Turn on the human check (Turnstile)
+
+1. In Cloudflare → **Turnstile → Add widget**. Name it `centreforenergy.org`, add the hostnames `centreforenergy.org`, `www.centreforenergy.org`, `fund.centreforenergy.org`, `finance.centreforenergy.org`, `terminal.centreforenergy.org`, and keep the mode **Managed**.
+2. Add both keys to the server's `.env` (here: `~/Production/.env`):
+
+   ```ini
+   PUBLIC_TURNSTILE_SITE_KEY=0x4AAAAAA...
+   TURNSTILE_SECRET_KEY=0x4AAAAAA...
+   ```
+
+3. Restart the app. Each public form (contact, privacy request, newsletter, event registration) now shows the check, and the server rejects a send without a valid answer. The Content-Security-Policy opens for `https://challenges.cloudflare.com` only while both keys are set.
+
 ## Deploying
 
 ```bash
@@ -148,9 +173,10 @@ Application logs are in cPanel **Setup Node.js App** → your app → the log fi
 
 ## Backups and recovery
 
-There is no database. Everything except `.env` can be rebuilt from Git.
+Everything except `.env` and `var/data/` can be rebuilt from Git.
 
 - **Back up `~/ceii-app/.env`** somewhere safe, such as a password manager.
+- **Back up `var/data/`**: the SQLite database (`ceii.db`), `subscribers.json` and uploaded media. `npm run backup` runs `VACUUM INTO` over SSH to make a consistent copy; check the script header for the backup folder on the server.
 - `var/cache/` rebuilds itself. If it is deleted, the site serves the seed snapshot shipped with the release until the next refresh.
 - cPanel's own daily backups (on plans that include them) cover the whole home directory.
 

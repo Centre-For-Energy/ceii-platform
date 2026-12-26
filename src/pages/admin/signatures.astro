@@ -8,7 +8,7 @@ import { signatureHtml, type Person } from '@/lib/signature'
 
 // Mailboxes on the domain (cPanel). Names and titles are filled in by each person.
 const PRESETS: Person[] = [
-  { email: 'chairman@centreforenergy.org', name: 'Grema Sulaiman', title: 'Founder and Chairman', variant: 'executive' },
+  { email: 'chairman@centreforenergy.org', name: 'Grema Sulaiman', title: 'Chairman', variant: 'executive' },
   ...['goni', 'faisal', 'hafsat', 'jamilu', 'suleiman', 'info'].map((u): Person => ({ email: `${u}@centreforenergy.org`, name: u === 'info' ? 'Centre for Energy Investment and Innovation' : '', title: u === 'info' ? 'General enquiries' : '', variant: 'standard' })),
 ]
 const first = PRESETS[0]!
@@ -23,7 +23,7 @@ const first = PRESETS[0]!
       <label>Full name <input name="name" value={first.name} required /></label>
       <label>Title <input name="title" value={first.title} required /></label>
       <label>Email <input name="email" type="email" value={first.email} required /></label>
-      <label>Office line <input name="phone" placeholder="+234 803 988 2858" /></label>
+      <label>Office line <input name="phone" placeholder="+234 805 555 1294" /></label>
       <label>Mobile <span class="muted small">(optional)</span><input name="mobile" /></label>
       <label>Design
         <select name="variant">

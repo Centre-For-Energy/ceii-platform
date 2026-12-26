@@ -13,7 +13,6 @@ const FAQ = [
   { q: 'What is the Centre for Energy Investment and Innovation?', a: `The Centre for Energy Investment and Innovation (CEII) is ${OVERVIEW.replace(/^CEII is /, '')}` },
   { q: 'Where is CEII located?', a: `CEII is headquartered at ${hq.lines.join(', ')}. It also has an office at ${lagos.lines.join(', ')}.` },
   { q: 'When was CEII founded?', a: `The Centre was founded in ${ORG.founded}.` },
-  { q: 'Who founded CEII?', a: `${chair.name}, the Centre’s ${chair.role}.` },
   { q: 'What does CEII do?', a: `Its work covers ${list(PRACTICE.map((p) => p.title.charAt(0).toLowerCase() + p.title.slice(1)))}.` },
   { q: 'What are CEII’s main initiatives?', a: `They are ${list(INITIATIVES.map((i) => i.abbr ? `the ${i.title} (${i.abbr})` : `the ${i.title}`))}.` },
   { q: 'How do I contact CEII?', a: `Email ${ORG.email} or call ${ORG.phoneDisplay}. The contact page has an enquiry form.` },
@@ -144,9 +143,9 @@ const faqSchema = { '@type': 'FAQPage', '@id': `https://${ORG.domain}/about#faq`
         <blockquote class="pull" data-reveal>{chair.quote}</blockquote>
       </div>
     </div>
-    <div class="wrap founder-grid">
-      <h3 class="h-2">About our founder and chairman</h3>
-      <div class="founder-copy">
+    <div class="wrap profile-grid">
+      <h3 class="h-2">About our chairman</h3>
+      <div class="profile-copy">
         {chair.about.map((para, i) => <p class:list={{ first: i === 0 }}>{para}</p>)}
       </div>
     </div>
@@ -268,13 +267,13 @@ const faqSchema = { '@type': 'FAQPage', '@id': `https://${ORG.domain}/about#faq`
   .mv-text { font-size: clamp(1.4rem, 1rem + 1.4vw, 2.1rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; max-width: 24ch; }
   @media (max-width: 48rem) { .mv-grid { grid-template-columns: 1fr; } }
   .role { color: var(--orange-ink); font-weight: 650; }
-  .founder-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(2rem, 5vw, 5rem); margin-top: clamp(3rem, 2rem + 4vw, 5rem); padding-top: clamp(2rem, 1rem + 3vw, 3rem); border-top: 1px solid var(--line); }
-  .founder-copy { display: grid; gap: 1.4rem; max-width: 68ch; }
-  .founder-copy p { font-size: var(--t-md); line-height: 1.75; color: var(--muted); }
-  .founder-copy p.first { font-size: var(--t-lg); line-height: 1.6; color: var(--ink); }
+  .profile-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(2rem, 5vw, 5rem); margin-top: clamp(3rem, 2rem + 4vw, 5rem); padding-top: clamp(2rem, 1rem + 3vw, 3rem); border-top: 1px solid var(--line); }
+  .profile-copy { display: grid; gap: 1.4rem; max-width: 68ch; }
+  .profile-copy p { font-size: var(--t-md); line-height: 1.75; color: var(--muted); }
+  .profile-copy p.first { font-size: var(--t-lg); line-height: 1.6; color: var(--ink); }
   .gov { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.25rem; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--line); }
   .gov p { max-width: 60ch; }
-  @media (max-width: 56rem) { .founder-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 56rem) { .profile-grid { grid-template-columns: 1fr; } }
   .lead-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
   .lead-copy { display: grid; gap: 1.25rem; justify-items: start; }
   .lead-copy .pull-cite b { color: var(--ink); }

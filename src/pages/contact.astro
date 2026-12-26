@@ -11,6 +11,7 @@ const MESSAGES: Record<string, { tone: 'ok' | 'err'; text: string }> = {
   sent: { tone: 'ok', text: 'Message sent. The Centre will reply to the email address you gave.' },
   invalid: { tone: 'err', text: 'Some details are missing. Add your name, a valid email address and a message of at least a sentence, then send again.' },
   limited: { tone: 'err', text: 'Too many messages from this connection in the last hour. Please email the Centre directly instead.' },
+  check: { tone: 'err', text: 'The spam check did not pass. Reload the page and send the message again.' },
   error: { tone: 'err', text: 'The message could not be delivered. Please email the Centre directly instead.' },
   unavailable: { tone: 'err', text: 'The contact form is not available right now. Please email the Centre directly.' },
 }
@@ -70,6 +71,7 @@ const topics = ['General enquiry', 'Membership', 'Advisory services', 'Research 
             </label>
           </div>
           <label>Message <textarea name="message" required minlength="10" maxlength="5000" rows="7"></textarea></label>
+          <div data-turnstile></div>
           <p class="xsmall muted">Your details are used only to reply to this message. See the <a href="/legal/privacy">privacy notice</a>.</p>
           <button class="btn btn-orange" type="submit">Send message</button>
         </form>

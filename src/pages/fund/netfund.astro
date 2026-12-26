@@ -20,7 +20,7 @@ const without = access && pop ? pop.value * (1 - access.value / 100) : null
 ---
 <Base title={`${net.title} (${net.abbr})`} description={`${net.title} (${net.abbr}), proposed by CEII: a blended-finance blueprint to attract foreign direct investment into Nigeria’s energy sector, with domestic gas as a transition fuel and decentralised renewables at scale.`}
   chrome="fund" origin={SUB.fund.origin} canonicalPath="/netfund" maxAge={1800}
-  schema={[{ '@type': 'Project', name: net.title, alternateName: net.abbr, description: net.text, founder: { '@id': `https://${ORG.domain}/#organization` }, areaServed: { '@type': 'Country', name: 'Nigeria' } }]}>
+  schema={[{ '@type': 'Project', name: net.title, alternateName: net.abbr, description: net.text, creator: { '@id': `https://${ORG.domain}/#organization` }, areaServed: { '@type': 'Country', name: 'Nigeria' } }]}>
   <section class="nh on-field">
     <div class="wrap nh-in">
       <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={fundUrl('/')}>Fund Advisory</a></li><li><a href={fundUrl('/netfund')}>NETFUND</a></li></ol></nav>
@@ -39,7 +39,7 @@ const without = access && pop ? pop.value * (1 - access.value / 100) : null
           <li><b>Domestic gas as a transition fuel</b>, using Nigeria’s own gas to displace diesel and petrol generation while cleaner supply is built.</li>
           <li><b>Decentralised renewables at scale</b>: mini-grids and distributed solar that reach homes and businesses the national grid does not.</li>
         </ul>
-        <p>{chair.name}, the Centre’s Founder and Chairman, conceptualised the fund. It sits within CEII’s wider practice of designing sovereign and blended-finance vehicles.</p>
+        <p>{chair.name}, the Centre’s Chairman, conceptualised the fund. It sits within CEII’s wider practice of designing sovereign and blended-finance vehicles.</p>
         <p class="status"><b>Status:</b> proposed. NETFUND is not yet open to investors or applicants, and no one is authorised to collect money in its name.</p>
       </div>
       <aside class="facts" aria-labelledby="why-h">

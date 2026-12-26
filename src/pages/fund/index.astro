@@ -67,7 +67,7 @@ const chair = LEADERSHIP[0]
       <div>
         <h2 id="ap-h" class="h-1">Our approach</h2>
         <p class="lede">{APPROACH.framework}.</p>
-        <blockquote><p>{chair.quote}</p><footer>{chair.name}, {chair.role}</footer></blockquote>
+        <blockquote><p>{chair.quote}</p><footer>{chair.name}, {chair.roleShort}</footer></blockquote>
       </div>
       <ul class="u-pts" role="list">{APPROACH.points.map((p) => <li><b>{p.title}</b><span>{p.text}</span></li>)}</ul>
     </div>

@@ -48,6 +48,7 @@ import { TERMINAL_URL } from '@/lib/site'
     </nav>
 
     <div class="actions">
+      <a class="btn btn-ghost find" href="/search" aria-label="Search this site">Search</a>
       <a class="btn btn-ghost contact" href="/contact">Contact</a>
       <button class="btn menu-btn" type="button" data-menu-open aria-haspopup="dialog" aria-controls="directory">
         <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -76,6 +77,7 @@ import { TERMINAL_URL } from '@/lib/site'
     </div>
     <div class="dir-foot">
       <a class="btn btn-orange" href={TERMINAL_URL}>Open the Energy Terminal <Arrow /></a>
+      <a class="btn btn-ghost" href="/search">Search the site</a>
       <a href={`mailto:${ORG.email}`} class="small">{ORG.email}</a>
     </div>
   </div>
@@ -166,6 +168,7 @@ import { TERMINAL_URL } from '@/lib/site'
   @media (max-width: 66rem) {
     .primary { display: none; }
     .actions { margin-left: auto; }
+    .find { display: none; }
   }
   @media (max-width: 30rem) {
     .word { font-size: 0.86rem; }

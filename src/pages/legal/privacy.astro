@@ -54,7 +54,8 @@ const status = Astro.url.searchParams.get('request')
     The website is hosted by Namecheap on servers in the United States, under that provider’s data processing terms. Email is sent
     through the Centre’s own mail server at the same provider. If the site is served through a security and performance network
     such as Cloudflare, that provider processes request data to protect and deliver the site. Data panels are assembled on the
-    Centre’s server, so your browser does not contact the data providers.
+    Centre’s server, so your browser does not contact the data providers. The message, newsletter, event and privacy forms use
+    Cloudflare Turnstile to confirm that a visitor is human; Cloudflare sees your IP address and browser data for that check.
   </p>
 
   <h2>Your rights</h2>
@@ -79,6 +80,7 @@ const status = Astro.url.searchParams.get('request')
   {status === 'sent' && <p class="flash-ok" role="status">Your request has been received. The Centre will reply to the email address you gave within one month.</p>}
   {status === 'invalid' && <p class="flash-err" role="alert">Some details are missing. Add your name, a valid email address and the request, then send again.</p>}
   {status === 'limited' && <p class="flash-err" role="alert">Several requests have come from this connection in the last hour. Try again later, or email info@centreforenergy.org.</p>}
+  {status === 'check' && <p class="flash-err" role="alert">The spam check did not pass. Reload the page and send the request again.</p>}
   <form class="req" method="post" action="/api/privacy-request" data-guard>
     <div class="two">
       <label>Full name <input name="name" required maxlength="120" autocomplete="name" /></label>
@@ -99,6 +101,7 @@ const status = Astro.url.searchParams.get('request')
     </div>
     <label>Details <textarea name="details" rows="4" maxlength="3000" placeholder="For example, the email address you subscribed with."></textarea></label>
     <input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true" />
+    <div data-turnstile></div>
     <p><button class="btn btn-orange">Send request</button></p>
   </form>
 

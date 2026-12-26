@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     name: Type-check, test, build
@@ -16,6 +19,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Check production dependencies for critical advisories
+        run: npm audit --omit=dev --audit-level=critical
       - run: npm test
       - run: npx astro check
       - run: npx astro build
@@ -26,3 +31,4 @@ jobs:
           for i in $(seq 1 20); do curl -fsS localhost:4321/api/health && break; sleep 1; done
           curl -fsS -o /dev/null localhost:4321/
           curl -fsS -o /dev/null localhost:4321/data/indicators/electricity-access
+          curl -fsS -o /dev/null "localhost:4321/search?q=nigeria"

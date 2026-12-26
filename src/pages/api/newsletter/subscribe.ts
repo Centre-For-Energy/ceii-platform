@@ -6,6 +6,7 @@ import { confirmEmail } from '@/lib/subscriber-mail'
 import { clientIp } from '@/lib/geoip'
 import { isEmail, limited } from '@/lib/ratelimit'
 import { spamScore } from '@/lib/formguard'
+import { humanVerified } from '@/lib/turnstile'
 
 /** Someone opening the form address directly lands on the newsletter page. */
 export const GET: APIRoute = ({ redirect }) => redirect('/newsletter', 302)
@@ -21,6 +22,8 @@ export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
   if (!isEmail(email)) return reply('invalid', 400)
   // Bots get the normal reply but nothing is stored and no confirmation email is sent.
   if (spamScore({ token: String(form.get('ft') ?? ''), email }).spam) return reply('pending')
+  const ip = clientIp(request, clientAddress)
+  if (!(await humanVerified(String(form.get('cf-turnstile-response') ?? ''), ip))) return reply('check', 400)
   // Per visitor, and per address so nobody can flood a stranger's inbox with confirmation emails.
   if (limited(`sub:${clientIp(request, clientAddress)}`, 8, 3_600_000) || limited(`sub-to:${email.toLowerCase()}`, 3, 86_400_000)) return reply('error', 429)
 

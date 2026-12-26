@@ -3,6 +3,8 @@ import Admin from '@/layouts/Admin.astro'
 import { allSubscribers, removeEmail } from '@/lib/newsletter'
 import { sameOrigin } from '@/lib/cms/auth'
 import { smtpConfigured } from '@/lib/mail'
+// Subscriber addresses and sending the Brief are for administrators only.
+if (Astro.locals.user!.role !== 'admin') return Astro.redirect('/admin')
 let note = ''
 if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
   const f = await Astro.request.formData()

@@ -21,6 +21,7 @@ const columns = [
       <label class="sr-only" for="nl-email">Email address</label>
       <input id="nl-email" type="email" name="email" placeholder="Your email address" autocomplete="email" required />
       <input type="text" name="company" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true" />
+      <div data-turnstile data-turnstile-action="newsletter"></div>
       <button class="btn btn-orange" type="submit"><span>Subscribe</span> <Arrow /></button>
       <p class="nl-note">Two emails a week. Unsubscribe with one click. See our <a href="/legal/privacy">privacy notice</a>.</p>
     </form>
@@ -108,6 +109,12 @@ const columns = [
     queued: ['You’re on the list', 'Your subscription is recorded. A confirmation email will follow; open it to complete your subscription.'],
     invalid: ['Check the address', 'That email address doesn’t look right. Please try again.'],
     error: ['Something went wrong', 'We couldn’t record your subscription. Please try again in a moment.'],
+    check: ['Check failed', 'The spam check did not complete. Reload the page and try again.'],
+  }
+  const guard = window as unknown as {
+    ceiiFormToken?: (f: HTMLFormElement) => Promise<void>
+    ceiiTurnstile?: (f: HTMLFormElement) => Promise<void>
+    ceiiTurnstileReset?: (f: HTMLFormElement) => void
   }
   form?.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -117,11 +124,12 @@ const columns = [
     btn.disabled = true
     btn.classList.add('busy')
     try {
-      await (window as unknown as { ceiiFormToken?: (f: HTMLFormElement) => Promise<void> }).ceiiFormToken?.(form)
+      await guard.ceiiFormToken?.(form)
+      await guard.ceiiTurnstile?.(form)
       const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } })
       const { status } = await res.json()
       show(status in MESSAGES ? status : 'error')
-      if (status === 'pending' || status === 'queued' || status === 'already') form.reset()
+      if (status === 'pending' || status === 'queued' || status === 'already') { form.reset(); guard.ceiiTurnstileReset?.(form) }
     } catch { show('error') }
     btn.disabled = false
     btn.classList.remove('busy')
@@ -153,6 +161,7 @@ const columns = [
   .nl-form input:focus { outline: none; border-color: var(--orange); background: rgb(255 255 255 / 0.1); }
   .nl-form .btn { border-radius: 999px; min-height: 3.25rem; padding-inline: 1.5rem; }
   .nl-form .btn.busy span { opacity: 0.6; }
+  .nl-form [data-turnstile] { grid-column: 1 / -1; }
   .nl-note { grid-column: 1 / -1; font-size: var(--t-xs); color: var(--on-field-muted); }
   .nl-note a { color: var(--on-field); }
   .hp { position: absolute; left: -9999px; }

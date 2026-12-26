@@ -10,6 +10,8 @@ import GeoWelcome from '@/components/GeoWelcome.astro'
 import Consent from '@/components/Consent.astro'
 import { ORG } from '@/lib/site'
 import { SITE, breadcrumbs, graph, ids, organization, website, type Crumb } from '@/lib/seo'
+import { turnstileSiteKey } from '@/lib/turnstile'
+const tsKey = turnstileSiteKey()
 
 interface Props {
   title: string
@@ -103,6 +105,7 @@ const ld = graph([
     <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
     {hreflang.map((h) => <link rel="alternate" hreflang={h.l} href={h.href} />)}
     <link rel="alternate" hreflang="x-default" href={xDefault} />
+    {tsKey && <meta name="cf-turnstile-sitekey" content={tsKey} />}
     <meta name="theme-color" content="#012a20" />
     <meta name="color-scheme" content="light" />
     <meta name="author" content={ORG.name} />

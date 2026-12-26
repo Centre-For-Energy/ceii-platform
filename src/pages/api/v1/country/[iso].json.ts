@@ -5,6 +5,7 @@ import { read } from '@/lib/data/engine'
 import { solarAt } from '@/lib/data/sources'
 import { INDICATORS, MIX, REGIONS } from '@/lib/data/indicators'
 import { countryByIso, countryHref } from '@/lib/countries'
+import { memo } from '@/lib/respcache'
 
 /** Everything the terminal's country pane needs for one economy (or a region / the world). */
 export const GET: APIRoute = async ({ params }) => {
@@ -12,6 +13,11 @@ export const GET: APIRoute = async ({ params }) => {
   const c = countryByIso(iso)
   const region = REGIONS.find((r) => r.iso3 === iso)
   if (!c && !region) return new Response(JSON.stringify({ error: 'Unknown economy' }), { status: 404, headers: { 'Content-Type': 'application/json' } })
+  const body = await memo(`country:${iso}`, 300_000, async () => JSON.stringify(await build(iso, c, region)))
+  return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } })
+}
+
+async function build(iso: string, c: ReturnType<typeof countryByIso>, region: (typeof REGIONS)[number] | undefined) {
 
   const [wb, fx, fxh, intl, emb] = await Promise.all([getIndicators(), getFx(), getFxHistory(), getIntl(), getEmber()])
   const series = (code: string, k = iso) => wb.data?.[code]?.series[k] ?? []
@@ -42,5 +48,5 @@ export const GET: APIRoute = async ({ params }) => {
     energy: countryEnergy(intl.data, iso),
     power: emb.data ? { mix: emb.data.mix[iso] ?? null, intensity: emb.data.intensity[iso] ?? null, monthly: emb.data.monthly[iso] ?? null } : null,
   }
-  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' } })
+  return body
 }

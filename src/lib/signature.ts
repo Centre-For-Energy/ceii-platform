@@ -15,7 +15,7 @@ export interface Person { name: string; title: string; email: string; phone?: st
 const SITE = 'https://centreforenergy.org'
 const ORG = 'Centre for Energy Investment and Innovation'
 const ADDRESS = '05 Bobo Street, Maitama, Abuja 900271, Nigeria'
-const OFFICE_PHONE = '+234 803 988 2858'
+const OFFICE_PHONE = INFO.phoneDisplay
 const GREEN = '#023527', INK = '#14211d', MUTED = '#5d6f68', ORANGE = '#f2852f', ORANGE_INK = '#b4530f'
 const FONT = "Arial, 'Helvetica Neue', Helvetica, sans-serif"
 const SOCIAL = [

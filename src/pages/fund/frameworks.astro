@@ -23,7 +23,7 @@ const items = INITIATIVES.filter((i) => i.id !== 'netfund').map((i) => {
 ---
 <Base title="Investment frameworks" description="Governance and investment frameworks designed by the Centre for Energy Investment and Innovation: the New Niger and New Liberia frameworks and Nigeria’s National Decarbonisation Programme."
   chrome="fund" origin={SUB.fund.origin} canonicalPath="/frameworks" maxAge={3600}
-  schema={[{ '@type': 'ItemList', name: 'CEII investment frameworks', itemListElement: items.map((f, n) => ({ '@type': 'ListItem', position: n + 1, item: { '@type': 'Project', name: f.title, ...(f.abbr ? { alternateName: f.abbr } : {}), description: f.text, founder: { '@id': `https://${ORG.domain}/#organization` } } })) }]}>
+  schema={[{ '@type': 'ItemList', name: 'CEII investment frameworks', itemListElement: items.map((f, n) => ({ '@type': 'ListItem', position: n + 1, item: { '@type': 'Project', name: f.title, ...(f.abbr ? { alternateName: f.abbr } : {}), description: f.text, creator: { '@id': `https://${ORG.domain}/#organization` } } })) }]}>
   <section class="ph on-field">
     <div class="wrap ph-in">
       <nav aria-label="Breadcrumb"><ol class="crumbs" role="list"><li><a href={fundUrl('/')}>Fund Advisory</a></li><li><a href={fundUrl('/frameworks')}>Investment frameworks</a></li></ol></nav>

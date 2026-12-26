@@ -10,6 +10,7 @@ import { COUNTRIES } from './lib/countries'
 import { legacyRedirect } from './lib/legacy'
 import { SUB, TERMINAL, subUrl } from './lib/fund'
 import { ORG } from './lib/site'
+import { turnstileOn } from './lib/turnstile'
 
 const ISO3 = new Map(COUNTRIES.map((c) => [c.iso2, c.iso3]))
 const BOT = /bot|crawl|spider|slurp|lighthouse|headless|preview|monitor|curl|wget|python|axios/i
@@ -58,15 +59,17 @@ function csp(html: string, https: boolean) {
   for (const [, attrs, body] of html.matchAll(SCRIPT)) {
     if (EXEC.test(attrs!) && body!.trim()) hashes.add(`'sha256-${createHash('sha256').update(body!).digest('base64')}'`)
   }
+  // Cloudflare Turnstile (the form human check) needs its script, frame and API origin.
+  const ts = turnstileOn() ? 'https://challenges.cloudflare.com' : ''
   return [
     "default-src 'self'",
-    `script-src 'self' ${[...hashes].join(' ')}`.trim(),
+    `script-src 'self' ${[...hashes, ts].filter(Boolean).join(' ')}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    `connect-src 'self'${ts ? ` ${ts}` : ''}`,
     "media-src 'self'",
-    "frame-src 'none'",
+    `frame-src ${ts || "'none'"}`,
     "frame-ancestors 'self'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -94,6 +97,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const limit = url.pathname === '/admin/media' ? 50 * 1024 * 1024 : url.pathname.startsWith('/admin/') ? 2 * 1024 * 1024 : 64 * 1024
     const length = Number(request.headers.get('content-length') ?? 0)
     if (length > limit) return new Response('Request too large', { status: 413 })
+    // A chunked body has no declared length and could stream past the limit; refuse it.
+    if (!request.headers.get('content-length') && /chunked/i.test(request.headers.get('transfer-encoding') ?? ''))
+      return new Response('Length required', { status: 411 })
   }
   // Subdomain sites served by this app: fund. and finance. map to /fund/* and /finance/*; terminal. shows
   // /terminal at its root. Assets, APIs and files are shared. On the main domain, those paths move to their subdomain.
@@ -124,10 +130,12 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     if (to && to.split('#')[0] !== url.pathname) return new Response(null, { status: 301, headers: { Location: to, 'Cache-Control': 'public, max-age=86400' } })
   }
   // Admin: authenticate every request, never cache, never index.
-  if (url.pathname.startsWith('/admin') && !onFund) {
+  // On a subdomain host the admin path is served by this app only for shared files
+  // (for example .csv exports), so the guard runs there too.
+  if (url.pathname.startsWith('/admin') && (!onFund || shared)) {
     ctx.locals.user = currentUser(ctx.cookies)
     const open = ['/admin/login', '/admin/setup', '/admin/passkey/login-options', '/admin/passkey/login-verify'].includes(url.pathname)
-    if (!ctx.locals.user && !open) return ctx.redirect(`/admin/login?next=${encodeURIComponent(url.pathname)}`, 302)
+    if (!ctx.locals.user && !open) return ctx.redirect(`${onFund ? `https://${ORG.domain}` : ''}/admin/login?next=${encodeURIComponent(url.pathname)}`, 302)
     const res = await next()
     res.headers.set('Cache-Control', 'no-store')
     res.headers.set('X-Robots-Tag', 'noindex, nofollow')

@@ -11,6 +11,7 @@ import { COUNTRIES, countriesIn, countryByIso, countryHref } from '@/lib/countri
 import { FX_PAIRS, fuelCountry, isAfrican } from '@/lib/markets'
 import { isEnergy } from '@/lib/data/sources'
 import { deskLinkSet } from '@/lib/desk'
+import { memo } from '@/lib/respcache'
 
 /**
  * What the "For you" panel shows a visitor from one country: news about that
@@ -21,6 +22,13 @@ import { deskLinkSet } from '@/lib/desk'
 export const GET: APIRoute = async ({ params }) => {
   const c = countryByIso((params.iso ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))
   if (!c) return new Response(JSON.stringify({ error: 'Unknown country' }), { status: 404, headers: { 'Content-Type': 'application/json' } })
+  const body = await memo(`local:${c.iso3}`, 300_000, async () => {
+    return JSON.stringify(await build(c)) 
+  })
+  return new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } })
+}
+
+async function build(c: NonNullable<ReturnType<typeof countryByIso>>) {
 
   const [news, fx, fuel, ent, wb, fin, evs] = await Promise.all([getNews(), getFx(), getRetailFuel(), getEntsoe(), getIndicators(), getFinance(), getEvents()])
   let desk = new Set<string>()
@@ -78,5 +86,5 @@ export const GET: APIRoute = async ({ params }) => {
     finance: dev.projects.length ? { usd: dev.total, projects: dev.projects.length, href: `${FINANCE_ORIGIN}/countries/${c.slug}` } : null,
     events: near.slice(0, 2).map((e) => ({ title: e.title, when: when(e), place: e.place, href: e.url, here: e.countries.includes(c.iso3) })),
   }
-  return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' } })
+  return body
 }

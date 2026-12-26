@@ -11,6 +11,7 @@ const MSG: Record<string, [string, string]> = {
   already: ['You’re already subscribed', 'This address already receives the CEII Energy Brief.'],
   invalid: ['Check the address', 'That email address doesn’t look right.'],
   error: ['Something went wrong', 'Please try again in a moment.'],
+  check: ['Check failed', 'The spam check did not complete. Reload the page and try again.'],
 }
 const m = status ? MSG[status] : null
 ---
@@ -24,6 +25,7 @@ const m = status ? MSG[status] : null
         <label class="sr-only" for="nl-page-email">Email address</label>
         <input id="nl-page-email" type="email" name="email" required placeholder="Your email address" autocomplete="email" />
         <input type="hidden" name="source" value="newsletter-page" />
+        <div data-turnstile data-turnstile-action="newsletter"></div>
         <button class="btn btn-orange" type="submit">Subscribe <Arrow /></button>
       </form>
       <ul class="what" role="list" data-stagger>
@@ -40,6 +42,7 @@ const m = status ? MSG[status] : null
   .nl h1 { color: #fff; }
   .nl .lede { color: var(--on-field); }
   form { display: flex; gap: 0.6rem; width: 100%; max-width: 32rem; flex-wrap: wrap; justify-content: center; }
+  form [data-turnstile] { flex: 1 1 100%; display: grid; justify-items: center; }
   input { flex: 1 1 16rem; min-height: 3.25rem; padding: 0 1.2rem; border-radius: 999px; border: 1px solid var(--field-line); background: rgb(255 255 255 / 0.08); color: #fff; font-size: var(--t-md); }
   input::placeholder { color: var(--on-field-muted); }
   input:focus { outline: none; border-color: var(--orange); }

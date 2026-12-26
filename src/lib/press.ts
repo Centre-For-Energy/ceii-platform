@@ -19,11 +19,6 @@ export const PRESS: Coverage[] = [
   {
     date: '2024-06-21', outlet: 'Nigerian Tribune', headline: 'How I’m advancing energy investment, innovation — Grema Sulaiman',
     url: 'https://tribuneonlineng.com/how-im-advancing-energy-investment-innovation-grema-sulaiman/',
-    summary: 'A profile of the Centre’s founder and its role as a meeting point for industry professionals, researchers and policymakers working on Nigeria’s and Africa’s energy sector.',
-  },
-  {
-    date: '2022-01-01', outlet: 'The Guardian Nigeria', headline: 'CEII appoints founder as director general',
-    url: 'https://guardian.ng/news/ceii-appoints-founder-as-director-general/',
-    summary: 'The Centre announced the appointment of its founder, Grema Sulaiman, as Director General, to lead its work in research, investment advisory, industry data and human capital development.',
+    summary: 'A profile of the Centre’s Chairman and its role as a meeting point for industry professionals, researchers and policymakers working on Nigeria’s and Africa’s energy sector.',
   },
 ]

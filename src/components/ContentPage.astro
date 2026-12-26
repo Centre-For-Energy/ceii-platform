@@ -64,12 +64,14 @@ const schema = item.type === 'event'
             {regStatus === 'already' && <p class="flash-ok" role="status">You’re already registered for this event.</p>}
             {regStatus === 'invalid' && <p class="flash-err" role="alert">Please add your name and a valid email.</p>}
             {regStatus === 'limited' && <p class="flash-err" role="alert">Several registrations have come from this connection in the last hour. Try again later.</p>}
+            {regStatus === 'check' && <p class="flash-err" role="alert">The spam check did not pass. Reload the page and register again.</p>}
             <form method="post" action={`${L.path}/${item.slug}#register`} data-guard>
               <label>Full name<input name="name" required autocomplete="name" /></label>
               <label>Email<input type="email" name="email" required autocomplete="email" /></label>
               <label>Organisation<input name="organisation" autocomplete="organization" /></label>
               <label>Role<input name="role" autocomplete="organization-title" /></label>
               <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
+              <div data-turnstile></div>
               <button class="btn btn-orange" type="submit">Register <Arrow /></button>
             </form>
           </section>

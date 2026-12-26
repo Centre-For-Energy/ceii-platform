@@ -45,7 +45,6 @@ export function organization() {
     location: ORG.offices.map((o) => ({ '@type': 'Place', name: `CEII ${o.city}`, address: { '@type': 'PostalAddress', streetAddress: o.street, addressLocality: o.locality, addressRegion: o.region, ...(o.postal ? { postalCode: o.postal } : {}), addressCountry: 'NG' } })),
     areaServed: [{ '@type': 'Place', name: 'Africa' }, { '@type': 'Place', name: 'Worldwide' }],
     knowsAbout: ['Energy investment', 'Energy transition', 'Global energy markets', 'Power sector', 'African energy sector', 'Oil and gas', 'Renewable energy', 'Decarbonisation', 'Sovereign investment funds', 'Energy policy'],
-    founder: { '@id': ids.chairman },
     employee: LEADERSHIP.map((p) => ({ '@id': `${SITE}/about#${p.id}` })),
     sameAs: [ORG.wikidata, ORG.maps, ...(ORG.xActive ? [ORG.x] : []), ORG.linkedin, ORG.instagram, ORG.github],
     // Independent coverage of the organisation (see /about/media).

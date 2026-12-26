@@ -1,0 +1,50 @@
+---
+import Prose from '@/layouts/Prose.astro'
+import { ORG } from '@/lib/site'
+---
+<Prose
+  title="Security and disclosure"
+  description="How the Centre handles security reports for centreforenergy.org, and what researchers can expect when they report a vulnerability."
+  lede="The Centre welcomes reports of security problems on its website and systems. We correct confirmed problems quickly and credit reporters who ask for it."
+  crumbs={[{ href: '/security', label: 'Security' }]}
+  updated="December 2026"
+>
+  <h2>Report a security problem</h2>
+  <p>
+    Write to <a href={`mailto:${ORG.email}?subject=Security%20report`}>{ORG.email}</a> with the subject “Security report”.
+    Include the page or address affected, what you saw, and the steps to reproduce it. Do not include personal data of other people,
+    and do not publish the details before the Centre has had a chance to fix the problem.
+  </p>
+
+  <h2>What to expect</h2>
+  <ul>
+    <li>We acknowledge reports within two working days.</li>
+    <li>We tell you whether we can reproduce the problem, and how we plan to fix it.</li>
+    <li>We tell you when the fix is live. We can credit you on this page if you wish.</li>
+  </ul>
+
+  <h2>Safe harbour for good-faith research</h2>
+  <p>
+    If you act in good faith and follow the rules below, the Centre will not take legal action against you for testing its
+    public website. Research must stay within the scope of this website and its public data.
+  </p>
+  <p>Please do not:</p>
+  <ul>
+    <li>access, change, download or delete other people’s data, accounts, messages or uploads;</li>
+    <li>disrupt the service, run denial-of-service or load tests, or send bulk messages;</li>
+    <li>use automated scanners at a rate that slows the site for visitors;</li>
+    <li>exploit a problem beyond what is needed to show it exists, or open a problem on a third-party site or service.</li>
+  </ul>
+  <p>
+    The Centre follows the same rules stated in its privacy notice, security headers and content security policy. The file
+    <a href="/.well-known/security.txt">/.well-known/security.txt</a> lists how to contact the Centre about security.
+  </p>
+
+  <h2>How the site is protected</h2>
+  <ul>
+    <li>Encrypted connections only, with strict transport security and a strict content security policy.</li>
+    <li>Administration requires a password of at least 12 characters or a passkey; sign-in attempts are rate-limited and locked.</li>
+    <li>Public forms use signed tokens, a honeypot, rate limits and (when switched on) Cloudflare Turnstile.</li>
+    <li>Uploads are checked by content, stored outside the release folders and served with fixed content types.</li>
+  </ul>
+</Prose>

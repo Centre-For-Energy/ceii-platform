@@ -75,7 +75,8 @@ export function logout(cookies: AstroCookies) {
 
 /** Reject cross-site form posts to admin endpoints (CSRF): Origin/Referer must match Host. */
 export function sameOrigin(request: Request) {
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host')
+  // The Host header is set by the web server from the request line; X-Forwarded-Host is only a fallback.
+  const host = request.headers.get('host') ?? request.headers.get('x-forwarded-host')
   const src = request.headers.get('origin') ?? request.headers.get('referer')
   if (!host || !src) return false
   try { return new URL(src).host === host } catch { return false }

@@ -8,8 +8,10 @@ It is an institutional site and a live desk on Nigerian energy in one applicatio
 - **CEII Newsroom** (`/news`): energy stories from the regulator, the business press and optional RapidAPI news search. Each story gets its own page on centreforenergy.org with CEII context and data, a short attributed excerpt and a link to the original. There's an RSS feed and a Google News sitemap.
 - **Energy transition** (`/transition`): seven frameworks (ETP, NDC, Climate Change Act, Electricity Act 2023, Decade of Gas, Mission 300 compact and CEII's National Decarbonisation Programme), each with facts, targets, sources and a CEII view.
 - **Countries** (`/countries`): energy profiles for all 217 World Bank economies, covering generation mix, access, emissions, power plants (WRI GPPD), currency, the capital's solar forecast and related news, plus world choropleths and rankings for every indicator.
-- **Leadership** (`/about/team`): the Chairman and team, with passport portraits.
-- **Data:** an interactive power-grid map, fifteen documented indicators with CSV downloads, and an open JSON API.
+- **Search** (`/search`): one search across pages, datasets, countries, glossary, articles, news, events and publications.
+- **Leadership** (`/about#leadership`): the Chairman and team, with passport portraits.
+- **Data:** an interactive power-grid map, twenty documented indicators with CSV downloads, and an open JSON API.
+- **Admin** (`/admin`): password and passkey sign-in; editors manage insights, events, publications, the CEII Desk, media, messages and the newsletter.
 
 Every figure names its source and retrieval time; licences are on `/legal/credits`.
 

@@ -5,6 +5,7 @@ import { saveMessage } from '@/lib/cms/content'
 import { clientIp } from '@/lib/geoip'
 import { isEmail, limited } from '@/lib/ratelimit'
 import { spamScore } from '@/lib/formguard'
+import { humanVerified } from '@/lib/turnstile'
 
 /**
  * Contact form handler. Works with or without JavaScript: a plain form POST
@@ -15,7 +16,7 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
   const wantsJson = request.headers.get('accept')?.includes('application/json')
-  const reply = (status: 'sent' | 'invalid' | 'error' | 'limited' | 'unavailable', code = 200) =>
+  const reply = (status: 'sent' | 'invalid' | 'error' | 'limited' | 'unavailable' | 'check', code = 200) =>
     wantsJson
       ? new Response(JSON.stringify({ status }), { status: code, headers: { 'Content-Type': 'application/json' } })
       : redirect(`/contact?status=${status}#form`, 303)
@@ -32,7 +33,9 @@ export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
   // Bots fill the hidden field or submit faster than a person can type.
   if (field('website', 200) || (started && Date.now() - started < 3000)) return reply('sent')
   if (!name || !isEmail(email) || message.length < 10) return reply('invalid', 400)
-  if (limited(`contact:${clientIp(request, clientAddress)}`, 5, 3_600_000)) return reply('limited', 429)
+  const ip = clientIp(request, clientAddress)
+  if (limited(`contact:${ip}`, 5, 3_600_000)) return reply('limited', 429)
+  if (!(await humanVerified(field('cf-turnstile-response', 2048), ip))) return reply('check', 400)
 
   const verdict = spamScore({ token: field('ft', 200), name, email, organisation: org, body: message })
   if (verdict.spam) {

@@ -23,8 +23,8 @@ export const ORG = {
   domain: 'centreforenergy.org',
   email: 'info@centreforenergy.org',
   /** Official line, E.164 for tel: links and structured data. */
-  phone: '+2348039882858',
-  phoneDisplay: '+234 803 988 2858',
+  phone: '+2348055551294',
+  phoneDisplay: '+234 805 555 1294',
   /** Headquarters first. */
   offices: [
     { city: 'Abuja', label: 'Headquarters', lines: ['05 Bobo Street', 'Maitama', 'Abuja 900271, Nigeria'], street: '05 Bobo Street, Maitama', locality: 'Abuja', region: 'Federal Capital Territory', postal: '900271' },
@@ -104,7 +104,7 @@ export const GOVERNANCE = {
     name: 'Grema Sulaiman',
     role: 'Director General',
     text: 'Appointed the Centre’s Director General in 2022 and since named Chairman, he leads its work convening industry professionals, researchers and policymakers, and has built partnerships in support of energy projects and initiatives across Nigeria and Africa.',
-    quote: 'We’re creating a conducive environment for innovation, investment, and knowledge sharing, significantly contributing to the growth and development of the energy industry.',
+    quote: 'Architecting high-level frameworks that bridge international capital, state policy and localised energy infrastructure across the global south.',
     quoteYear: 2024,
   },
 }
@@ -254,16 +254,17 @@ export const LEADERSHIP = [
     id: 'grema-sulaiman',
     name: 'Grema Sulaiman',
     short: 'Grema Sulaiman',
-    role: 'Founder and Chairman',
+    role: 'Chairman, The Centre For Energy Investment And Innovation (CEII)',
+    roleShort: 'Chairman',
     photo: '/team/grema-sulaiman',
-    bio: 'Grema Sulaiman is a prominent African energy industry leader and the Founder and Chairman of the Centre for Energy Investment and Innovation. He architects high-level frameworks that bridge international capital, state policy and localised energy infrastructure across sub-Saharan Africa’s evolving power landscape.',
+    bio: 'Grema Sulaiman is a prominent African energy industry leader and the Chairman of the Centre for Energy Investment and Innovation. He architects high-level frameworks that bridge international capital, state policy and localised energy infrastructure across sub-Saharan Africa’s evolving power landscape.',
     about: [
-      'Grema Sulaiman is a prominent African energy industry leader and a philosopher of high-impact strategies dedicated to pioneering sustainable economic frameworks across the Global South. As the Founder and Chairman of the Centre for Energy Investment and Innovation (CEII), he serves as a vital institutional anchor — architecting high-level frameworks that bridge international capital, state policy and localised energy infrastructure to navigate the complexities of sub-Saharan Africa’s evolving power landscape.',
+      'Grema Sulaiman is a prominent African energy industry leader and a philosopher of high-impact strategies dedicated to pioneering sustainable economic frameworks across the Global South. As the Chairman of the Centre for Energy Investment and Innovation (CEII), he serves as a vital institutional anchor — architecting high-level frameworks that bridge international capital, state policy and localised energy infrastructure to navigate the complexities of sub-Saharan Africa’s evolving power landscape.',
       'Equipped with a sound academic foundation in communications and specialised executive credentials in Strategy and Leadership, Sulaiman has a proven track record of driving disruptive market strategies. Before steering CEII’s strategic governance mandates, he engineered pioneering market initiatives such as BuyFuel, a trailblazing venture recognised as one of Africa’s first e-commerce solutions designed to digitalise and transparently manage retail downstream fuel logistics.',
       'His visionary leadership centres on the execution of pragmatic, data-driven development projects while promoting a global “Just Energy Transition” narrative for developing economies. He gained widespread recognition for conceptualising the Nigeria Energy Transition Fund (NET-FUND) as a pioneer blueprint championing a “blended financing” framework — positioning domestic gas as an indispensable transition fuel while aggressively scaling up decentralised renewable networks.',
       'Grema Sulaiman is an influential voice in the global energy governance space, actively interfacing with international financial institutions and state regulators to shape equitable policies.',
     ],
-    quote: 'We’re creating a conducive environment for innovation, investment, and knowledge sharing, significantly contributing to the growth and development of the energy industry.',
+    quote: 'Architecting high-level frameworks that bridge international capital, state policy and localised energy infrastructure across the global south.',
   },
   {
     id: 'goni-sulaiman',

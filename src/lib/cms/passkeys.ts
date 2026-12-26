@@ -22,7 +22,7 @@ const challenges = new Map<string, { challenge: string; userId?: number; at: num
 export function relyingParty(url: URL, request: Request) {
   const https = url.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https'
   // The Host header keeps any port (the parsed URL may not); the passkey's origin must match exactly.
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? url.host
+  const host = request.headers.get('host') ?? request.headers.get('x-forwarded-host') ?? url.host
   return { rpID: host.replace(/:\d+$/, ''), origin: `${https ? 'https' : 'http'}://${host}`, secure: https }
 }
 

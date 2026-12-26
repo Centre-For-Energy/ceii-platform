@@ -4,6 +4,7 @@ import { getPublished, register } from '@/lib/cms/content'
 import { clientIp } from '@/lib/geoip'
 import { isEmail, limited } from '@/lib/ratelimit'
 import { spamScore } from '@/lib/formguard'
+import { humanVerified } from '@/lib/turnstile'
 const item = getPublished('event', Astro.params.slug ?? '')
 // Unknown slugs include the old WordPress event pages: send them to the calendar.
 if (!item) return Astro.redirect('/events', 301)
@@ -14,6 +15,7 @@ if (Astro.request.method === 'POST' && item.registration) {
   if (String(f.get('website') ?? '')) regStatus = 'ok'
   else if (!name || !isEmail(email)) regStatus = 'invalid'
   else if (spamScore({ token: String(f.get('ft') ?? ''), name, email }).spam) regStatus = 'ok' // bots see success; nothing is registered
+  else if (!(await humanVerified(String(f.get('cf-turnstile-response') ?? ''), clientIp(Astro.request, Astro.clientAddress)))) regStatus = 'check'
   else if (limited(`event:${clientIp(Astro.request, Astro.clientAddress)}`, 10, 3_600_000)) regStatus = 'limited'
   else regStatus = register(item.id, { name, email, organisation: String(f.get('organisation') ?? '').slice(0, 200), role: String(f.get('role') ?? '').slice(0, 120) })
 }

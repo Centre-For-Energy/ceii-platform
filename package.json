@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "description": "Centre for Energy Investment and Innovation — institutional website and energy-intelligence platform",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
@@ -27,19 +27,19 @@
     "backup:full": "bash deploy/backup.sh --mirror"
   },
   "dependencies": {
-    "@astrojs/node": "^9.5.5",
+    "@astrojs/node": "^11.2.2",
     "@fontsource-variable/public-sans": "^5.3.0",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",
-    "astro": "^5.18.2",
+    "astro": "^7.5.3",
     "fast-xml-parser": "^5.11.2",
     "marked": "^18.1.1",
     "mmdb-lib": "^2.2.1",
     "nodemailer": "^10.1.0"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/check": "^0.9.12",
     "@types/nodemailer": "^8.0.2",
     "d3-geo": "^3.1.1",
     "puppeteer-core": "^25.13.0",

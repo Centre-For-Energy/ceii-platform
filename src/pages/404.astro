@@ -9,7 +9,12 @@ import { TERMINAL_URL } from '@/lib/site'
     <div class="wrap nf">
       <p class="code num" aria-hidden="true">404</p>
       <h1 class="h-1">This page could not be found</h1>
-      <p class="lede">The address may be mistyped, or the page may have moved. These are the most useful places to continue.</p>
+      <p class="lede">The address may be mistyped, or the page may have moved. Search, or continue from one of these places.</p>
+      <form class="nf-search" method="get" action="/search" role="search">
+        <label class="sr-only" for="nf-q">Search the site</label>
+        <input id="nf-q" type="search" name="q" placeholder="Country, fuel, policy or indicator" maxlength="80" />
+        <button class="btn btn-orange" type="submit">Search</button>
+      </form>
       <ul role="list">
         <li><a class="btn" href="/">Home <Arrow /></a></li>
         <li><a class="btn btn-ghost" href={TERMINAL_URL}>Energy Terminal</a></li>
@@ -23,4 +28,8 @@ import { TERMINAL_URL } from '@/lib/site'
   .nf { display: grid; gap: 1.25rem; justify-items: start; }
   .code { font-size: clamp(6rem, 20vw, 12rem); font-weight: 900; line-height: 0.8; letter-spacing: -0.06em; background: repeating-linear-gradient(180deg, var(--orange) 0 0.09em, transparent 0.09em 0.13em); -webkit-background-clip: text; background-clip: text; color: transparent; }
   ul { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+  .nf-search { display: flex; flex-wrap: wrap; gap: 0.6rem; width: min(36rem, 100%); }
+  .nf-search input { flex: 1 1 14rem; min-height: 2.875rem; padding: 0 1rem; border: 1px solid #8fa29a; border-radius: 999px; font-size: var(--t-md); min-width: 0; background: var(--paper); }
+  .nf-search input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgb(242 133 47 / 0.4); }
+  .nf-search .btn { border-radius: 999px; min-height: 2.875rem; }
 </style>
