@@ -34,7 +34,7 @@
     "@simplewebauthn/server": "^13.3.3",
     "astro": "^7.5.3",
     "fast-xml-parser": "^5.11.2",
-    "marked": "^18.1.1",
+    "marked": "^18.4.4",
     "mmdb-lib": "^2.2.1",
     "nodemailer": "^10.1.0"
   },
