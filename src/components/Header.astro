@@ -48,7 +48,7 @@ import { TERMINAL_URL } from '@/lib/site'
     </nav>
 
     <div class="actions">
-      <a class="btn btn-ghost find" href="/search" aria-label="Search this site">Search</a>
+      <a class="btn btn-ghost find" href="/search" aria-label="Search this site" data-find-open>Search</a>
       <a class="btn btn-ghost contact" href="/contact">Contact</a>
       <button class="btn menu-btn" type="button" data-menu-open aria-haspopup="dialog" aria-controls="directory">
         <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -83,6 +83,18 @@ import { TERMINAL_URL } from '@/lib/site'
   </div>
 </dialog>
 
+<dialog id="find" class="find-dlg" aria-label="Search the site">
+  <div class="find-in">
+    <form action="/search" method="get" role="search">
+      <label class="sr-only" for="find-q">Search the site</label>
+      <input id="find-q" name="q" type="search" placeholder="Country, fuel, policy or indicator…" autocomplete="off" maxlength="80" required />
+      <button class="btn btn-orange" type="submit">Search</button>
+    </form>
+    <ul class="find-r" data-find-r role="list" hidden></ul>
+    <p class="find-hint small muted">Press Enter for all results. Shortcut: ⌘K or Ctrl+K.</p>
+  </div>
+</dialog>
+
 <script>
   const dlg = document.getElementById('directory') as HTMLDialogElement | null
   document.querySelector('[data-menu-open]')?.addEventListener('click', () => dlg?.showModal())
@@ -97,6 +109,44 @@ import { TERMINAL_URL } from '@/lib/site'
   if (header && sentinel && 'IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => header.toggleAttribute('data-stuck', !e!.isIntersecting)).observe(sentinel)
   }
+
+  // Instant search: the header Search link opens a dialog; results appear as you type.
+  const findDlg = document.getElementById('find') as HTMLDialogElement | null
+  const findIn = findDlg?.querySelector<HTMLInputElement>('input[name=q]')
+  const findR = findDlg?.querySelector<HTMLElement>('[data-find-r]')
+  let findTimer: number | undefined
+  const openFind = (e?: Event) => { e?.preventDefault(); findDlg?.showModal(); findIn?.focus(); findIn?.select() }
+  document.querySelectorAll('[data-find-open]').forEach((el) => el.addEventListener('click', openFind))
+  findDlg?.addEventListener('click', (e) => { if (e.target === findDlg) findDlg.close() })
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!findDlg?.open) openFind() }
+  })
+  findIn?.addEventListener('input', () => {
+    window.clearTimeout(findTimer)
+    const q = findIn.value.trim()
+    if (!findR) return
+    if (q.length < 2) { findR.hidden = true; findR.replaceChildren(); return }
+    findTimer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`, { cache: 'no-store' })
+        const { hits } = (await res.json()) as { hits: { kind: string; title: string; href: string }[] }
+        if (findIn.value.trim() !== q) return
+        findR.replaceChildren()
+        findR.hidden = false
+        if (!hits.length) {
+          const li = document.createElement('li'); li.className = 'find-none'; li.textContent = 'No matches yet — press Enter to search the whole site.'
+          findR.append(li); return
+        }
+        for (const h of hits) {
+          const li = document.createElement('li')
+          const a = document.createElement('a'); a.href = h.href
+          const k = document.createElement('span'); k.className = 'find-k'; k.textContent = h.kind
+          const t = document.createElement('span'); t.textContent = h.title
+          a.append(k, t); li.append(a); findR.append(li)
+        }
+      } catch { /* typing again retries */ }
+    }, 180)
+  })
 </script>
 
 <style>
@@ -200,6 +250,19 @@ import { TERMINAL_URL } from '@/lib/site'
   .dir-col li a { color: var(--on-field); font-size: var(--t-sm); }
   .dir-foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; border-top: 1px solid var(--field-line); padding-top: 1.5rem; }
   .dir-foot a.small { color: var(--on-field-muted); }
+
+  .find-dlg { border: 0; padding: 0; width: min(38rem, calc(100% - 2rem)); margin: 12vh auto auto; border-radius: 14px; box-shadow: 0 40px 80px rgb(0 0 0 / 0.3); background: var(--paper); color: var(--ink); }
+  .find-dlg::backdrop { background: rgb(1 42 32 / 0.5); }
+  .find-in { padding: 1rem; display: grid; gap: 0.6rem; }
+  .find-in form { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .find-in input { flex: 1 1 14rem; min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid #8fa29a; border-radius: 8px; font-size: var(--t-md); background: #fff; color: var(--ink); min-width: 0; }
+  .find-in input:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgb(242 133 47 / 0.35); }
+  .find-r { display: grid; max-height: 50vh; overflow-y: auto; border-top: 1px solid var(--line); }
+  .find-r li a { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--line-soft); text-decoration: none; color: var(--ink); font-weight: 600; }
+  .find-r li a:hover { color: var(--green); background: var(--mist); }
+  .find-k { flex: none; font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--green); }
+  .find-none { padding: 0.75rem 0.4rem; color: var(--muted); font-size: var(--t-sm); }
+  .find-hint { text-align: right; }
 
   .directory[open] { animation: dir-in 260ms var(--ease-out); }
   .directory[open] .dir-col { animation: col-in 360ms var(--ease-out) backwards; animation-delay: calc(var(--i) * 35ms + 60ms); }

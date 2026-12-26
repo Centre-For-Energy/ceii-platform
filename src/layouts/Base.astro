@@ -167,3 +167,15 @@ const ld = graph([
     </script>
   </body>
 </html>
+<style is:global>
+  /* Printing: ink on white, no navigation or overlays, and web addresses written out. */
+  @media print {
+    .official, .site-header, .site-footer, .skip, .to-top, dialog, .consent { display: none !important; }
+    body { background: #fff !important; color: #000 !important; }
+    a { color: #000 !important; text-decoration: underline; }
+    a[href^='http']::after { content: ' (' attr(href) ')'; font-size: 0.8em; overflow-wrap: anywhere; }
+    .section, .section-tight { padding-block: 1rem !important; }
+    img, svg { max-width: 100% !important; }
+    .card, .news-card, article { break-inside: avoid; }
+  }
+</style>

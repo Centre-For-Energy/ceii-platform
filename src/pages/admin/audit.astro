@@ -1,0 +1,28 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { listAudit } from '@/lib/cms/audit'
+
+const me = Astro.locals.user!
+if (me.role !== 'admin') return Astro.redirect('/admin')
+const rows = listAudit(300)
+const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', dateStyle: 'medium', timeStyle: 'short' })
+---
+<Admin title="Audit log" active="audit">
+  <div class="a-head"><h1>Audit log</h1><span class="muted">Sign-ins and admin changes, newest first. Kept in the site database.</span></div>
+  {rows.length ? (
+    <table class="tbl">
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Path</th><th>Address</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <td class="small">{when(r.at)}</td>
+            <td>{r.actor || '—'}</td>
+            <td><span class="pill">{r.action}</span></td>
+            <td class="small">{r.detail}</td>
+            <td class="small muted">{r.ip}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  ) : <div class="card"><p>No admin activity recorded yet.</p></div>}
+</Admin>

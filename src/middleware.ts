@@ -11,6 +11,7 @@ import { legacyRedirect } from './lib/legacy'
 import { SUB, TERMINAL, subUrl } from './lib/fund'
 import { ORG } from './lib/site'
 import { turnstileOn } from './lib/turnstile'
+import { audit } from './lib/cms/audit'
 
 const ISO3 = new Map(COUNTRIES.map((c) => [c.iso2, c.iso3]))
 const BOT = /bot|crawl|spider|slurp|lighthouse|headless|preview|monitor|curl|wget|python|axios/i
@@ -137,6 +138,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const open = ['/admin/login', '/admin/setup', '/admin/passkey/login-options', '/admin/passkey/login-verify'].includes(url.pathname)
     if (!ctx.locals.user && !open) return ctx.redirect(`${onFund ? `https://${ORG.domain}` : ''}/admin/login?next=${encodeURIComponent(url.pathname)}`, 302)
     const res = await next()
+    // Every completed admin change is recorded: who, what path, from which visitor address.
+    if (request.method === 'POST' && ctx.locals.user && res.status < 400)
+      audit(ctx.locals.user.id, ctx.locals.user.email, 'admin change', url.pathname, clientIp(request, ctx.clientAddress))
     res.headers.set('Cache-Control', 'no-store')
     res.headers.set('X-Robots-Tag', 'noindex, nofollow')
     security(res.headers, https)

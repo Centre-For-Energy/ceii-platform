@@ -2,6 +2,7 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { AstroCookies } from 'astro'
 import { getDb, now } from './db'
+import { audit } from './audit'
 
 export type Role = 'admin' | 'editor'
 export interface User { id: number; email: string; name: string; role: Role }
@@ -45,6 +46,7 @@ export function login(email: string, password: string, ip: string, cookies: Astr
   }
   attempts.delete(ip); attempts.delete(account)
   startSession(row.id, cookies, secure)
+  audit(row.id, row.email, 'sign in', 'password', ip)
   return { id: row.id, email: row.email, name: row.name, role: row.role }
 }
 

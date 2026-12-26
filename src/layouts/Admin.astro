@@ -16,6 +16,7 @@ const NAV = [
   { href: '/admin/signatures', label: 'Email signatures', id: 'signatures' },
   { href: '/admin/account', label: 'Your account', id: 'account' },
   ...(user?.role === 'admin' ? [{ href: '/admin/users', label: 'Team access', id: 'users' }] : []),
+  ...(user?.role === 'admin' ? [{ href: '/admin/audit', label: 'Audit log', id: 'audit' }] : []),
 ]
 ---
 <!doctype html>

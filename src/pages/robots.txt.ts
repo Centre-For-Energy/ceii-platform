@@ -14,6 +14,7 @@ export const GET: APIRoute = ({ site }) => {
     'Disallow: /api/desk/',
     'Disallow: /api/indexnow',
     'Disallow: /api/contact',
+    'Disallow: /api/suggest',
     'Disallow: /api/newsletter/',
     'Disallow: /api/privacy-request',
     '',

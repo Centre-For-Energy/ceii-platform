@@ -82,6 +82,13 @@ const inside = [
 ].filter((x) => x.n > 0)
 // Cards shown side by side never repeat a photo.
 const storyImgs = distinctImages(stories)
+const brentLast = brent?.points.at(-1)
+const pulseStats = [
+  brentLast && { label: 'Brent crude', value: `$${fmtNumber(brentLast.value, 2)}`, sub: `/barrel · ${brentLast.date} · U.S. EIA`, href: '/prices/brent-crude-oil' },
+  fx.data && { label: 'Naira reference rate', value: `₦${fmtNumber(fx.data.rates.USD, 2)}`, sub: 'per US dollar · ExchangeRate-API', href: '/exchange-rates/usd-to-ngn' },
+  worldAccess && { label: 'World electricity access', value: `${fmtNumber(worldAccess.value, 1)}%`, sub: `of people · ${worldAccess.year} · World Bank`, href: '/data/indicators/electricity-access' },
+  worldRenew && { label: 'Renewable electricity', value: `${fmtNumber(worldRenew.value, 1)}%`, sub: `of world output · ${worldRenew.year} · World Bank`, href: '/data/indicators/renewable-electricity-share' },
+].filter(Boolean) as { label: string; value: string; sub: string; href: string }[]
 import { TERMINAL_URL } from '@/lib/site'
 ---
 <Base
@@ -98,6 +105,21 @@ import { TERMINAL_URL } from '@/lib/site'
     { image: 'abuja-aso-rock', eyebrow: 'Africa and the world', title: 'From Africa, for the world.', text: 'A just energy transition framework for Africa, built through partnership and collaboration, and a hub that connects global capital with energy opportunity.', cta: { href: '/about', label: 'Our story' }, alt: { href: '/about#leadership', label: 'Leadership' } },
     { image: 'offshore-dusk', eyebrow: 'Energy intelligence', title: 'Know the market. Know the grid.', text: 'Prices, production, power systems and policy across 217 economies, from official, open and commercial sources, each cited to its publisher.', cta: { href: '/terminal', label: 'Open the terminal' }, alt: { href: '/news', label: 'Newsroom' }, position: '60% 50%' },
   ]} />
+
+  <!-- Today's numbers: four live readings, each linked to its full page and source. -->
+  {pulseStats.length > 0 && (
+    <section class="pulse-strip" aria-label="Energy readings today">
+      <div class="wrap ps">
+        {pulseStats.map((s) => (
+          <a class="ps-i" href={s.href}>
+            <span class="ps-l">{s.label}</span>
+            <b class="ps-v num">{s.value}</b>
+            <span class="ps-s">{s.sub}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 
   <!-- Countries -->
   <section class="section countries-sec cv" aria-labelledby="ct-title">
@@ -339,6 +361,15 @@ import { TERMINAL_URL } from '@/lib/site'
 </script>
 
 <style>
+  .pulse-strip { border-block: 1px solid var(--line); background: var(--paper); }
+  .ps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-block: 0; }
+  .ps-i { display: grid; gap: 0.15rem; padding: 1rem 1.25rem; text-decoration: none; color: var(--ink); border-left: 1px solid var(--line-soft); transition: background var(--fast); }
+  .ps-i:first-child { border-left: 0; padding-left: 0; }
+  .ps-i:hover { background: var(--mist); }
+  .ps-l { font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .ps-v { font-size: var(--t-2xl); font-weight: 800; letter-spacing: -0.03em; color: var(--green); line-height: 1.1; }
+  .ps-s { font-size: var(--t-xs); color: var(--muted); }
+  @media (max-width: 60rem) { .ps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ps-i { border-left: 0; padding-inline: 0; border-top: 1px solid var(--line-soft); } .ps-i:nth-child(-n + 2) { border-top: 0; } }
   /* Terminal */
   .term-sec { background: radial-gradient(110% 70% at 70% 0%, #034232 0%, var(--field) 50%, #000d0a 100%); }
   .term-head { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 2rem; align-items: end; margin-bottom: 2.25rem; }
