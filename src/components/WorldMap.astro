@@ -61,9 +61,10 @@ const id = `wm-${Math.random().toString(36).slice(2, 7)}`
         const c = bySlug.get(s.iso3)
         const val = metric.values[s.iso3]
         const fill = colour(val?.v) ?? `url(#${id}-hatch)`
-        const shape = <path d={s.d} fill={fill} data-iso={s.iso3} data-name={c?.common ?? s.name} class:list={{ hl: s.iso3 === highlight }} />
-        // Out of the Tab order (the country list is the keyboard route); still readable by screen readers.
-        return c ? <a href={countryHref(c)} tabindex="-1" aria-label={`${c.common}${val ? `: ${fmt(val.v, metric)} (${val.y})` : ''}`}>{shape}</a> : shape
+        const shape = <path d={s.d} fill={fill} data-iso={s.iso3} data-name={c?.common ?? s.name} data-href={c ? countryHref(c) : undefined} class:list={{ hl: s.iso3 === highlight }} />
+        // Not an SVG <a>: browsers give those a non-string href, which breaks Cloudflare's email filter.
+        // The country list is the keyboard route; the map stays readable by screen readers.
+        return c ? <g role="link" aria-label={`${c.common}${val ? `: ${fmt(val.v, metric)} (${val.y})` : ''}`}>{shape}</g> : shape
       })}
     </svg>
     <div class="wm-tip" hidden></div>
@@ -127,6 +128,7 @@ const id = `wm-${Math.random().toString(36).slice(2, 7)}`
     root.querySelectorAll<SVGPathElement>('path[data-iso]').forEach((p) => {
       p.addEventListener('pointermove', (e) => show(p, e.clientX, e.clientY))
       p.addEventListener('pointerleave', () => (tip.hidden = true))
+      p.addEventListener('click', () => { const href = p.dataset.href; if (href) window.location.href = href })
       p.parentElement?.addEventListener('focus', () => { const bb = p.getBoundingClientRect(); show(p, bb.left + bb.width / 2, bb.top) })
       p.parentElement?.addEventListener('blur', () => (tip.hidden = true))
     })
@@ -144,8 +146,9 @@ const id = `wm-${Math.random().toString(36).slice(2, 7)}`
   svg { width: 100%; height: auto; display: block; }
   path { stroke: var(--paper); stroke-width: 0.5; transition: opacity var(--fast), stroke var(--fast); vector-effect: non-scaling-stroke; }
   .dark path { stroke: var(--field); }
-  a:hover path, a:focus-visible path { stroke: var(--orange); stroke-width: 1.6; }
-  a { outline: none; }
+  path[data-href] { cursor: pointer; }
+  path[data-href]:hover, g:focus-visible path { stroke: var(--orange); stroke-width: 1.6; }
+  g[role='link'] { outline: none; }
   path.hl { stroke: var(--orange); stroke-width: 2; }
   .wm-tip { position: absolute; z-index: 3; pointer-events: none; display: grid; gap: 0.1rem; background: var(--paper); color: var(--ink); border-radius: var(--radius-m); padding: 0.5rem 0.7rem; box-shadow: 0 10px 30px rgb(0 0 0 / 0.2); font-size: var(--t-xs); max-width: 16rem; }
   .wm :global(.wm-tip strong) { font-size: var(--t-sm); }

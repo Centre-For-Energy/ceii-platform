@@ -62,13 +62,15 @@ function csp(html: string, https: boolean) {
   }
   // Cloudflare Turnstile (the form human check) needs its script, frame and API origin.
   const ts = turnstileOn() ? 'https://challenges.cloudflare.com' : ''
+  // Cloudflare's own layer may add its cookieless web-analytics beacon to proxied pages.
+  const insights = https ? 'https://static.cloudflareinsights.com' : ''
   return [
     "default-src 'self'",
-    `script-src 'self' ${[...hashes, ts].filter(Boolean).join(' ')}`.trim(),
+    `script-src 'self' ${[...hashes, ts, insights].filter(Boolean).join(' ')}`.trim(),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    `connect-src 'self'${ts ? ` ${ts}` : ''}`,
+    `connect-src 'self'${ts ? ` ${ts}` : ''}${insights ? ' https://cloudflareinsights.com' : ''}`,
     "media-src 'self'",
     `frame-src ${ts || "'none'"}`,
     "frame-ancestors 'self'",
