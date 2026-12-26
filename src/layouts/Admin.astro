@@ -12,6 +12,7 @@ const NAV = [
   { href: '/admin/desk', label: 'CEII Desk', id: 'desk' },
   { href: '/admin/messages', label: 'Messages', id: 'messages' },
   ...(user?.role === 'admin' ? [{ href: '/admin/subscribers', label: 'Newsletter', id: 'subscribers' }] : []),
+  ...(user?.role === 'admin' ? [{ href: '/admin/watchlists', label: 'Watchlists', id: 'watchlists' }] : []),
   { href: '/admin/media', label: 'Media', id: 'media' },
   { href: '/admin/signatures', label: 'Email signatures', id: 'signatures' },
   { href: '/admin/corrections', label: 'Corrections', id: 'corrections' },

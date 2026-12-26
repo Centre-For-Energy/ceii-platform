@@ -215,6 +215,7 @@ export const NAV: NavGroup[] = [
       { href: '/publications', label: 'Publications' },
       { href: '/research', label: 'Research agenda' },
       { href: '/newsletter', label: 'The Energy Brief newsletter' },
+      { href: '/watchlist', label: 'Country and fuel watchlist' },
     ],
   },
   {
@@ -234,6 +235,7 @@ export const NAV: NavGroup[] = [
 export const FOOTER_EXTRA = {
   indicators: INDICATORS.slice(0, 8).map((i) => ({ href: `/data/indicators/${i.slug}`, label: i.short })),
   help: [
+    { href: '/watchlist', label: 'Country and fuel alerts' },
     { href: '/accessibility', label: 'Accessibility' },
     { href: '/legal/privacy', label: 'Privacy notice' },
     { href: '/legal/cookies', label: 'Cookies and storage' },

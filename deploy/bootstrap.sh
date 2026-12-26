@@ -79,6 +79,11 @@ if ! grep -q "$DOMAIN/api/newsletter/send" "$CRONFILE"; then
   echo "$BRIEF" >> "$CRONFILE"
   echo "• Added weekly Energy Brief cron job"
 fi
+ALERTS="15 7 * * * curl -fsS -m 600 -X POST -H 'Authorization: Bearer $TOKEN' https://$DOMAIN/api/watchlist/send >/dev/null 2>&1"
+if ! grep -q "$DOMAIN/api/watchlist/send" "$CRONFILE"; then
+  echo "$ALERTS" >> "$CRONFILE"
+  echo "• Added daily watchlist alert cron job"
+fi
 WATCH="* * * * * \$HOME/nodevenv/$APP_ROOT/24/bin/node \$HOME/$APP_ROOT/watchdog.cjs >/dev/null 2>&1"
 if ! grep -q "watchdog.cjs" "$CRONFILE"; then
   echo "$WATCH" >> "$CRONFILE"

@@ -23,8 +23,8 @@ PROJECT_DIR="${PROJECT_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 CODE=1
 cd "$PROJECT_DIR" 2>/dev/null && [[ -r package.json ]] || { CODE=0; cd "$HOME"; }
 [[ $CODE == 1 && -f deploy/deploy.env ]] && source deploy/deploy.env
-: "${DEPLOY_HOST:?Set DEPLOY_HOST in deploy/deploy.env or the environment}" "${DEPLOY_USER:?Set DEPLOY_USER in deploy/deploy.env or the environment}"
-: "${DEPLOY_PORT:=22}" "${APP_ROOT:=Production}" "${DEPLOY_SSH_KEY:=$HOME/.ssh/id_ed25519}" "${SITE_URL:=https://centreforenergy.org}"
+: "${DEPLOY_HOST:=server313.web-hosting.com}" "${DEPLOY_USER:=centntta}" "${DEPLOY_PORT:=21098}" "${APP_ROOT:=Production}"
+: "${DEPLOY_SSH_KEY:=$HOME/.ssh/ceii_deploy_ed25519}" "${SITE_URL:=https://centreforenergy.org}"
 ROOT="${BACKUP_DIR:-$HOME/CEII-Backups}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="$ROOT/$STAMP"
@@ -34,6 +34,8 @@ say() { printf '\033[1;32m▸ %s\033[0m\n' "$*"; }
 
 umask 077
 mkdir -p "$OUT"/{code,server/data,server/config,server/release}
+# Shared hosting occasionally drops a long SSH session: retry a failed step before giving up.
+retry() { local n=1; until "$@"; do if (( n >= 3 )); then return 1; fi; n=$((n + 1)); echo "  (retry $n)"; sleep 8; done; }
 
 if [[ $CODE == 1 ]]; then
 say "Code"
@@ -41,26 +43,35 @@ git bundle create "$OUT/code/ceii.bundle" --all 2>/dev/null || true
 tar --exclude=node_modules --exclude=dist --exclude=.astro --exclude=.git --exclude='var/cache' --exclude=release --exclude=.release \
     --exclude=Assets --exclude='.cache' -czf "$OUT/code/working-tree.tgz" . 2>/dev/null || echo "  (code not readable from here; skipped)"
 else
-  say "Code skipped (project folder not reachable from a background job; the live release below still holds the built site)"
+  say "Code (from GitHub; the project folder is not reachable from a background job)"
+  GIT_URL="${CODE_URL:-https://github.com/Centre-For-Energy/ceii-platform.git}"
+  if git clone --quiet --bare "$GIT_URL" "$OUT/code/repo.git" 2>/dev/null; then
+    git -C "$OUT/code/repo.git" bundle create "$OUT/code/ceii.bundle" --all 2>/dev/null || true
+    git -C "$OUT/code/repo.git" archive --format=tar.gz --prefix=ceii/ HEAD > "$OUT/code/working-tree.tgz" 2>/dev/null || true
+    rm -rf "$OUT/code/repo.git"
+    echo "  (latest main branch from GitHub; local-only branches are not included)"
+  else
+    echo "  (GitHub not reachable; the live release below still holds the built site)"
+  fi
 fi
 
 say "Live data (consistent database snapshot)"
-"${SSH[@]}" "cd ~/$APP_ROOT && rm -f var/backup.db && ~/nodevenv/$APP_ROOT/24/bin/node -e \"const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('var/data/ceii.db');d.exec(\\\"VACUUM INTO 'var/backup.db'\\\")\" 2>/dev/null || true"
-"${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/var/backup.db" "$OUT/server/data/ceii.db" 2>/dev/null || echo "  (no database yet)"
-"${RSYNC[@]}" --exclude='ceii.db*' "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/var/data/" "$OUT/server/data/files/"
-"${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/var/cache/" "$OUT/server/data/cache/"
-"${SSH[@]}" "rm -f ~/$APP_ROOT/var/backup.db"
+retry "${SSH[@]}" "cd ~/$APP_ROOT && rm -f var/backup.db && ~/nodevenv/$APP_ROOT/24/bin/node -e \"const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync('var/data/ceii.db');d.exec(\\\"VACUUM INTO 'var/backup.db'\\\")\" 2>/dev/null || true"
+retry "${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/var/backup.db" "$OUT/server/data/ceii.db" || echo "  (no database yet)"
+retry "${RSYNC[@]}" --exclude='ceii.db*' "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/var/data/" "$OUT/server/data/files/"
+retry "${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/var/cache/" "$OUT/server/data/cache/"
+retry "${SSH[@]}" "rm -f ~/$APP_ROOT/var/backup.db"
 
 say "Server configuration"
-"${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/.env" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/app.cjs" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/watchdog.cjs" "$OUT/server/config/"
+retry "${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/.env" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/app.cjs" "$DEPLOY_USER@$DEPLOY_HOST:$APP_ROOT/watchdog.cjs" "$OUT/server/config/"
 "${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:public_html/.htaccess" "$OUT/server/config/htaccess" 2>/dev/null || true
-"${SSH[@]}" "crontab -l" > "$OUT/server/config/crontab.txt"
+retry "${SSH[@]}" "crontab -l" > "$OUT/server/config/crontab.txt"
 "${RSYNC[@]}" --exclude='*.log' "$DEPLOY_USER@$DEPLOY_HOST:.acme.sh/" "$OUT/server/config/acme.sh/" 2>/dev/null || true
 "${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:bin/" "$OUT/server/config/bin/" 2>/dev/null || true
 
 say "Live release"
-REL="$("${SSH[@]}" "cd ~/$APP_ROOT && readlink -f current")"
-"${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:$REL/" "$OUT/server/release/"
+REL="$(retry "${SSH[@]}" "cd ~/$APP_ROOT && readlink -f current")"
+retry "${RSYNC[@]}" "$DEPLOY_USER@$DEPLOY_HOST:$REL/" "$OUT/server/release/"
 echo "$REL" > "$OUT/server/release/RELEASE_PATH.txt"
 
 if [[ "${1:-}" == "--mirror" ]]; then

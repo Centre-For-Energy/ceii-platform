@@ -38,6 +38,7 @@ export const GET: APIRoute = () => {
     l('Newsroom', '/news', 'CEII Desk reporting on energy, each article listing its sources'),
     l('Newsroom standards', '/news/standards', 'how CEII Desk articles are produced and corrected'),
     l('The Energy Brief', '/newsletter', 'the Centre’s newsletter, every Wednesday and Sunday'),
+    l('Watchlist and alerts', '/watchlist', 'email alerts for chosen countries and fuels, with double opt-in and one-click unsubscribe'),
     l('Energy events calendar', '/events', 'upcoming energy conferences, trainings and webinars worldwide (IEA, energypedia and the Centre), with an iCalendar feed'),
     '',
     '## Finance (finance.centreforenergy.org and fund.centreforenergy.org)',

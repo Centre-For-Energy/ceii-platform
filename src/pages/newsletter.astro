@@ -25,9 +25,11 @@ const m = status ? MSG[status] : null
         <label class="sr-only" for="nl-page-email">Email address</label>
         <input id="nl-page-email" type="email" name="email" required placeholder="Your email address" autocomplete="email" />
         <input type="hidden" name="source" value="newsletter-page" />
+        <input type="text" name="company" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true" />
         <div data-turnstile data-turnstile-action="newsletter"></div>
         <button class="btn btn-orange" type="submit">Subscribe <Arrow /></button>
       </form>
+      <p class="alt" data-reveal>Prefer specific alerts? <a href="/watchlist">Follow countries and fuels</a>.</p>
       <ul class="what" role="list" data-stagger>
         <li data-reveal><b>Top stories</b><span>The week’s defining energy news, with CEII context.</span></li>
         <li data-reveal><b>Key numbers</b><span>Access, renewables and the currencies that move energy.</span></li>
@@ -47,6 +49,9 @@ const m = status ? MSG[status] : null
   input::placeholder { color: var(--on-field-muted); }
   input:focus { outline: none; border-color: var(--orange); }
   form .btn { border-radius: 999px; min-height: 3.25rem; }
+  .alt { font-size: var(--t-sm); color: var(--on-field-muted); }
+  .alt a { color: var(--orange); font-weight: 600; }
+  .hp { position: absolute; left: -9999px; }
   .what { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2rem; text-align: left; }
   .what li { display: grid; gap: 0.3rem; border-top: 2px solid var(--orange); padding-top: 0.9rem; }
   .what b { color: #fff; }

@@ -67,6 +67,13 @@ CREATE TABLE IF NOT EXISTS corrections (
   id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT NOT NULL, summary TEXT NOT NULL, correction TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'corrected' CHECK (status IN ('corrected','withdrawn')), created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS watchlists (
+  id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, token TEXT UNIQUE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed')),
+  countries TEXT NOT NULL DEFAULT '[]', fuels TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL, confirmed_at TEXT, last_sent_at TEXT
+);
+CREATE INDEX IF NOT EXISTS watchlists_status ON watchlists (status);
 `
 
 export function getDb() {

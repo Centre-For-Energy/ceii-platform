@@ -92,7 +92,10 @@ In cPanel **Cron Jobs**, add:
 
 ```
 */15 * * * * curl -fsS -X POST -H "Authorization: Bearer YOUR_REFRESH_TOKEN" https://centreforenergy.org/api/refresh >/dev/null 2>&1
+15 7 * * * curl -fsS -X POST -H "Authorization: Bearer YOUR_REFRESH_TOKEN" https://centreforenergy.org/api/watchlist/send >/dev/null 2>&1
 ```
+
+The second line sends the daily watchlist alerts (new stories for watched countries, and price moves of 2% or more). It sends nothing when there is no change, and at most one email per address in 20 hours.
 
 ### Force HTTPS
 
@@ -188,6 +191,7 @@ Everything except `.env` and `var/data/` can be rebuilt from Git.
 
 - **Back up `~/ceii-app/.env`** somewhere safe, such as a password manager.
 - **Back up `var/data/` and more, off-site:** `npm run backup` copies the git bundle, a consistent `VACUUM INTO` database snapshot, uploads, `.env`, crontab, the live release and a restore guide into `~/CEII-Backups/<timestamp>/` on your computer (newest 10 kept, readable only by you). `npm run backup:full` also makes a static HTML mirror of the public site. Run it on a schedule (for example a weekly launchd job or cron entry calling `bash deploy/backup.sh`) and keep the folder on an encrypted disk: it holds `.env`.
+- **If the scheduled job runs while the project folder (on the Desktop) is not readable,** `backup.sh` takes the source code from the public GitHub repository instead, so the code bundle is still in the backup.
 - **Prove the backup restores:** `npm run restore-test` opens the newest backup in a temporary folder, checks the code bundle, release, `.env` and database snapshot, runs SQLite `integrity_check` and prints PASS or FAIL. Run it after each backup (or weekly) so a broken backup is found before it is needed.
 - `var/cache/` rebuilds itself. If it is deleted, the site serves the seed snapshot shipped with the release until the next refresh.
 - cPanel's own daily backups (on plans that include them) cover the whole home directory.

@@ -43,9 +43,11 @@ const { DatabaseSync } = require('node:sqlite')
 const db = new DatabaseSync(process.argv[2], { readOnly: true })
 const integrity = Object.values(db.prepare('PRAGMA integrity_check').get())[0]
 const count = (t) => { try { return db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n } catch { return 'n/a' } }
-const info = { integrity, content: count('content'), users: count('users'), messages: count('messages'), subscribers: count('subscribers') }
-console.log(JSON.stringify(info))
-if (integrity !== 'ok') process.exit(1)
+const tables = ['content', 'users', 'messages', 'corrections', 'watchlists']
+const info = { integrity, ...Object.fromEntries(tables.map((t) => [t, count(t)])) }
+const missing = tables.filter((t) => info[t] === 'n/a')
+console.log(JSON.stringify({ ...info, missing }))
+if (integrity !== 'ok' || missing.length) process.exit(1)
 NODE
   ); then
     ok "database opens and passes integrity_check: $out"
@@ -53,10 +55,20 @@ NODE
     no "database integrity check failed"
   fi
   [[ -f "$SRC/server/data/files/ceii.db" ]] && no "raw database file also copied into files/ (expected the consistent snapshot only)" || true
+  if [[ -f "$SRC/server/data/files/subscribers.json" ]]; then
+    if node -e "const s=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));process.exit(Array.isArray(s)?0:1)" "$SRC/server/data/files/subscribers.json"; then
+      ok "newsletter subscriber list is present and readable"
+    else
+      no "newsletter subscriber list is not valid JSON"
+    fi
+  else
+    no "newsletter subscriber list (server/data/files/subscribers.json) is missing"
+  fi
 else
   no "database snapshot (server/data/ceii.db) is missing"
 fi
 
+[[ -f "$SRC/server/config/crontab.txt" ]] && ok "scheduled jobs (crontab.txt) are present" || no "scheduled jobs (server/config/crontab.txt) are missing"
 if [[ -d "$SRC/server/release/dist/client" ]]; then
   ok "built client assets are present"
 else

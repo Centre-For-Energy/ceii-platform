@@ -108,7 +108,7 @@ const SOCIAL = [
  * The corporate footer shared by every CEII email: identity, offices,
  * contacts, channels, then the notice that fits the audience.
  */
-export function footer(o: { audience: 'subscriber' | 'staff' | 'pending'; recipient?: string; unsubscribeUrl?: string; note?: string }) {
+export function footer(o: { audience: 'subscriber' | 'staff' | 'pending' | 'watchlist'; recipient?: string; unsubscribeUrl?: string; note?: string }) {
   const year = new Date().getFullYear()
   const t = `font-family:${SANS};font-size:12px;line-height:1.65;color:${C.muted}`
   const h = `font-family:${SANS};font-size:11px;font-weight:bold;color:${C.field};padding-bottom:6px`
@@ -118,9 +118,11 @@ export function footer(o: { audience: 'subscriber' | 'staff' | 'pending'; recipi
     ? `Sent to ${esc(o.recipient ?? 'you')} as a member of CEII staff. For internal use: do not forward outside the Centre.`
     : o.audience === 'pending'
       ? `Sent to ${esc(o.recipient ?? 'you')} because this address was entered at ${ORG.domain}. If that wasn’t you, ignore this email and nothing more will be sent.`
-      : `Sent to ${esc(o.recipient ?? 'you')} because you subscribed to the CEII Energy Brief at ${ORG.domain}.`
+      : o.audience === 'watchlist'
+        ? `Sent to ${esc(o.recipient ?? 'you')} because you asked for alerts about countries and fuels at ${ORG.domain}.`
+        : `Sent to ${esc(o.recipient ?? 'you')} because you subscribed to the CEII Energy Brief at ${ORG.domain}.`
   const links = [
-    ...(o.audience === 'subscriber' && o.unsubscribeUrl ? [`<a href="${o.unsubscribeUrl}" style="color:${C.field};font-weight:bold;text-decoration:underline">Unsubscribe</a>`] : []),
+    ...((o.audience === 'subscriber' || o.audience === 'watchlist') && o.unsubscribeUrl ? [`<a href="${o.unsubscribeUrl}" style="color:${C.field};font-weight:bold;text-decoration:underline">Unsubscribe</a>`] : []),
     `<a href="${SITE}/legal/privacy" style="color:${C.field};text-decoration:underline">Privacy notice</a>`,
     `<a href="${SITE}/legal/terms" style="color:${C.field};text-decoration:underline">Terms</a>`,
     `<a href="${SITE}/contact" style="color:${C.field};text-decoration:underline">Contact</a>`,

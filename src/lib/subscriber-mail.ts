@@ -6,7 +6,7 @@
 import { SITE } from './seo'
 import { C, SANS, SERIF, button, darkBg, esc, footer, keep, seal, shell } from './email-kit'
 
-const masthead = (tag: string) => `<tr><td style="background:${C.orange};height:5px;font-size:0;line-height:0">&nbsp;</td></tr>
+export const masthead = (tag: string) => `<tr><td style="background:${C.orange};height:5px;font-size:0;line-height:0">&nbsp;</td></tr>
 <tr><td class="px" style="${darkBg(C.field)};padding:26px 40px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
     <td valign="middle" width="52">${seal(44)}</td>

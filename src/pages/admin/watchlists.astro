@@ -1,0 +1,53 @@
+---
+import Admin from '@/layouts/Admin.astro'
+import { allWatchlists, removeWatchlist, watchlistStats } from '@/lib/watchlist'
+import { sameOrigin } from '@/lib/cms/auth'
+import { countryByIso } from '@/lib/countries'
+import { priceBySlug } from '@/lib/markets'
+// Watchlist addresses are for administrators only, like newsletter data.
+if (Astro.locals.user!.role !== 'admin') return Astro.redirect('/admin')
+let note = ''
+if (Astro.request.method === 'POST' && sameOrigin(Astro.request)) {
+  const f = await Astro.request.formData()
+  if (f.get('_action') === 'remove') {
+    const id = Number(f.get('id'))
+    if (Number.isInteger(id) && removeWatchlist(id)) note = 'Watchlist removed.'
+  }
+}
+let rows: ReturnType<typeof allWatchlists> = []
+let stats = { total: 0, confirmed: 0, pending: 0 }
+try { rows = allWatchlists(); stats = watchlistStats() } catch { /* database not ready */ }
+const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { timeZone: 'Africa/Lagos', day: 'numeric', month: 'short', year: 'numeric' })
+const names = (w: (typeof rows)[number]) => [...w.countries.map((c) => countryByIso(c)?.common ?? c), ...w.fuels.map((f) => priceBySlug(f)?.name ?? f)]
+---
+<Admin title="Watchlists" active="watchlists">
+  <div class="a-head">
+    <h1>Watchlists</h1>
+    <div class="actions">
+      <a class="btn btn-ghost" href="/watchlist" target="_blank" rel="noopener">Public form ↗</a>
+      <a class="btn btn-ghost" href="/admin/watchlists.csv">Export CSV</a>
+    </div>
+  </div>
+  {note && <p class="flash ok">{note}</p>}
+  <div class="grid4" style="margin-bottom:1rem">
+    <div class="card kpi"><b>{stats.confirmed}</b><span>Confirmed watchers</span></div>
+    <div class="card kpi"><b>{stats.pending}</b><span>Awaiting confirmation</span></div>
+    <div class="card kpi"><b>{stats.total}</b><span>Total lists</span></div>
+  </div>
+  <p class="muted" style="font-size:var(--t-sm);margin-bottom:1rem">Alerts go out from the daily cron job: new stories about a watched country, or a watched price that moved 2% or more between its last two readings. At most one alert per address per 20 hours.</p>
+  {rows.length ? (
+    <table class="tbl">
+      <thead><tr><th>Email</th><th>Status</th><th>Watching</th><th>Created</th><th>Last alert</th><th></th></tr></thead>
+      <tbody>{rows.map((w) => (
+        <tr>
+          <td>{w.email}</td>
+          <td><span class:list={['pill', { pub: w.status === 'confirmed' }]}>{w.status}</span></td>
+          <td>{names(w).join(', ') || '–'}</td>
+          <td>{when(w.createdAt)}</td>
+          <td>{w.lastSentAt ? when(w.lastSentAt) : '–'}</td>
+          <td><form method="post"><input type="hidden" name="id" value={w.id} /><button class="linkbtn" name="_action" value="remove" data-confirm="Remove this watchlist?">Remove</button></form></td>
+        </tr>
+      ))}</tbody>
+    </table>
+  ) : <div class="card"><p>No watchlists yet. The public form is at <a href="/watchlist">/watchlist</a>.</p></div>}
+</Admin>
